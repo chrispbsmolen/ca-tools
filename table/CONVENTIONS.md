@@ -79,7 +79,7 @@ line in the change log at the end.
   record" or "read from the record". A size reached only by such a reading is never counted. Proven
   rules applied to counted rows are different (section 6).
 - Since November 2024 the table adds every array submitted and checked here and published bounds from the
-  literature, which is checked every month starting November 2026 ("What the table covers" in the README).
+  literature, which is checked every month starting November 2026 (README).
 
 ## 3. Tiers of a row
 
@@ -494,7 +494,7 @@ the frame file only.
 - Licence: the compilation (selection, arrangement, identifiers, verification stamps, and the arrays
   and certificates built by this project) is CC BY 4.0. Each row's size and array remain under the
   terms of the source the row names. Sizes themselves are facts and may be reused with a citation.
-  The code is MIT, except `r/cafast` and `r/countkernel`, which are GPL (>= 3) (README, Status and
+  The code is MIT, except `r/cafast` and `r/countkernel`, which are GPL (>= 3) (README, Contact and
   license).
 - Citation: through `CITATION.cff` and the Zenodo DOI of the release used. doi:10.5281/zenodo.24168008
   names every version, and each release has its own DOI (section 5).
