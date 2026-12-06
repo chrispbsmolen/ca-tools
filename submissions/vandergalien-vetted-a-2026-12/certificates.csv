@@ -1,0 +1,2 @@
+t,v,k,N,file,mode,source_detail,construction,builds_on,credit,notes
+6,4,16,15868,CPHF_4_16_4_6.txt,"full affine pairs 4,4",Craig Vander Galien. Independently searched starters.,aligned cphf,cphf-smc2006;cphf-cl2018;cphf-ti2020,Craig Vander Galien,"See CA_15868_6_16_4.json. Uses the CPHF expansion of Sherwood, Martirosyan and Colbourn, subspace restrictions of Colbourn and Lanus, and restricted entries of Torres-Jiménez and Izquierdo-Márquez. Degree-four 19-point arcs in PG(2,8) were reported in 2012."
