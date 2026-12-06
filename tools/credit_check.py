@@ -323,8 +323,11 @@ class Checker:
         # authors named in the text
         listed = set(ids)
         flagged = set()
-        # the builders of the starting arrays the text names: naming them as such asks for no reference
-        builders = " ".join(row_credit(r) or "" for key in bo.named_arrays(text) for r in find_rows(self.rows, *key))
+        # the builders of the starting arrays the text names: naming them as such asks for no reference.
+        # Names are looked for in source_detail too, so the starting arrays are as well (a submitter
+        # may write "Root: CA_N_t_k_v.txt" there; pull requests #181 and #183 to #185)
+        builders = " ".join(row_credit(r) or "" for key in bo.named_arrays(alltext)
+                            for r in find_rows(self.rows, *key))
         for kind, msg in flags:
             if kind in ("starting-array", "deposit-as-new"):
                 flagged.update(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)+", msg))

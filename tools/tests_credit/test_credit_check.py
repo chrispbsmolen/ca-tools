@@ -131,6 +131,23 @@ fl, _ = flags(dict(t="2", v="2", k="3", N="4", construction="following Nayeri's 
                    builds_on="cphf-smc2006", credit="Someone Else", notes="", source_detail="x"))
 assert kinds(fl) == ["named"], fl
 
+# 7b. naming the builder of the starting array is credit for the array, not a method to cite,
+# also when the starting array is named in source_detail (pull request #185, rows 1 and 2)
+fl, _ = flags(dict(t="3", v="10", k="121", N="2658",
+                   construction="joint alphabet fusion and row replacement with coverage-guided column deletion",
+                   builds_on="lfsr-rms2014;postop-nck2013;fuse-ckrs2010", credit="Craig van der Galien",
+                   notes="", source_detail="Christopher Smolen (Raaphorst-Moura-Stevens LFSR array). "
+                                           "Root: CA_2661_3_133_11.txt."))
+assert "named" not in kinds(fl), fl
+fl, _ = flags(dict(t="3", v="14", k="50", N="8122",
+                   construction="compatible row replacement after alphabet fusion on a projection",
+                   builds_on="orthogoval-cijsss2024;postop-nck2013;fuse-ckrs2010", credit="Craig van der Galien",
+                   notes="", source_detail="C. J. Colbourn, C. Ingalls, J. Jedwab, M. Saaltink, K. W. Smith & "
+                                           "B. Stevens (2024); T. N. Sitjar (explicit array). "
+                                           "Root: CA_8176_3_258_16.txt.gz."))
+assert "named" not in kinds(fl), fl
+# ... while a name with no starting array of theirs in the text is still flagged (case 7)
+
 # 8. first-time contributor, and a known one
 _, ck = flags(dict(t="2", v="2", k="3", N="4", construction="x", builds_on="cphf-smc2006",
                    credit="Someone Else", notes="", source_detail="x"))
