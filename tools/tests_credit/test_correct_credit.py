@@ -56,7 +56,8 @@ try:
     rc = cr.main(["--table-dir", td, "--row", "3,12,196,6228", "--sha", sha, "--field", "builds_on",
                   "--add", "postop-nck2013", "--reason", "r", "--requested-by", "x"])
     check(rc == 0 and open(os.path.join(td, "ca_table.csv"), "rb").read() == before
-          and not os.path.exists(cr.log_path(td)), "a dry run changes nothing")
+          and not os.path.exists(cr.log_path(td)) and not os.path.exists(os.path.join(td, "ca_table.csv.gz")),
+          "a dry run changes nothing")
 
     # refusals
     for args, what in ((["--add", "no-such-id"], "an unknown builds_on id"),
@@ -91,6 +92,13 @@ try:
     a, b = before.split(b"\n"), after.split(b"\n")
     diff = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
     check(len(a) == len(b) and len(diff) == 1, "exactly one line of ca_table.csv changes")
+    import gzip
+    check(gzip.decompress(open(os.path.join(td, "ca_table.csv.gz"), "rb").read()) == after,
+          "ca_table.csv.gz is rewritten to match ca_table.csv")
+    sys.path.insert(0, os.path.join(REPO, "tools"))
+    import build_frame as bf
+    check(open(os.path.join(td, "ca_table.csv.gz"), "rb").read() == bf.gz_bytes(after),
+          "the same gzip bytes as tools/build_frame.py writes")
     check(b[diff[0]].endswith(b"\r") == a[diff[0]].endswith(b"\r"), "the line ending is kept")
     new_rows = rows_of(td)
     fz = [c for c in cr.KEY_COLS if new_rows[diff[0] - 1][c] != old_rows[diff[0] - 1][c]]
