@@ -8,7 +8,8 @@ needs:
 1. HOW.md in the submission folder, with three labelled parts, each non-empty:
        Construction: the construction or search method, by name
        Built from:   every base array or ingredient, by table file name or by an openly
-                     licensed source ("nothing" when the array was built from scratch)
+                     licensed source; "N/A" (or "nothing", "none") when the arrays were built
+                     from scratch
        Program:      the program or recipe that rebuilds it: a link to the code, or the
                      commands, with seeds and settings for a search
    Submissions opened before the rule are listed in submissions/HOW_EXEMPT.txt.
@@ -32,6 +33,17 @@ HOW_FILE = "HOW.md"
 HOW_PARTS = ("Construction", "Built from", "Program")
 ADDING = ("claims.csv", "certificates.csv", "constructions.csv", "external.csv")
 UNKNOWN = re.compile(r"^\s*(unknown|n/?a|none|\?+|-+|tbd|not known)\s*\.?\s*$", re.I)
+# "Built from:" may say that there is nothing to name: an array built from scratch has no ingredients.
+# These answers are accepted there (and only there), with or without a short explanation after them.
+NO_INGREDIENTS = re.compile(r"^\s*(n\.?\s*/?\s*a\.?|not applicable|none|nothing|from scratch)\b", re.I)
+HOW_HELP = {
+    "Construction": 'a line starting "Construction:" that names the construction or search method',
+    "Built from": ('a line starting "Built from:" that names every base array or ingredient (by its table '
+                   'file name or an openly licensed source), or "Built from: N/A" if the arrays were built '
+                   'from scratch'),
+    "Program": ('a line starting "Program:" with a link to the code, or the commands or recipe that rebuild '
+                'the arrays (with seeds and settings for a search)'),
+}
 TJ_DATA = re.compile(r"TJ2level|CAEX_CAs|TJcat|\bTJRT\b|sa-tr2012", re.I)
 TJ_REPO_ID = "web-tj"
 
@@ -71,15 +83,18 @@ def how_problems(subdir, slug):
     for i, part in enumerate(HOW_PARTS):
         m = re.search(r"^[ \t#*-]*%s[ \t]*:?[ \t]*\**[ \t]*:?(.*)$" % re.escape(part), text, re.I | re.M)
         if not m:
-            out.append('%s has no "%s:" part' % (HOW_FILE, part))
+            out.append('%s has no "%s:" part. Add %s (see "How it was built" in submissions/README.md)'
+                       % (HOW_FILE, part, HOW_HELP[part]))
             continue
         # the part's text: the rest of its line plus the lines up to the next part's label
         rest = text[m.start(1):]
         nxt = [re.search(r"^[ \t#*-]*%s[ \t]*:" % re.escape(p), rest, re.I | re.M) for p in HOW_PARTS if p != part]
         cut = min([x.start() for x in nxt if x and x.start() > 0] + [len(rest)])
         body = rest[:cut].strip(" \t\r\n*:#-")
+        if part == "Built from" and NO_INGREDIENTS.match(body):
+            continue                    # built from scratch: N/A, none or nothing is the answer
         if len(re.sub(r"\W", "", body)) < 2 or UNKNOWN.match(body):
-            out.append('%s: the "%s:" part is empty' % (HOW_FILE, part))
+            out.append('%s: the "%s:" part is empty. Write %s' % (HOW_FILE, part, HOW_HELP[part]))
     return out
 
 
