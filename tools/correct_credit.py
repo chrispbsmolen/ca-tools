@@ -31,11 +31,12 @@ Usage (a dry run unless --apply is given):
   --check                 check the log against the table and exit
 
 Standard library only. ca_table.csv is edited on the one line of the row; every other
-byte of the file is kept.
+byte of the file is kept, and ca_table.csv.gz is rewritten from it (as tools/build_frame.py writes it).
 """
 import argparse
 import csv
 import datetime
+import gzip
 import hashlib
 import io
 import os
@@ -229,7 +230,20 @@ def rewrite_row(table_path, target, field, new):
     lines[i] = csv_line([rec[h] for h in header]) + eol
     with open(table_path, "w", encoding="utf-8", newline="") as f:
         f.write("".join(lines))
+    write_gz(table_path)
     return i + 1
+
+
+def write_gz(table_path):
+    """table/ca_table.csv.gz is a gzipped copy of ca_table.csv that must match it byte for byte (frame invariant I1,
+    tests_frame/test_frame_invariants.py), written as tools/build_frame.py writes it: gzip with no file name and time
+    0, level 9. A correction rewrites it with the table, so the two never differ (they did on 2026-12-10, PR 241)."""
+    raw = open(table_path, "rb").read()
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=buf, compresslevel=9, mtime=0) as g:
+        g.write(raw)
+    with open(table_path + ".gz", "wb") as f:
+        f.write(buf.getvalue())
 
 
 def append_log(table_dir, entry):
