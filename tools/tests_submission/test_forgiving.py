@@ -182,6 +182,26 @@ def how_and_credit(d):
         write(sub, "claims.csv", "t\n")
         probs = provenance.how_problems(sub, "howsub")
         check("two HOW files are a problem", probs and "keep one" in probs[0], probs)
+    sub2 = os.path.join(d, "howsub2")
+    os.mkdir(sub2)
+    write(sub2, "claims.csv", "t\n")
+    base = "Construction: Singer-cycle CPHF\n\nProgram: https://example.org/code, seed 7\n\nAI tools used: no\n"
+    for ans in ("N/A", "n/a", "NA", "none", "Nothing", "nothing (written down from the formula)", "N/A, built from scratch"):
+        write(sub2, "HOW.md", base + "\nBuilt from: %s\n" % ans)
+        probs = provenance.how_problems(sub2, "howsub2")
+        check("Built from: %s is accepted" % ans, probs == [], probs)
+    for ans in ("unknown", "?", "TBD", ""):
+        write(sub2, "HOW.md", base + "\nBuilt from: %s\n" % ans)
+        probs = provenance.how_problems(sub2, "howsub2")
+        check("Built from: %r is still empty" % ans, any("Built from" in p and "empty" in p for p in probs), probs)
+    write(sub2, "HOW.md", "AI tools used: no\nConstruction: N/A\nBuilt from: N/A\nProgram: none\n")
+    probs = provenance.how_problems(sub2, "howsub2")
+    check("N/A is still refused for Construction and Program",
+          any("Construction" in p for p in probs) and any("Program" in p for p in probs)
+          and not any("Built from" in p for p in probs), probs)
+    write(sub2, "HOW.md", "Construction: x search\nProgram: run.py\n")
+    probs = provenance.how_problems(sub2, "howsub2")
+    check("a missing Built from says what to write", any('Built from: N/A' in p for p in probs), probs)
     check("the surname Na is a real name", provenance.credit_problem("Ana Na") is None,
           provenance.credit_problem("Ana Na"))
     check("credit NA is empty", "empty" in (provenance.credit_problem("NA") or ""))

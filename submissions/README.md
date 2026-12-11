@@ -222,13 +222,26 @@ The table exists so that anyone can see how every array in it was
 built, and rebuild it. Every submission that adds arrays
 (`claims.csv`, `certificates.csv`, `constructions.csv` or
 `external.csv`) therefore holds a file `HOW.md` with three parts,
-each filled in:
+each filled in. Each part starts a line with its label and a colon
+(a heading such as `## Construction` also counts), and the check looks
+for exactly these three labels:
 
     Construction: the construction or search method, by name
     Built from: every base array or ingredient, by its table file name
-      or by an openly licensed source; "nothing" if built from scratch
+      or by an openly licensed source. If the arrays were built from
+      scratch, write "Built from: N/A" ("nothing" or "none" also work)
     Program: the program or recipe that rebuilds the arrays, as a link
       to the code or as the commands, with seeds and settings for a search
+
+For example:
+
+    Construction: Singer-cycle CPHF, parameters found by local search
+    Built from: N/A
+    Program: https://github.com/you/your-code (run search.py --seed 7)
+    AI tools used: no
+
+Other sections and any amount of further explanation are welcome
+around these lines.
 
 and one line that says whether AI tools were used to find or build the
 arrays:
