@@ -9,7 +9,12 @@ TABLE = os.path.join(ROOT, "table", "ca_table.csv")
 FRAME = os.path.join(ROOT, "table", "ca_frame.csv")
 SEEDS = os.path.join(ROOT, "table", "lower_bound_seeds.csv")
 OUT = os.path.join(ROOT, "table", "lower_bounds.csv")
-HEADER = ["t", "v", "k_min", "k_max", "bound", "rule", "theorem", "reference", "derivation"]
+HEADER = ["t", "v", "k_min", "k_max", "bound", "rule", "theorem", "reference", "derivation", "status"]
+# status of a bound (DECISIONS H5): "published" when every paper behind it is published in a journal or book,
+# "preprint" when it rests on a public preprint with its data and a DOI that is not yet published. The table does
+# not referee proofs; a preprint bound is entered under its author's name and labeled, and switches to published
+# when the paper appears. A bound derived from a preprint bound (R2, fixing a symbol) is a preprint bound too.
+STATUSES = ("published", "preprint")
 
 THEOREMS = {
     "R0": ("CAN(t,k,v) >= v^t", "", ""),
@@ -38,8 +43,11 @@ def seeds():
         _seeds = {}
         with open(SEEDS, newline="") as f:
             for r in csv.DictReader(f):
+                st = (r.get("status") or "published").strip()
+                if st not in STATUSES:
+                    sys.exit("%s: status %r at t=%s v=%s k=%s is not one of %s" % (SEEDS, st, r["t"], r["v"], r["k"], STATUSES))
                 _seeds.setdefault((int(r["t"]), int(r["v"])), []).append(
-                    (int(r["k"]), int(r["bound"]), r["reference"], r["detail"]))
+                    (int(r["k"]), int(r["bound"]), r["reference"], r["detail"], st))
     return _seeds
 
 
@@ -126,6 +134,13 @@ def r15_add(v):
 
 
 _lb = {}
+_st = {}
+
+
+def status(t, k, v):
+    """"published" or "preprint" for the bound lower_bound(t, k, v) gives (see STATUSES)"""
+    lower_bound(t, k, v)
+    return _st[(t, k, v)]
 
 
 def lower_bound(t, k, v):
@@ -133,20 +148,22 @@ def lower_bound(t, k, v):
     if key in _lb:
         return _lb[key]
     best = (v ** t, "R0", "", "R0 v^t")
-    def take(val, rule, ref, text):
-        nonlocal best
-        if val > best[0]:
-            best = (val, rule, ref, text)
+    best_st = "published"
+    def take(val, rule, ref, text, st="published"):
+        # a larger bound wins; at an equal value a published bound replaces a preprint one
+        nonlocal best, best_st
+        if val > best[0] or (val == best[0] and best_st == "preprint" and st == "published"):
+            best, best_st = (val, rule, ref, text), st
     if t == 2 and v == 2:
         best = (ks_exact(k), "R3", THEOREMS["R3"][1], "R3 Kleitman-Spencer, Katona (exact)")
     else:
         if t >= 3:
             b, rule, ref, text = lower_bound(t - 1, k - 1, v)
             take(v * b, "R2", ";".join(dict.fromkeys(x for x in (THEOREMS["R2"][1] + ";" + ref).split(";") if x)),
-                 "R2 %d x CAN(%d,%d,%d) >= %d [%s]" % (v, t - 1, k - 1, v, b, text))
-        for kk, val, ref, detail in seeds().get((t, v), []):
+                 "R2 %d x CAN(%d,%d,%d) >= %d [%s]" % (v, t - 1, k - 1, v, b, text), status(t - 1, k - 1, v))
+        for kk, val, ref, detail, st in seeds().get((t, v), []):
             if k >= kk:
-                take(val, "R5", ref, "R5 CAN(%d,%d,%d) >= %d: %s%s" % (t, kk, v, val, detail, "" if kk == k else "; R1"))
+                take(val, "R5", ref, "R5 CAN(%d,%d,%d) >= %d: %s%s" % (t, kk, v, val, detail, "" if kk == k else "; R1"), st)
         if t == 3 and v == 2:
             for kk, val, m in CKO:
                 if k >= kk:
@@ -176,6 +193,7 @@ def lower_bound(t, k, v):
         take(x, "R7", THEOREMS["R7"][1], "R7 " + THEOREMS["R7"][2] + ": no array on %d rows" % (x - 1))
         take(ks_weak(t, k), "R8", THEOREMS["R8"][1], "R8 " + THEOREMS["R8"][2])
     _lb[key] = best
+    _st[key] = best_st
     return best
 
 
@@ -209,20 +227,21 @@ def ranges(keys):
         cur = None
         for k in range(min(t + 1, lo[(t, v)]), hi[(t, v)] + 1):
             b, rule, ref, text = lower_bound(t, k, v)
+            st = status(t, k, v)
             if cur is not None and b < cur[4]:
                 sys.exit("lower bound decreases in k: t=%d v=%d k=%d bound %d after %d (%s after %s)"
                          % (t, v, k, b, cur[4], rule, cur[5]))
-            if cur is not None and (b, rule, ref) == (cur[4], cur[5], cur[7]):
+            if cur is not None and (b, rule, ref, st) == (cur[4], cur[5], cur[7], cur[9]):
                 cur[3] = k
                 continue
-            cur = [t, v, k, k, b, rule, theorem_text(rule, text), ref, text]
+            cur = [t, v, k, k, b, rule, theorem_text(rule, text, st), ref, text, st]
             out.append(cur)
     return out
 
 
-def theorem_text(rule, text):
+def theorem_text(rule, text, st="published"):
     if rule == "R5":
-        return "published value: " + text.split(": ", 1)[1].replace("; R1", "")
+        return ("preprint value: " if st == "preprint" else "published value: ") + text.split(": ", 1)[1].replace("; R1", "")
     stmt, _, where = THEOREMS[rule]
     return stmt + (" (" + where + ")" if where else "")
 

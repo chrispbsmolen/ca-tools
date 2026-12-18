@@ -4,6 +4,19 @@ This file announces changes to the files that programs read (`table/ca_table.csv
 named in `table/CONVENTIONS.md`, section 5): new columns and new values of a closed list, each at
 least 30 days before its first use.
 
+## 2026-12-18: column status at the end of table/lower_bounds.csv and table/lower_bound_seeds.csv
+
+- `table/lower_bounds.csv` and `table/lower_bound_seeds.csv` gain a last column, status, with the
+  value published or preprint. A bound is published when every paper behind it is published in a
+  journal or book, and preprint when it rests on a public preprint whose data has a DOI. A bound
+  derived from a preprint bound (rule R2, fixing a symbol) is preprint too. At an equal value a
+  published bound is shown before a preprint one. When a preprint is published its bound becomes
+  published, and if an error is found it comes out. The table does not referee proofs. Neither file
+  is under the promise of CONVENTIONS.md section 5, and `table/ca_frame.csv` keeps its columns, so
+  the column is filled from this date. The first preprint bounds are CAN(3, 28, 2) >= 20 and
+  CAN(7, 32, 2) >= 335 (Y. Tao, doi:10.5281/zenodo.25047109) and CAN(2, 9, 7) >= 55 (C. Nelson,
+  doi:10.5281/zenodo.25343103).
+
 ## 2026-12-01: column arrays at the end of table/priority.csv
 
 - `table/priority.csv` gains a fifth column, arrays. It is empty when a line covers every array of its

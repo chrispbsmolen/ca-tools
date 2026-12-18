@@ -1246,7 +1246,7 @@ nb.forEach(function(n,i){J('t'+n[1]+'/v'+n[3]+'.json').then(function(dd){var y=r
 
     LBG = [("Every combination must appear", "A covering array needs at least v<sup>t</sup> rows, one for each combination.", ["R0"]),
            ("Fixing a symbol", "Fix one column to one symbol and the rows left over form a smaller array, so the lower bound for strength t comes from the lower bound for t minus 1.", ["R2"]),
-           ("Published exact values", "Sizes proven optimal in published work, by search or by proof.", ["R5"]),
+           ("Values proven in papers", "Bounds proven in a published paper or a public preprint, by search or by proof. A bound from a preprint is marked preprint.", ["R5"]),
            ("Kleitman and Spencer", "The classical bounds for binary arrays, exact at strength 2.", ["R3", "R7", "R8"]),
            ("Counting set systems", "Bounds from how many columns a given number of rows can support.", ["R10", "R16", "R17"]),
            ("Strength 2 above v squared", "Strength 2 arrays on v &ge; 4 symbols need at least v<sup>2</sup>+3 rows once k is past v+1.", ["R12"]),
@@ -1275,7 +1275,9 @@ nb.forEach(function(n,i){J('t'+n[1]+'/v'+n[3]+'.json').then(function(dd){var y=r
         g = rule_grp.get(lower_bounds.lower_bound(t, k, v)[1])
         if not g:
             return ""
-        return '<sup class=lbr><a href="%s#%s" title="Lower bound: %s">%s</a></sup>' % (h("bounds/"), lb_slug(g[1]), E(g[1]), "abcdefghij"[g[0] - 1])
+        pre = ('<sup class=lbr><a href="%s#preprint" title="A bound from a public preprint, not yet published in a journal">preprint</a></sup>' % h("bounds/")
+               if lower_bounds.status(t, k, v) == "preprint" else "")
+        return '<sup class=lbr><a href="%s#%s" title="Lower bound: %s">%s</a></sup>%s' % (h("bounds/"), lb_slug(g[1]), E(g[1]), "abcdefghij"[g[0] - 1], pre)
 
     for (t, v), c in cells.items():
         path = cell_path(t, v) + "index.html"
@@ -1485,7 +1487,7 @@ nb.forEach(function(n,i){J('t'+n[1]+'/v'+n[3]+'.json').then(function(dd){var y=r
                 '<aside><a class=dlb href="%s">%s</a><div class=dls><a href="%s">Table row</a><a href="%s">Verify it</a></div>'
                 '<div class=sha>sha256 %s</div>%s</aside></div>%s</main>') % (
             h(""), h(cell_path(t, v)), t, v, format(k, ","), ca(n, t, k, v), tag, format(n, ","), format(k, ","), v, t, format(v ** t, ","),
-            by_dd, fr_dd, ent, E(con), (format(f[4], ",") + ", " + E(pub(f[6]))) if f else format(lbk[0], ","),
+            by_dd, fr_dd, ent, E(con), (format(f[4], ",") + ", " + E(pub(f[6])) + (" (preprint bound, not yet published)" if f[9:10] == ["preprint"] else "")) if f else format(lbk[0], ","),
             E(m["verify_stamp"]), stxt, ('<h2>Builds on</h2><ol>%s</ol>' % refs) if refs else "",
             dl, E(dll), h(row_path(t, v, k)), "#check", sha,
             ('<h2 style="font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:24px 0 8px">The array</h2><div class=grid tabindex=0 role=region aria-label="The array, first rows">%s</div>' % E(preview)) if preview else "",
@@ -2668,14 +2670,24 @@ draw()})()</script>"""
             lb_slug(name), "abcdefghij"[groups.index((name, desc, rs))], name, desc, format(n, ","), '<span class=mute>a general step, applied to bounds from the other rules</span>' if rs == ["R2"] else (refs or '<span class=mute>definition</span>'))
     tot_r = sum(len(c["rungs"]) for c in cells.values())
     tot_o = sum(c["nopt"] for c in cells.values())
+    pre_seeds = sorted((t, v, kk, val, ref) for (t, v), xs in lower_bounds.seeds().items() for kk, val, ref, _, st in xs if st == "preprint")
+    pre_list = ("<ul>%s</ul>" % "".join('<li>CAN(%d, %s, %d) &ge; %s, <a href="%s">%s</a>%s</li>' % (
+        t, format(kk, ","), v, format(val, ","), site.href(1, ref_path(ref)), E(R.ref_label(ref)) if ref in R.REFS else E(ref),
+        (' <a href="https://doi.org/%s">doi:%s</a>' % (R.REFS[ref]["doi"], R.REFS[ref]["doi"])) if ref in R.REFS and R.REFS[ref].get("doi") else "")
+        for t, v, kk, val, ref in pre_seeds)) if pre_seeds else "<p class=mute>No preprint bounds are on record.</p>"
     bd = ('<div class=pageh><div class=in><div><h1>Lower bounds</h1><p>A lower bound is the fewest rows any covering array could possibly have, proven by a theorem. '
           'When the best known size reaches its lower bound, nothing smaller exists and the question is closed. The table marks such a size optimal once it is verified; a cited size at its bound stays marked cited. The gap between the two is how much room is left.</p></div>'
           '<div class=btns><a href="%stable/lower_bounds.csv">CSV</a></div></div></div>'
           '<div class=stats><div><b class=num>%s</b><span>lower bounds on record</span></div><div><b class=num>%s</b><span>optimal sizes</span></div>'
           '<div><b class=num>%s</b><span>sizes still open</span></div><div><b class=num>%d</b><span>kinds of proof</span></div></div>'
           '<main class=wrapw><p class=sech>How the lower bounds are proven</p>%s'
-          '<p class=mute style="margin-top:22px;font-size:.88rem">Each size on a t and v page shows its lower bound and the gap to it. The full list of lower bounds is in the CSV.</p></main>') % (
-        RAW, format(len(lb), ","), format(tot_o, ","), format(tot_r - tot_o, ","), sum(1 for g in groups if sum(len(byrule[x]) for x in g[2])), rl)
+          '<p class=sech id=preprint style="margin-top:34px">Published and preprint bounds</p>'
+          '<p>The table does not referee proofs. A bound from a paper published in a journal or book is marked published. '
+          'A bound from a public preprint whose data has a DOI goes in under its authors\' names, marked preprint and linked to the record. '
+          'When the paper is published the mark changes to published, and if an error is found the bound comes out. '
+          'A bound derived from a preprint bound, such as by fixing a symbol, is a preprint bound too. The same rule holds for every author, the maintainer included.</p>%s'
+          '<p class=mute style="margin-top:22px;font-size:.88rem">Each size on a t and v page shows its lower bound and the gap to it. The full list of lower bounds is in the CSV, with a status column that says published or preprint.</p></main>') % (
+        RAW, format(len(lb), ","), format(tot_o, ","), format(tot_r - tot_o, ","), sum(1 for g in groups if sum(len(byrule[x]) for x in g[2])), rl, pre_list)
     site.page("bounds/index.html", "Lower bounds for covering array numbers", "Proven lower bounds on CAN(t, k, v) with the theorem and references for each.", bd, "Lower bounds")
 
     sub = ('<div class=pageh><div class=in><div><h1>Submit</h1><p>The table grows by submission. Every array is checked before it goes in, exactly or, when it is too large for the time the public check has, on random column windows until its exact check passes. Every entry is credited to the people who built it.</p></div></div></div>'

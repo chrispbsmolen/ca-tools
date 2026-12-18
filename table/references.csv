@@ -99,3 +99,5 @@ bt-y2007,ISCAS-LCS-07-04|\byan 2007\b,"J. Yan, A backtracking search tool for co
 invtrace-t2026,submissions/tao-2026-12-ca934|inverse.trace rows,"Y. Tao, Translation orbits of inverse-trace rows over GF(32), ca-tools submission tao-2026-12-ca934-7-32-2 (2026)",
 semilinear-t2026,submissions/tao-2026-12-ca4526|affine semilinear (group|action),"Y. Tao, Row orbits of the affine semilinear group of GF(32), ca-tools submission tao-2026-12-ca4526-9-32-2 (2026)",
 gbush-sms2026,"generali[sz](ation|ed) of bush|2612\.15106","K. Shokri, L. Moura and B. Stevens, Covering perfect hash families from a generalization of Bush's orthogonal array construction, arXiv:2612.15106 (2026)",arXiv:2612.15106
+lb-tao2026,,"Y. Tao, The exact value of CAN(3,28,2) and a lower bound for CAN(7,32,2), preprint, Zenodo, 2026",10.5281/zenodo.25047109
+lb-nelson2026,,"C. Nelson, Nine columns on seven symbols need at least 55 rows: CAN(2,9,7) >= 55, preprint, Zenodo, 2026",10.5281/zenodo.25343103

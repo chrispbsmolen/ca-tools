@@ -468,9 +468,10 @@ def floor_html(r):
             links.append("<a href=#r%d>%s</a>" % (list(REFS).index(rid) + 1, html.escape(ref_label(rid))))
     if r[5] == "R0":
         return "<span class=stamp>floor v<sup>t</sup></span>"
+    pre = " (preprint)" if r[9:10] == ["preprint"] else ""
     if r[5] == "R2":
-        return "<span class=stamp>floor by fixing a symbol, from %s</span>" % (links[-1] if links else "")
-    return "<span class=stamp>floor %s</span>" % ", ".join(links)
+        return "<span class=stamp>floor by fixing a symbol, from %s%s</span>" % (links[-1] if links else "", pre)
+    return "<span class=stamp>floor %s%s</span>" % (", ".join(links), pre)
 
 
 def stair(rows_tv):
