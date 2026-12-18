@@ -494,7 +494,8 @@ links to the deposit. Anyone can fetch and confirm an external array with
 - An array that a covering perfect hash family gives goes in as the
   family, with `certificates.csv` (next section), whatever the size of
   the array. The family files are small, and the exact check runs on
-  GitHub after the merge. This is the route for arrays too large to
+  GitHub after the merge. A family file above 1 MiB goes to Zenodo like
+  a large array (next section, "Family files above 1 MiB"). This is the route for arrays too large to
   store or to check one t-set at a time.
 - Any other array larger than 50 MiB stays in a public deposit and is
   named in `external.csv` (above). It is checked on GitHub after the
@@ -629,6 +630,35 @@ on several machines. A pull request may only add files under
 through the maintainer. Since 2026-11-02 the usual way is a request
 (`upgrade.csv`, section "Upgrading a SCREENED entry" below). The check
 then runs on GitHub after the merge, within the time budget above.
+
+Family files above 1 MiB (since 2026-12-18). Main takes no new file
+above 1 MiB (section "Size limits"), and that holds for family files
+too. A larger family stays in a Zenodo record (or a release on
+github.com) and is named instead of added, with the same two choices as
+for arrays. You can put the file in a Zenodo record of your own and list
+it in `submissions/<slug>/external_families.csv`:
+
+    file,location,sha256
+
+`file` is the name in the file column of `certificates.csv`, and the file
+itself is left out of the folder. `location` is the https URL of the file
+on zenodo.org or github.com, or of a zip archive followed by `::` and the
+member name, as in `external.csv`. `sha256` is the SHA-256 of the family
+file's bytes exactly as they are downloaded (`sha256sum FILE`, or
+`python3 tools/external_family.py --sha256 FILE`). Or you can add the
+file to the pull request as usual and do nothing more: once the
+maintainer accepts the submission, the workflow Zenodo deposit puts the
+file, byte for byte, into a Zenodo record with you as its creator,
+downloads it back, compares the hash, and builds the branch
+`deposit/pr-N` with the file named in `external_families.csv` instead.
+The claim in `certificates.csv` and its credit do not change. Every check
+reads such a family from its record: the pull request check, the exact
+check and its shards, and the entry, each downloads the file and refuses
+it unless its SHA-256 is the listed one. After entry the family is
+listed in `table/certificates/EXTERNAL_FAMILIES.csv` (file, location,
+sha256, bytes) instead of being stored in `table/certificates/`, and its
+page links to the record. Anyone can fetch and confirm it with
+`python3 tools/external_family.py --fetch LOCATION SHA256 OUT`.
 
 An uncovered set of t columns found by a shard, by the screen or by the
 pull request check is a proof that the family is not a CPHF, and the

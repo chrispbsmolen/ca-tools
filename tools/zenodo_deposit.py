@@ -52,6 +52,7 @@ sys.path.insert(0, HERE)
 import array_lock as al  # noqa: E402
 import check_submission as cs  # noqa: E402
 import external_array as ea  # noqa: E402
+import external_family as ef  # noqa: E402
 
 EXT_HEADER = ea.EXT_CLAIMS_HEADER   # the header of submissions/<slug>/external.csv
 SUB_FILE = re.compile(r"^submissions/([A-Za-z0-9][A-Za-z0-9._-]*)/([^/]+)$")
@@ -158,6 +159,7 @@ def plan(head, main, out):
     large = al.too_large(tree_of(head), tree_of(main))
     if not large:
         raise DepositError("the head brings no file above 1 MiB that main does not hold; nothing to move")
+    # an array of claims.csv, or a family of certificates.csv
     entries, problems, taken = [], [], set()
     tmp = tempfile.mkdtemp(prefix="zdep-")
     try:
@@ -169,6 +171,29 @@ def plan(head, main, out):
             slug, name = m.groups()
             hdr, rows = read_csv_at(head, "submissions/%s/claims.csv" % slug)
             claim = [r for r in rows if (r.get("file") or "").strip() == name]
+            chdr, crows = read_csv_at(head, "submissions/%s/certificates.csv" % slug)
+            fam = [r for r in crows if (r.get("file") or "").strip() == name]
+            if not claim and len(fam) == 1:
+                # a covering perfect hash family of certificates.csv: its file goes to the record byte for byte
+                # (tools/external_family.py checks the SHA-256 of those bytes), and its claim stays as it is
+                cl = fam[0]
+                try:
+                    t, v, k, N = (int(cl[f]) for f in ("t", "v", "k", "N"))
+                except (KeyError, ValueError):
+                    problems.append("%s: its claim has no whole t, v, k and N" % path)
+                    continue
+                raw = os.path.join(tmp, "raw")
+                with open(raw, "wb") as f:
+                    f.write(git("cat-file", "blob", "%s:%s" % (head, path), text=False))
+                sha = ef.sha256_file(raw)
+                base = os.path.splitext(name)[0]
+                if base in taken:
+                    base += "_" + sha[:8]
+                taken.add(base)
+                zip_canonical(raw, name, os.path.join(out, base + ".zip"))
+                entries.append(dict(kind="family", slug=slug, file=name, path=path, bytes=size, sha256=sha,
+                                    zip=base + ".zip", member=name, claim=cl, header=chdr))
+                continue
             if len(claim) != 1:
                 problems.append("%s is named by %d claims of submissions/%s/claims.csv, not one"
                                 % (path, len(claim), slug))
@@ -239,18 +264,29 @@ def metadata(p, pr, repo):
         c = (e["claim"].get("credit") or "").strip()
         if c and c not in names:
             names.append(c)
-    lines = "".join("<li>CA(%s;%s,%s,%s), %s</li>" % (e["claim"]["N"], e["claim"]["t"], e["claim"]["k"],
-                                                     e["claim"]["v"], e["member"]) for e in p["entries"])
+    lines = "".join(("<li>covering perfect hash family %s, which gives CA(%s;%s,%s,%s)</li>" if e.get("kind") == "family"
+                     else "<li>CA(%s;%s,%s,%s), %s</li>") % (
+                        (e["member"], e["claim"]["N"], e["claim"]["t"], e["claim"]["k"], e["claim"]["v"])
+                        if e.get("kind") == "family" else
+                        (e["claim"]["N"], e["claim"]["t"], e["claim"]["k"], e["claim"]["v"], e["member"]))
+                    for e in p["entries"])
+    fams = any(e.get("kind") == "family" for e in p["entries"])
+    arrs = any(e.get("kind") != "family" for e in p["entries"])
     return {"metadata": {
         "upload_type": "dataset",
-        "title": "Covering arrays of pull request #%d of %s" % (pr, repo),
+        "title": ("Covering arrays of pull request #%d of %s" if arrs else
+                  "Covering perfect hash families of pull request #%d of %s") % (pr, repo),
         "creators": [{"name": n} for n in names] or [{"name": repo.split("/")[0]}],
         "description": ("<p>Covering arrays submitted to the covering array table %s in "
                         "<a href=\"https://github.com/%s/pull/%d\">pull request #%d</a>, kept here because each file "
-                        "is above 1 MiB. Each zip holds one array in canonical form (0-based symbols, single spaces, "
-                        "NA for a don't-care entry, a line feed after every row); the table lists its SHA-256 in "
-                        "table/EXTERNAL.csv. Credit for each array is as given in the table.</p><ul>%s</ul>")
-                       % (repo, repo, pr, pr, lines),
+                        "is above 1 MiB. %s%sCredit for each is as given in the table.</p><ul>%s</ul>")
+                       % (repo, repo, pr, pr,
+                          "Each zip of an array holds one array in canonical form (0-based symbols, single spaces, "
+                          "NA for a don't-care entry, a line feed after every row); the table lists its SHA-256 in "
+                          "table/EXTERNAL.csv. " if arrs else "",
+                          "Each zip of a covering perfect hash family holds the family file as submitted; the table "
+                          "lists the SHA-256 of that file in table/certificates/EXTERNAL_FAMILIES.csv and checks the "
+                          "family exactly. " if fams else "", lines),
         "access_right": "open",
         "license": "cc-by-4.0",
         "related_identifiers": [{"identifier": "https://github.com/%s/pull/%d" % (repo, pr),
@@ -271,7 +307,10 @@ def verify(p, base, record, tries=6, wait=20):
             tmp = tempfile.mkdtemp(prefix="zver-")
             try:
                 raw = ea.download(loc, tmp)
-                sha = ea.canonicalize_stream(raw, int(e["claim"]["v"]), os.path.join(tmp, "c"))[2]
+                if e.get("kind") == "family":
+                    sha = ef.sha256_file(raw)
+                else:
+                    sha = ea.canonicalize_stream(raw, int(e["claim"]["v"]), os.path.join(tmp, "c"))[2]
                 err = None if sha == e["sha256"] else "sha256 %s, expected %s" % (sha, e["sha256"])
             except Exception as x:  # a record just published can take a moment to serve its files
                 err = str(x)[:200]
@@ -389,8 +428,15 @@ def external_row(e, loc):
 def new_files(p, rec):
     """{path: text or None (removed)} of the commit"""
     files = {e["path"]: None for e in p["entries"]}
-    for slug in sorted({e["slug"] for e in p["entries"]}):
-        mine = [e for e in p["entries"] if e["slug"] == slug]
+    for slug in sorted({e["slug"] for e in p["entries"] if e.get("kind") == "family"}):
+        mine = [e for e in p["entries"] if e["slug"] == slug and e.get("kind") == "family"]
+        fhdr, frows = read_csv_at(p["head"], "submissions/%s/%s" % (slug, ef.SUB_NAME))
+        if fhdr is not None and fhdr != ef.SUB_HEADER:
+            raise DepositError("submissions/%s/%s has another header" % (slug, ef.SUB_NAME))
+        frows += [dict(file=e["file"], location=location(rec["base"], rec["record"], e), sha256=e["sha256"]) for e in mine]
+        files["submissions/%s/%s" % (slug, ef.SUB_NAME)] = csv_text(ef.SUB_HEADER, frows)
+    for slug in sorted({e["slug"] for e in p["entries"] if e.get("kind") != "family"}):
+        mine = [e for e in p["entries"] if e["slug"] == slug and e.get("kind") != "family"]
         gone = {e["file"] for e in mine}
         hdr, rows = read_csv_at(p["head"], "submissions/%s/claims.csv" % slug)
         left = [r for r in rows if (r.get("file") or "").strip() not in gone]
@@ -429,12 +475,12 @@ def build_commit(p, rec, message):
 
 def comment(p, rec, pr, branch, author):
     url = "%s/records/%s" % (rec["base"], rec["record"])
-    lines = ["The arrays of this pull request above 1 MiB are now in the Zenodo record %s. Each was downloaded again "
+    lines = ["The files of this pull request above 1 MiB are now in the Zenodo record %s. Each was downloaded again "
              "from there and its SHA-256 matches the file submitted here." % url, ""]
     lines += ["- `%s` -> `%s` (%.1f MiB)" % (e["path"], e["member"], e["bytes"] / al.LIMIT) for e in p["entries"]]
-    lines += ["", "The branch `%s` holds this pull request with those files named in `external.csv` instead, so the "
-              "repository keeps no copy; the claims and their credit are unchanged. The table checks the arrays from "
-              "the record after the merge, as for any deposit." % branch, "",
+    lines += ["", "The branch `%s` holds this pull request with those files named in `external.csv` (arrays) or "
+              "`external_families.csv` (hash families) instead, so the repository keeps no copy; the claims and their "
+              "credit are unchanged. The table checks them from the record, as for any deposit." % branch, "",
               "For the maintainer:", "", "```",
               "gh pr create --repo REPO --base main --head %s --title \"$(gh pr view %d --repo REPO --json title -q .title)\" "
               "--body \"Continues #%d by @%s, with its arrays above 1 MiB in %s.\"" % (branch, pr, pr, author, url),
@@ -447,8 +493,10 @@ def cmd_branch(a):
     rec = json.load(open(os.path.join(a.out, "record.json")))
     if not rec.get("verified"):
         raise DepositError("record %s is not checked; run upload --record %s first" % (rec["record"], rec["record"]))
-    msg = "Move the arrays above 1 MiB of pull request #%d to Zenodo record %s\n\n%s/records/%s\n" % (
-        a.pr, rec["record"], rec["base"], rec["record"])
+    what = "arrays" if all(e.get("kind") != "family" for e in p["entries"]) else (
+        "hash families" if all(e.get("kind") == "family" for e in p["entries"]) else "arrays and hash families")
+    msg = "Move the %s above 1 MiB of pull request #%d to Zenodo record %s\n\n%s/records/%s\n" % (
+        what, a.pr, rec["record"], rec["base"], rec["record"])
     sha = build_commit(p, rec, msg)
     with open(os.path.join(a.out, "comment.md"), "w") as f:
         f.write(comment(p, rec, a.pr, a.branch, a.author).replace("REPO", a.repo))

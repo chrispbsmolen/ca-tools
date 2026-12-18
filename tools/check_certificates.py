@@ -69,6 +69,7 @@ import check_submission as cs  # noqa: E402
 import builds_on as bo  # noqa: E402
 import cphf_cert as cc  # noqa: E402
 import provenance  # noqa: E402
+import external_family as ef  # noqa: E402
 from cphf_cert import CertError  # noqa: E402
 
 HEADER = ["t", "v", "k", "N", "file", "mode", "source_detail", "construction", "builds_on", "credit",
@@ -273,11 +274,16 @@ def prepare(raw, sub, exe, ctx, tmp):
     if not fname or any(not cs.SAFE_NAME.match(x) for x in parts) or len(parts) > 3:
         raise CertError("file %r is not a plain path inside the submission (names of letters, digits, '.', '_', '-', "
                         "at most two folders)" % fname)
-    fam = os.path.join(sub, *parts)
     if any(os.path.islink(os.path.join(sub, *parts[:i + 1])) for i in range(len(parts))):
         raise CertError("family file %s or a folder on its path is a symbolic link" % fname)
+    try:
+        # the file in the folder, or the family kept in a deposit (tools/external_family.py), downloaded and
+        # refused unless its SHA-256 is the listed one
+        fam, location = ef.family_path(sub, fname)
+    except ef.FamilyError as e:
+        raise CertError(str(e))
     if not os.path.isfile(fam):
-        raise CertError("family file %s is missing" % fname)
+        raise CertError("family file %s is missing (not in the folder, and not listed in %s)" % (fname, ef.SUB_NAME))
     if os.path.getsize(fam) > cs.MAX_FILE_BYTES:
         raise CertError("family file is over the 50 MiB limit")
     try:
@@ -319,7 +325,7 @@ def prepare(raw, sub, exe, ctx, tmp):
         raise CertError("duplicate: this family (family_sha256 %s) is already in the table" % fsha)
     c["upgrade"] = "screened" in known       # entered as SCREENED; only an exact check can add to it
     prev, prev_row = cs.best_known(ctx["table_rows"], t, v, k)
-    c.update(t=t, v=v, k=k, N=N, n=n, fam=fam, fname=fname, fam_sha=fsha, file_sha=file_sha(fam),
+    c.update(t=t, v=v, k=k, N=N, n=n, fam=fam, fname=fname, fam_sha=fsha, file_sha=file_sha(fam), location=location,
              method=method, affine=affine, pairs=pairs, expansion=cc.expansion_id(affine, pairs),
              hashed=cc.array_is_hashed(N, k), prev=prev, prev_row=prev_row,
              comparison=("exceeds_table" if prev is None or N < prev else
@@ -449,22 +455,31 @@ def write_rows(results, slug, ctx, today):
     """Append the table rows and the certificate listings of passed claims (results: claims with
     tier, stamp, check, sha, method fields)."""
     cdir = os.path.join(ctx["table_dir"], "certificates"); clist = os.path.join(cdir, "CERTIFICATES.csv")
-    trows, crows = [], []
+    trows, crows, erows = [], [], []
     by_fam = {x.get("family_sha256"): x["file"] for x in ctx["certs"] if x.get("family_sha256")}
+    kept = ef.read_list(os.path.join(cdir, ef.TABLE_NAME), ef.TABLE_HEADER)   # families kept in a deposit
     for c in results:
         raw = c["raw"]
         name = by_fam.get(c["fam_sha"])
         if name is None:
             name = "CPHF_%d_%d_%d_%d.txt" % (c["n"], c["k"], c["v"], c["t"])
-            if os.path.exists(os.path.join(cdir, name)):
+            if os.path.exists(os.path.join(cdir, name)) or name in kept:
                 name = "CPHF_%d_%d_%d_%d_%s.txt" % (c["n"], c["k"], c["v"], c["t"], c["file_sha"][:8])
-            shutil.copyfile(c["fam"], os.path.join(cdir, name))
+            if c.get("location"):
+                # kept in its deposit: listed, not copied (main takes no file above 1 MiB)
+                kept[name] = dict(file=name, location=c["location"], sha256=c["file_sha"],
+                                  bytes=str(os.path.getsize(c["fam"])))
+                erows.append([name, c["location"], c["file_sha"], kept[name]["bytes"]])
+            else:
+                shutil.copyfile(c["fam"], os.path.join(cdir, name))
             by_fam[c["fam_sha"]] = name
+        where = ("certificate %s kept in a deposit at %s" % (name, kept[name]["location"]) if name in kept
+                 else "certificate table/certificates/%s" % name)
         family = "CPHF(%d; %d, %d, %d)%s" % (c["n"], c["k"], c["v"], c["t"], ", affine" if c["affine"] else "")
         cmp_txt = {"exceeds_table": "exceeds table: ", "equals_best": "equals table: ",
                    "above_table": "above table best, not an improvement: "}[c["comparison"]] + previous_text(c)
         notes = ["credit: " + raw["credit"].strip(), cmp_txt,
-                 "certificate table/certificates/%s, %s, %s, expansion %s" % (name, family, c["method_text"], c["expansion"]),
+                 "%s, %s, %s, expansion %s" % (where, family, c["method_text"], c["expansion"]),
                  "from submissions/%s/certificates.csv" % slug]
         if c["tier"] == "SCREENED":
             notes.append("SCREENED, not exhaustively verified: %s, seed %s; %s"
@@ -483,6 +498,13 @@ def write_rows(results, slug, ctx, today):
     eol = "\r\n" if b"\r\n" in open(ctx["table_path"], "rb").read(4096) else "\n"
     cs.append_text(ctx["table_path"], cs.table_csv_text(trows), eol)
     cs.append_text(clist, cs.manifest_csv_text(crows), "\n")
+    if erows:
+        epath = os.path.join(cdir, ef.TABLE_NAME)
+        if not os.path.exists(epath):
+            with open(epath, "w", newline="", encoding="utf-8") as f:
+                csv.writer(f, lineterminator="\n").writerow(ef.TABLE_HEADER)
+        with open(epath, "a", newline="", encoding="utf-8") as f:
+            csv.writer(f, lineterminator="\n").writerows(erows)
     return len(trows)
 
 
@@ -517,6 +539,8 @@ def describe(c):
            % (c["n"], c["k"], c["v"], c["t"], c["N"], c["t"], c["k"], c["v"], c["expansion"]),
            "family_sha256 `%s`" % c["fam_sha"],
            "table: %s; %s" % (c["comparison"], previous_text(c))]
+    if c.get("location"):
+        out.append("kept in a deposit: %s (downloaded, SHA-256 of the file `%s` as listed)" % (c["location"], c["file_sha"]))
     if not c["hashed"]:
         out.append("array of %d entries, above 10^12: identified by family_sha256, array not hashed"
                    % (c["N"] * c["k"]))

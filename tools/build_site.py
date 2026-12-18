@@ -18,6 +18,17 @@ DOI = "10.5281/zenodo.24168008"
 REPO_URL = "https://github.com/chrispbsmolen/ca-tools"
 MAINTAINER = "Christopher Smolen"
 RAW = "https://raw.githubusercontent.com/chrispbsmolen/ca-tools/main/"
+_KEPT = {}   # families kept in a deposit instead of in table/certificates (tools/external_family.py), set by main()
+
+
+def kept_families():
+    return _KEPT
+
+
+def fam_url(name):
+    """where a family file can be downloaded: the repository, or its deposit"""
+    k = _KEPT.get(name)
+    return k["location"].partition("::")[0] if k else RAW + "table/certificates/" + name
 CONTACT = "contact@coveringarraytools.org"
 SUBMIT_FORM = "https://docs.google.com/forms/d/e/1FAIpQLScR9VKT-RVhKo6Am0VK1ZH_rmKO85-2WV6lZHH9uuwq1sUQeg/viewform"
 SNAPSHOT_DATE = "2026-08-23"
@@ -848,9 +859,18 @@ def cphf_steps(x):
     if pairs and fuses or len(fuses) > 1:
         return None
     F = "table/certificates/" + x["file"]
+    kept = kept_families().get(x["file"])
+    if kept:
+        F = x["file"]
     base = "./cphfcheck %s %d %d" % (F, t, q)
     st = [("Get the table and build the checker", "A shallow copy of the repository and the C program that checks hash families.",
-           CLONE + "\ncc -O3 -o cphfcheck tools/cphf/cphfcheck.c -lm", ""),
+           CLONE + "\ncc -O3 -o cphfcheck tools/cphf/cphfcheck.c -lm", "")]
+    if kept:
+        st.append(("Download the family", "The family is kept on Zenodo instead of in the repository, because its file is above 1 MiB. "
+                   "The download is refused unless its SHA-256 is the one the table lists.",
+                   "python3 tools/external_family.py --fetch %s %s %s" % (kept["location"], kept["sha256"], F),
+                   "It ends with <code>SHA-256 %s matches</code>." % kept["sha256"]))
+    st += [
           ("See how long the exact check takes", "It looks for a shortcut the family allows (a symmetry, or rows that progress regularly) and estimates the time on this computer for each exact method.",
            base + " estimate", "The last line names the cheapest method and its time in seconds."),
           ("Run the exact check", "Every set of %d columns, directly or through the shortcut the estimate chose." % t,
@@ -902,6 +922,10 @@ def main():
     a = ap.parse_args()
     tools = os.path.join(a.repo, "tools")
     tdir = os.path.join(a.repo, "table")
+    _kp = os.path.join(tdir, "certificates", "EXTERNAL_FAMILIES.csv")
+    if os.path.exists(_kp):
+        with open(_kp, newline="", encoding="utf-8") as f:
+            _KEPT.update((x["file"], x) for x in csv.DictReader(f))
     if a.sparse_list:
         for m in csv.DictReader(open(os.path.join(tdir, "MANIFEST.csv"), newline="", encoding="utf-8")):
             if previewable(m):
@@ -1444,7 +1468,7 @@ nb.forEach(function(n,i){J('t'+n[1]+'/v'+n[3]+'.json').then(function(dd){var y=r
         fr_dd = ""
         cf = cert_of(r)
         if cf:
-            fr_dd += '<dt>family</dt><dd><a href="%s">%s</a>, <a href="%s">certificate</a></dd>' % (h("cphf/t%d/q%d/" % (cf["t"], cf["q"])), E(cf["family"]), RAW + "table/certificates/" + cf["file"])
+            fr_dd += '<dt>family</dt><dd><a href="%s">%s</a>, <a href="%s">certificate</a></dd>' % (h("cphf/t%d/q%d/" % (cf["t"], cf["q"])), E(cf["family"]), fam_url(cf["file"]))
         if rung is not None and n == rung["N"]:
             pc = next(p for p in rung["pieces"] if p[0] <= k <= p[1])
             rb, rrefs = pc[3]
@@ -1538,7 +1562,7 @@ nb.forEach(function(n,i){J('t'+n[1]+'/v'+n[3]+'.json').then(function(dd){var y=r
             E(x["family"]), site.href(cphf_path[(x["file"], x["array_sha256"], x["N"])].count("/"), "cphf/t%s/q%s/" % (re.match(r"CPHF\(\d+; \d+, (\d+), (\d+)\)", x["family"]).group(2), re.match(r"CPHF\(\d+; \d+, (\d+), (\d+)\)", x["family"]).group(1))),
             re.match(r"CPHF\(\d+; \d+, (\d+), (\d+)\)", x["family"]).group(2), re.match(r"CPHF\(\d+; \d+, (\d+), (\d+)\)", x["family"]).group(1),
             E(x["expansion"]), E(x["check"]), site.href(cphf_path[(x["file"], x["array_sha256"], x["N"])].count("/"), "learn/verified/#cphf"))
-        cert_page(cphf_path[(x["file"], x["array_sha256"], x["N"])], x["family"] + " for " + ca(n, t, k, v), dd, RAW + "table/certificates/" + x["file"], "Download the family",
+        cert_page(cphf_path[(x["file"], x["array_sha256"], x["N"])], x["family"] + " for " + ca(n, t, k, v), dd, fam_url(x["file"]), "Download the family",
                   "family sha256 %s" % x["family_sha256"] + (("<br>array sha256 %s" % x["array_sha256"]) if x["array_sha256"] else ""), st,
                   "The family is checked exactly, then expanded into the array, and both hashes are compared with the table's.", t, v, k, n, x["array_sha256"])
 
@@ -2013,7 +2037,7 @@ nb.forEach(function(n,i){J('t'+n[1]+'/v'+n[3]+'.json').then(function(dd){var y=r
                        % (MAINTAINER, REPO_URL, E(msl), E(msl))) if msl else ""
                 cpk = next((pp for kk, pp in cphf_path.items() if kk[0] == x["file"] and str(kk[2]) == str(x["N"])), None)
                 trs.append('<tr><td class=n>%d</td><td class=n>%s</td><td class=a>%s</td><td>%s</td><td>%s%s</td><td><a href="%s">%s</a><span class=sub>%s</span>%s</td></tr>' % (
-                    x["n"], format(x["k"], ","), ca_l, tags, E(x["credit"]), ent, RAW + "table/certificates/" + x["file"], E(x["file"]),
+                    x["n"], format(x["k"], ","), ca_l, tags, E(x["credit"]), ent, fam_url(x["file"]), E(x["file"]),
                     E(("Sherwood form, " if "affine" in x["exp"] else "") + "; ".join(x["checks"])), ('<span class=sub><a href="%s">rebuild and verify it yourself</a></span>' % h(cpk)) if cpk else ""))
             pb = ('<div class=pageh><div class=in><div><p class=crumb><a href="%s">CPHFs</a> / t=%d q=%d</p><h1>CPHF(n; k, %d, %d)</h1>'
                   '<p>Covering perfect hash families of strength %d over the field with %d elements on file, smallest n first. Best on file marks the families no other here beats: none has n as small with k as large.</p></div></div></div>'

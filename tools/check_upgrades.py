@@ -88,6 +88,7 @@ REPO = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import check_submission as cs  # noqa: E402
 import check_certificates as ck  # noqa: E402
+import external_family as ef  # noqa: E402
 import cphf_cert as cc  # noqa: E402
 import ca_shard_merge as sm  # noqa: E402
 import external_array as ea  # noqa: E402
@@ -312,11 +313,14 @@ def resolve(e, ctx, seen):
         c = lst[0]
         if any("fused" in x["family"] or "+fuse" in (x.get("expansion") or "") for x in lst):
             raise UpError("the family is listed for a fused array; such rows are checked by the maintainer")
-        path = os.path.join(ctx["table_dir"], "certificates", c["file"])
+        try:
+            path, loc = ef.family_path(os.path.join(ctx["table_dir"], "certificates"), c["file"])
+        except ef.FamilyError as err:
+            raise UpError(str(err))
         if not os.path.isfile(path):
             raise UpError("table/certificates/%s is listed but missing" % c["file"])
         out["source"] = dict(family_file=c["file"])
-        out["where"] = "table/certificates/%s" % c["file"]
+        out["where"] = ("%s, kept in a deposit at %s" % (c["file"], loc)) if loc else "table/certificates/%s" % c["file"]
         out["listing"] = c
     return out
 
@@ -900,7 +904,10 @@ def run_task(sub, slug, doc, task, outdir, threads, table_dir, tmp, local_root=N
             code, body = 2, "# error: %s\n" % " ".join(str(err).split())[:300]
     else:
         exe = ck.build(tmp)
-        fam = os.path.join(table_dir, "certificates", p["source"]["family_file"])
+        try:
+            fam = ef.family_path(os.path.join(table_dir, "certificates"), p["source"]["family_file"])[0]
+        except ef.FamilyError as err:
+            raise SystemExit(str(err))
         if ck.file_sha(fam) != p["file_sha256"]:
             raise SystemExit("the family file changed since the plan was made")
         meta += ["# family_sha256: %s" % p["sha256"], "# tool: %s" % ck.tool_hash(), "# method: %s" % p["method"],

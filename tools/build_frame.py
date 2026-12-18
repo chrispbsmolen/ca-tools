@@ -217,6 +217,8 @@ class Context:
         self.ext = {e["sha256"]: e for e in read_csv(os.path.join(table_dir, "EXTERNAL.csv"))}
         self.withdrawn = {w["sha256"] for w in read_csv(os.path.join(table_dir, "withdrawn_files.csv"))}
         self.certs = read_csv(os.path.join(table_dir, "certificates", "CERTIFICATES.csv"))
+        # families kept in a deposit instead of in table/certificates (tools/external_family.py)
+        self.kept = {x["file"]: x for x in read_csv(os.path.join(table_dir, "certificates", "EXTERNAL_FAMILIES.csv"))}
         self.readback = {(c["t"], c["v"], c["k"], c["N"], c["array_sha256"]): c
                          for c in read_csv(os.path.join(table_dir, "cphf_families", "CPHF_FAMILIES.csv"))}
         self.slugs = priority.known_slugs(os.path.dirname(os.path.abspath(table_dir)))
@@ -256,6 +258,8 @@ class Context:
         the row came from, else empty"""
         c = self.cert_of(r)
         if c is not None:
+            if c["file"] in self.kept:
+                return self.kept[c["file"]]["location"]
             return "table/certificates/" + c["file"]
         f = self.readback.get((r["t"], r["v"], r["k"], r["N"], r.get("array_sha256") or ""))
         if f is not None and r.get("array_sha256"):
@@ -283,8 +287,15 @@ class Context:
             m = re.match(r"^CPHF\((\d+); (\d+), (\d+), (\d+)\)", c.get("family") or "")
             q = m.group(3) if m else r["v"]
             exp = c.get("expansion") or "smc-1"
-            cmd = "tools/cphf/cphfcheck table/certificates/%s %s %s expand CA.txt%s" % (
-                c["file"], r["t"], q, " affine" if exp.startswith("smc-1-affine") else "")
+            fam = "table/certificates/" + c["file"]
+            kept = self.kept.get(c["file"])
+            if kept:
+                fam = c["file"]
+            cmd = "tools/cphf/cphfcheck %s %s %s expand CA.txt%s" % (
+                fam, r["t"], q, " affine" if exp.startswith("smc-1-affine") else "")
+            if kept:
+                cmd = "python3 tools/external_family.py --fetch %s %s %s, then %s" % (
+                    kept["location"], kept["sha256"], c["file"], cmd)
             pm = re.match(r"^smc-1-affine\+pairs ([\d,]+)", exp)
             if pm:
                 cmd = cmd.replace(" expand CA.txt affine", " expand full.txt affine") + (

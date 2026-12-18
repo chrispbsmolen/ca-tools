@@ -131,6 +131,11 @@ def constant_rows_of(r):
 
 SHA2FILE = {}
 SHA2CERT = {}
+CERT_KEPT = {}   # family file -> its deposit URL, for families kept on Zenodo (table/certificates/EXTERNAL_FAMILIES.csv)
+
+
+def cert_href(name):
+    return CERT_KEPT.get(name) or CERT_URL + name
 SHA2EXT = {}      # table/EXTERNAL.csv: arrays kept in a public deposit
 DERIVED_COUNT = [0]   # lines of table/derived.csv
 DERIVED = {}          # (t, v) -> lines of table/derived.csv, shown under the rungs of that pair
@@ -192,7 +197,7 @@ def stamp_html(r):
         links.append('<a href="%s">array, in deposit</a>' % html.escape(x.split("::", 1)[0], quote=True))
     c = SHA2CERT.get(row_key(r))
     if c:
-        links.append('<a href="%s%s">certificate</a>' % (CERT_URL, html.escape(c)))
+        links.append('<a href="%s">certificate</a>' % html.escape(cert_href(c), quote=True))
     links.append('<a href="%s">verification notes</a>' % LOG_URL)
     m = check_method(r) if r.get("tier") == "VERIFIED" else None
     label = '<b class=method>%s</b>: ' % m if m else ""
@@ -361,7 +366,7 @@ def submissions_html(subs):
             af = SHA2FILE.get(r.get("array_sha256") or "")
             cf = SHA2CERT.get(row_key(r))
             tag = tag + note + ('<span class=stamp><a href="%s%s">array</a></span>' % (ARRAY_URL, html.escape(af)) if af else "")
-            tag = tag + ('<span class=stamp><a href="%s%s">certificate</a></span>' % (CERT_URL, html.escape(cf)) if cf else "")
+            tag = tag + ('<span class=stamp><a href="%s">certificate</a></span>' % html.escape(cert_href(cf), quote=True) if cf else "")
             xf = SHA2EXT.get(r.get("array_sha256") or "")
             tag = tag + ('<span class=stamp><a href="%s">array, in deposit</a></span>' % html.escape(xf.split("::", 1)[0], quote=True) if xf else "")
             out.append("<tr><td class=n>%d</td><td class=n>%d</td><td class=n>%d</td>"
@@ -808,6 +813,11 @@ def main():
                     SHA2CERT[c["array_sha256"]] = c["file"]
                 elif c.get("family_sha256"):
                     SHA2CERT["family:" + c["family_sha256"]] = c["file"]
+    kp = os.path.join(a.table_dir, "certificates", "EXTERNAL_FAMILIES.csv")
+    if os.path.exists(kp):
+        with open(kp, newline="", encoding="utf-8") as f:
+            for x in csv.DictReader(f):
+                CERT_KEPT[x["file"]] = x["location"].split("::", 1)[0]
     dp = os.path.join(a.table_dir, "derived.csv")
     if os.path.exists(dp):
         with open(dp, newline="", encoding="utf-8") as f:

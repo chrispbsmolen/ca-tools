@@ -785,10 +785,26 @@ def check_certificates(rows):
     if certs and list(certs[0].keys()) != CERT_HEADER:
         problem("%s: header differs from %s" % (CERT_LIST, ",".join(CERT_HEADER)))
         return
-    files = set(os.listdir(CERTS)) - {"CERTIFICATES.csv"}
+    import external_family
+    files = set(os.listdir(CERTS)) - {"CERTIFICATES.csv", external_family.TABLE_NAME}
     listed = collections.Counter(c["file"] for c in certs)
     for f in sorted(files - set(listed)):
         problem("%s/%s is not listed in %s" % (CERTS, f, CERT_LIST))
+    # families kept in a deposit (tools/external_family.py): listed in EXTERNAL_FAMILIES.csv instead of stored,
+    # with the SHA-256 of their CERTIFICATES.csv line. They are checked against the deposit when they enter and
+    # whenever a tool reads them; here the listing is checked without downloading.
+    try:
+        kept = external_family.read_list(os.path.join(CERTS, external_family.TABLE_NAME), external_family.TABLE_HEADER)
+    except external_family.FamilyError as e:
+        problem("%s/%s" % (CERTS, e))
+        kept = {}
+    for f, e in sorted(kept.items()):
+        if f in files:
+            problem("%s/%s is stored and also listed in %s" % (CERTS, f, external_family.TABLE_NAME))
+        if f not in listed:
+            problem("%s: %s is not listed in %s" % (external_family.TABLE_NAME, f, CERT_LIST))
+        elif e["sha256"] not in {c["sha256"] for c in certs if c["file"] == f}:
+            problem("%s: %s: sha256 differs from its line in %s" % (external_family.TABLE_NAME, f, CERT_LIST))
     # a certificate may be listed again for an array derived from it by fusing symbols (family
     # "... fused ..."), and once more when a family entered as SCREENED is later checked exactly;
     # never twice as itself with the same kind of check
@@ -803,8 +819,27 @@ def check_certificates(rows):
             problem("%s: %s listed more than once as itself, or a fused listing without its own"
                     % (CERT_LIST, c["file"]))
         path = os.path.join(CERTS, c["file"])
+        if not os.path.exists(path) and c["file"] in kept:
+            # kept in a deposit: what can be checked without the file
+            m = re.match(r"^CPHF\((\d+); (\d+), (\d+), (\d+)\)", c["family"])
+            if not m or not HEX64.match(c["family_sha256"] or ""):
+                problem("%s: %s: family %r or family_sha256 not readable" % (CERT_LIST, c["file"], c["family"][:40]))
+                continue
+            n, k, q, t = (int(x) for x in m.groups())
+            try:
+                N, v = cphf_cert.expansion_runs(c["expansion"], n, q, t)
+                if (str(N), str(v), str(k)) != (c["N"], c["v"], c["k"]):
+                    problem("%s: %s: expansion %s gives N=%d, v=%d, k=%d, listed N=%s, v=%s, k=%s"
+                            % (CERT_LIST, c["file"], c["expansion"], N, v, k, c["N"], c["v"], c["k"]))
+            except cphf_cert.CertError as e:
+                problem("%s: %s: %s" % (CERT_LIST, c["file"], e))
+            fam_files[c["family_sha256"]].add(c["file"])
+            if not [r for r in rows if r["tier"] in ("VERIFIED", "SCREENED") and cert_matches(c, r)]:
+                problem("%s: %s has no VERIFIED or SCREENED row with the same t, v, k, N and array_sha256 "
+                        "(or family_sha256)" % (CERT_LIST, c["file"]))
+            continue
         if not os.path.exists(path):
-            problem("%s: %s is listed but not in %s/" % (CERT_LIST, c["file"], CERTS))
+            problem("%s: %s is listed but not in %s/ or in %s" % (CERT_LIST, c["file"], CERTS, external_family.TABLE_NAME))
             continue
         if hashlib.sha256(open(path, "rb").read()).hexdigest() != c["sha256"]:
             problem("%s: %s does not have the listed sha256" % (CERT_LIST, c["file"]))

@@ -4,6 +4,17 @@ This file announces changes to the files that programs read (`table/ca_table.csv
 named in `table/CONVENTIONS.md`, section 5): new columns and new values of a closed list, each at
 least 30 days before its first use.
 
+## 2026-12-18: hash family files above 1 MiB kept on Zenodo
+
+- A covering perfect hash family file above 1 MiB can now enter the table like a large array. It stays in
+  a Zenodo record, the submitter's own (`submissions/<slug>/external_families.csv`: file, location,
+  sha256) or one the table's deposit workflow makes with the submitter as creator. Every check reads it
+  from the record and refuses it unless its SHA-256 is the listed one. After entry it is listed in the new
+  file `table/certificates/EXTERNAL_FAMILIES.csv` (file, location, sha256, bytes) instead of being stored
+  in `table/certificates/`. `table/certificates/CERTIFICATES.csv` and `table/ca_frame.csv` keep their
+  columns. For such a family the frame's rebuild_from holds the record's location and its get_ref
+  starts with the download command (`tools/external_family.py --fetch`).
+
 ## 2026-12-18: column status at the end of table/lower_bounds.csv and table/lower_bound_seeds.csv
 
 - `table/lower_bounds.csv` and `table/lower_bound_seeds.csv` gain a last column, status, with the
