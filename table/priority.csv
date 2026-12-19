@@ -1,5 +1,6 @@
 slug,date,basis,evidence,arrays
 afso-atji2018,2018-06-30,paper,"doi:10.1049/iet-sen.2017.0107, Crossref published-online, month only, last day of the month used",
+arangio-additive-maps-2026-12,2026-12-18T21:39:15Z,pull_request,https://github.com/chrispbsmolen/ca-tools/pull/300,
 augment-c2015,2015-01-13,paper,"doi:10.1007/s00373-014-1519-9, Crossref published-online, exact day",
 bai-xundi-2026-10-part1,2026-10-31T02:45:13Z,pull_request,https://github.com/chrispbsmolen/ca-tools/pull/8,
 bai-xundi-2026-10-part2,2026-10-31T02:46:17Z,pull_request,https://github.com/chrispbsmolen/ca-tools/pull/9,

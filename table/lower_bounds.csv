@@ -106,7 +106,7 @@ t,v,k_min,k_max,bound,rule,theorem,reference,derivation,status
 2,23,3,24,529,R0,"CAN(t,k,v) >= v^t",,R0 v^t,published
 2,23,25,100000,532,R12,"CAN(2,k,v) >= v^2+3 for k >= v+2, v >= 4 (Stevens, Moura and Mendelsohn 1998, Theorem 6, pp. 292-293)",lb-smm1998,"R12 Stevens, Moura and Mendelsohn 1998, Theorem 6, pp. 292-293",published
 2,24,3,25,576,R0,"CAN(t,k,v) >= v^t",,R0 v^t,published
-2,24,26,30600,579,R12,"CAN(2,k,v) >= v^2+3 for k >= v+2, v >= 4 (Stevens, Moura and Mendelsohn 1998, Theorem 6, pp. 292-293)",lb-smm1998,"R12 Stevens, Moura and Mendelsohn 1998, Theorem 6, pp. 292-293",published
+2,24,26,27000,579,R12,"CAN(2,k,v) >= v^2+3 for k >= v+2, v >= 4 (Stevens, Moura and Mendelsohn 1998, Theorem 6, pp. 292-293)",lb-smm1998,"R12 Stevens, Moura and Mendelsohn 1998, Theorem 6, pp. 292-293",published
 2,25,3,26,625,R0,"CAN(t,k,v) >= v^t",,R0 v^t,published
 2,25,27,100000,628,R12,"CAN(2,k,v) >= v^2+3 for k >= v+2, v >= 4 (Stevens, Moura and Mendelsohn 1998, Theorem 6, pp. 292-293)",lb-smm1998,"R12 Stevens, Moura and Mendelsohn 1998, Theorem 6, pp. 292-293",published
 3,2,4,4,8,R0,"CAN(t,k,v) >= v^t",,R0 v^t,published
