@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+3,22,12,12058,CA_12058_3_12_22.txt,"HOW.md of this submission: affine evaluations on 12 points of a conic over GF(23), orbit row removal and repair, then two row deletions with tabu repair","affine evaluations on 12 points of a conic over GF(23) (23^3 rows), zero entries treated as free, 107 rows removed in orbits and the rest repaired using fourfold symmetry to 12,060 rows over 22 symbols, then two single-row deletions with tabu repair",postop-nck2013;tabu-n2004,Jamie Aten,submitted by email
