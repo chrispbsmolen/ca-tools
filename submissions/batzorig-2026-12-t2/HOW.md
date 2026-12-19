@@ -13,9 +13,12 @@ Torres-Jimenez (2012), with more than one starter row and more general groups.
 
 Built from: N/A (every array was built from scratch; no table array was used)
 
-Program: the submitter's own search program (Rust, about 80 lines), run as
-"ca v k N seconds threads seed 1 outdir" with the settings in claims.csv. It
-runs 10 threads, so a rerun may return a different array of the same size.
+Program: programs/ca.rs, the submitter's own search program (one Rust file, no
+dependencies; build with rustc -O ca.rs -o ca), run as
+"ca v k N seconds threads seed 1 outdir" with the settings in claims.csv.
+programs/README.md explains the arguments and lists the exact command of each
+of the 22 arrays. It runs 10 threads, so a rerun may return a different array
+of the same size. Program added on 2026-12-19 (sent by email on 2026-12-18).
 CA(55; 2, 9, 7) is one row above the proven lower bound CAN(2, 9, 7) >= 54
 (Smolen 2026, Zenodo 25096169).
 
