@@ -85,7 +85,9 @@ a rule the check enforces or a reason a pull request is sent back.
   and the table has a replacement at almost every withdrawn size.
 - In `HOW.md`, add the line `AI tools used: yes` or
   `AI tools used: no`. It is a record field like the others; nothing
-  more is needed.
+  more is needed. It is about how the credited authors built the
+  arrays. Work done on the table's side afterwards (certificates,
+  checks, conversion, entry) does not count toward it.
 - Send each array file as plain text, at most 50 MiB (25 MB if you
   upload in the browser). A larger
   array goes in a public deposit (see "Which route to use"). Zenodo is

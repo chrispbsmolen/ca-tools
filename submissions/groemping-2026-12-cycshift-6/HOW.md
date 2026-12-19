@@ -30,4 +30,4 @@ arrays of groemping-2026-12-cycshift row for row.
 
 Certificates prepared by Christopher Smolen from Ulrike Grömping's construction.
 
-AI tools used: yes, in preparing the certificates; the construction is Ulrike Grömping's, made without AI.
+AI tools used: no
