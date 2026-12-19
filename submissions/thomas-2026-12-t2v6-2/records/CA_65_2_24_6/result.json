@@ -1,0 +1,22 @@
+{
+  "N": 65,
+  "k": 24,
+  "v": 6,
+  "t": 2,
+  "seed": 735011,
+  "step_limit": 1200000,
+  "moves": 1596,
+  "method": "plateau repair",
+  "verification": {
+    "N": 65,
+    "t": 2,
+    "k": 24,
+    "v": 6,
+    "requirements": 9936,
+    "missing": 0,
+    "verified": true,
+    "examples": []
+  },
+  "sha256": "1c83ebd464c374ef737741a2f6f2cd2618960bd08bce98ff73b2ae16ed0bd8da",
+  "initial_sha256": "062f5f9ed4c467bf65a3738d4e47d7247322ec6cdb1f39851d773cb05158b185"
+}

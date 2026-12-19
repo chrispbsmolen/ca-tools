@@ -1,0 +1,28 @@
+{
+  "target": "v6-k22-61",
+  "seed": 1563468223538716486,
+  "attempt": 3,
+  "steps": 264017,
+  "missing": 0,
+  "source": "CA_62_2_22_6.txt",
+  "engine": "native",
+  "fixed_cols": 0,
+  "utc": "2026-12-19T05:40:25Z",
+  "master_seed": 2026121901,
+  "record_at_snapshot": 63,
+  "verification": {
+    "N": 61,
+    "t": 2,
+    "k": 22,
+    "v": 6,
+    "requirements": 8316,
+    "missing": 0,
+    "verified": true,
+    "examples": []
+  },
+  "sha256": "5c8460ad4024f2cfba7356c4597fae8d4b90b72d334435fca2a147c23c7454c7",
+  "initial_sha256": "cbd852a1792a1308cb0ab12932531c533b7ad1cc1fff340bbf05601d02e586f7",
+  "possible_seed_ancestors": [
+    "CA_62_2_22_6.txt"
+  ]
+}

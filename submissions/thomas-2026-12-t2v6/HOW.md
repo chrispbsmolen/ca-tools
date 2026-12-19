@@ -14,6 +14,6 @@ attempt 132, seed 5075631077377630603, reaching two missing pairs (parent_two_ga
 seed 223311, randomized cell perturbations of that array (start.txt), weighted focused tabu repair; the winning
 attempt used seed 788929513202111181 with a limit of 800,000 moves and reached zero missing pairs after 99 moves.
 Replay: g++ -std=c++17 -O3 -DNDEBUG engine.cpp -o engine; ./engine 62 22 6 800000 788929513202111181 0 < start.txt.
-engine.cpp, start.txt and parent_two_gaps.txt are held by the submitter and are to be added to this folder.
+engine.cpp, start.txt and parent_two_gaps.txt are in programs/ (run the replay from there). The source is under the MIT license and the data under CC BY 4.0, as LICENSES.md says.
 
 AI tools used: yes
