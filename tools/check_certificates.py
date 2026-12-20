@@ -324,7 +324,11 @@ def prepare(raw, sub, exe, ctx, tmp):
     if "exact" in known:
         raise CertError("duplicate: this family (family_sha256 %s) is already in the table" % fsha)
     c["upgrade"] = "screened" in known       # entered as SCREENED; only an exact check can add to it
-    prev, prev_row = cs.best_known(ctx["table_rows"], t, v, k)
+    prev, prev_row = cs.best_known(ctx["table_rows"], t, v, k, ctx["table_dir"])
+    if cs.REQUIRE_IMPROVEMENT and prev is not None and N > prev and not ("screened" in known):
+        raise CertError(cs.NOT_IMPROVEMENT % (N, prev, cs.previous_text(dict(previous_best=prev, previous_row=prev_row))))
+    if prev is not None and N == prev and not ("screened" in known) and cs.tie_problem(ctx["table_rows"], t, v, k, N):
+        raise CertError(cs.tie_problem(ctx["table_rows"], t, v, k, N))
     c.update(t=t, v=v, k=k, N=N, n=n, fam=fam, fname=fname, fam_sha=fsha, file_sha=file_sha(fam), location=location,
              method=method, affine=affine, pairs=pairs, expansion=cc.expansion_id(affine, pairs),
              hashed=cc.array_is_hashed(N, k), prev=prev, prev_row=prev_row,

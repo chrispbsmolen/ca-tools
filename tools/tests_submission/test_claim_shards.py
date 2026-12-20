@@ -10,6 +10,7 @@ import csv, json, os, random, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOLS = os.path.dirname(HERE); REPO = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 import check_submission as cs
+cs.REQUIRE_IMPROVEMENT = False   # the fixture enters copies of one small array, above the best known size
 import external_array as ea
 import builds_on as bo
 
@@ -49,7 +50,7 @@ def make_sub(root, slug, arrays, t=2, k=4):
 
 def run(args):
     p = subprocess.run([sys.executable] + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                       universal_newlines=True)
+                       universal_newlines=True, env=dict(os.environ, CA_TOOLS_TEST_ALLOW_ABOVE="1"))
     return p.returncode, p.stdout
 
 

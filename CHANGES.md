@@ -4,6 +4,15 @@ This file announces changes to the files that programs read (`table/ca_table.csv
 named in `table/CONVENTIONS.md`, section 5): new columns and new values of a closed list, each at
 least 30 days before its first use.
 
+## 2026-12-20: only ties and beats of the best known size enter
+
+- Every check of a submission (arrays, certificates, constructions, external arrays) now compares a claim
+  with the best known size, which is the smaller of the table's rows and the sizes its rules give in
+  `table/derived.csv` at the same t and v and at least k columns. A claim above it fails as not an
+  improvement, where before it was entered with the note "not an improvement". A claim that ties the
+  best known size enters only where the table holds no array at that size yet; a tie with an array it
+  already holds fails. No file changes its columns; `above_table` no longer appears for new rows.
+
 ## 2026-12-18: hash family files above 1 MiB kept on Zenodo
 
 - A covering perfect hash family file above 1 MiB can now enter the table like a large array. It stays in

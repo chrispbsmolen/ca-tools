@@ -263,7 +263,8 @@ runs suffice for a strength-t covering array on up to k columns over
 v symbols, because deleting columns from a covering array leaves a
 covering array. So the best known N at (t, v, k) is the smallest N
 among table rows with the same t and v and at least k columns. Your
-claim is compared with that number. If you have one array that
+claim is compared with that number, or with a smaller size the
+table's rules give (table/derived.csv), whichever is less. If you have one array that
 serves a whole range of k, submit it once at its largest k; it then
 also improves every smaller k for which it beats the table.
 
@@ -352,16 +353,22 @@ references for your `builds_on` and for the entry your array is
 compared with, so that a paper built on the result can cite the work
 it rests on and the work it improves on.
 
-A passing claim is classified against the table. `exceeds_table`
-means N is smaller than the current best known value, a new record.
-`equals_best` means N equals it. `above_table` means N is larger: the
-array is still recorded as verified, with a note that it is not an
-improvement. The table rows record which of these applied and the
-value the claim was compared with. The comparison uses the CITED and
-VERIFIED rows, including a CITED value that has a DISPUTED row (see
-table/README.md), so a claim larger than a disputed value is classed
-`above_table`, even when it is smaller than every verified array at
-those parameters.
+A claim is compared with the best known size. `exceeds_table`
+means N is smaller, a new record. `equals_best` means N equals it: it
+enters only where the table has no array at that size yet (the size is
+cited, comes from a size rule, or its array was removed), and a tie
+with an array the table already holds fails. `above_table` means N is
+larger, and the claim fails: the table takes an array only when it
+ties or beats the best known size. The best
+known size is the smaller of two numbers: the smallest N among the
+CITED and VERIFIED rows with the same t and v and at least k columns,
+and the smallest size the table's rules give there (table/derived.csv,
+a line with the same t and v and at least k columns). So an array that
+is smaller than every array in the table can still fail, when a rule
+already gives less; the report names the row or the rule it was
+compared with. The comparison uses a CITED value that has a DISPUTED
+row too (see table/README.md). The table rows record which of these
+applied and the value the claim was compared with.
 
 ## Size limits
 

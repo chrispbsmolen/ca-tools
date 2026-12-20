@@ -238,8 +238,10 @@ def make_sub(T, slug, rows):
 
 
 def cs(*a):
+    # the fixture is a CA(9; 2, 4, 3), which ties an array the table holds: since 2026-12-20 such a tie does not enter,
+    # and these tests are about kept verdicts, not that rule
     return subprocess.run([PY, os.path.join(ROOT, "tools", "check_submission.py")] + list(a), stdout=subprocess.DEVNULL,
-                          stderr=subprocess.DEVNULL).returncode
+                          stderr=subprocess.DEVNULL, env=dict(os.environ, CA_TOOLS_TEST_ALLOW_ABOVE="1")).returncode
 
 
 def test_claims(T, cav):
@@ -307,6 +309,7 @@ def test_constructions(T, cav):
         c = open(os.path.join(t, "constructions", "CONSTRUCTIONS.csv"), newline="").read().splitlines(keepends=True)
         write(os.path.join(t, "constructions", "CONSTRUCTIONS.csv"), "".join(x for x in c if not x.startswith('"%s/' % slug)))
         shutil.rmtree(os.path.join(t, "constructions", slug))
+
         for n in names:
             os.remove(os.path.join(t, "arrays", n))
         return t
@@ -314,7 +317,10 @@ def test_constructions(T, cav):
     def run(*a):
         return subprocess.run([PY, os.path.join(ROOT, "tools", "check_constructions.py"), sub, "--ca-verify", cav,
                                "--threads", "2", "--pr", "main", "--date", "2026-12-09"] + list(a),
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              # a folder entered in November, checked again on today's table: newer rows beat some of
+                              # its arrays, and only ties and beats enter since 2026-12-20
+                              env=dict(os.environ, CA_TOOLS_TEST_ALLOW_ABOVE="1")).returncode
 
     ta, tb = before("ca"), before("cb")
     k = os.path.join(T, "kept-con")

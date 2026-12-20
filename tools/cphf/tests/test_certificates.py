@@ -51,6 +51,7 @@ sys.path.insert(0, TOOLS)
 import cphf_cert as cc  # noqa: E402
 import check_certificates as ck  # noqa: E402
 import check_submission as cs  # noqa: E402
+cs.REQUIRE_IMPROVEMENT = False   # the fixture families are checked on copies of the real table, which has smaller sizes
 import consistency  # noqa: E402
 
 RESULTS = []
@@ -564,6 +565,11 @@ def pairs_tests(tmp, exe):
     write_claims(sub, [claim(3, 4, 32, 244, "pairs.txt", "auto affine")])
     code, out = cert([sub, "--table-dir", tdir, "--threads", "2"])
     record("pairs: the same family as plain affine (N = 244) still passes", code == 0, out[-200:])
+    cs.REQUIRE_IMPROVEMENT = True
+    code, out = cert([sub, "--table-dir", tdir, "--threads", "2"])
+    cs.REQUIRE_IMPROVEMENT = False
+    record("only ties and beats enter: N = 244 above the table's best known size at (3, 32, 4) fails as not an "
+           "improvement", code != 0 and "not an improvement" in out, out[-300:])
     for mode, N, why, bad in (("auto affine pairs 2,2", 220, "broken pair", True),
                               ("auto pairs 2,2", 220, "pairs without affine", False),
                               ("auto affine pairs 2,2", 232, "wrong N", False),

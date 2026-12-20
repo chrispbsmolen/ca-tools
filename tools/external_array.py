@@ -439,7 +439,11 @@ def check_claim(raw, ctx, tmp):
                        % (nrow, ncol, N, k))
     if sha != want:
         raise ExtError("sha256 of the canonical form is %s, the claim says %s" % (sha, want))
-    prev, _ = cs.best_known(ctx["table_rows"], t, v, k)
+    prev, prev_row = cs.best_known(ctx["table_rows"], t, v, k, ctx["table_dir"])
+    if cs.REQUIRE_IMPROVEMENT and prev is not None and N > prev:
+        raise ExtError(cs.NOT_IMPROVEMENT % (N, prev, cs.previous_text(dict(previous_best=prev, previous_row=prev_row))))
+    if prev is not None and N == prev and cs.tie_problem(ctx["table_rows"], t, v, k, N):
+        raise ExtError(cs.tie_problem(ctx["table_rows"], t, v, k, N))
     comparison = ("exceeds_table" if prev is None or N < prev else
                   "equals_best" if N == prev else "above_table")
     budget = ctx["budget"]
@@ -566,7 +570,7 @@ def main(argv=None):
             raw["builds_on_value"] = ";".join(bo.suggest(raw["construction"], refs))
     ext_path = os.path.join(a.table_dir, "EXTERNAL.csv")
     known = {r["array_sha256"] for r in table_rows if r.get("array_sha256")}
-    ctx = dict(table_rows=table_rows, known_sha=known, ca_verify=a.ca_verify, threads=a.threads,
+    ctx = dict(table_rows=table_rows, known_sha=known, table_dir=a.table_dir, ca_verify=a.ca_verify, threads=a.threads,
                budget=a.budget_minutes * 60, threshold=a.screen_threshold, windows=a.windows,
                window=a.window, keep=a.keep, local_root=a.local_root, seen_sha=set(),
                memory=int(a.memory_gb * 1024 ** 3),

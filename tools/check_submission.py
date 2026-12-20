@@ -724,7 +724,10 @@ def cite_text(cl, ctx):
     r = cl.get("previous_row")
     texts = []
     if r is not None:
-        if r["source_id"] == "S1":
+        if r.get("tier") == "DERIVED":
+            out.append("the best known size comes from a size rule of this table (%s, table/derived.csv)"
+                       % r["source_detail"])
+        elif r["source_id"] == "S1":
             out.append("the previous best is an entry of the Colbourn tables (November 2024 "
                        "status, preserved in the CAs package as colbournBigFrame), labelled "
                        "\"%s\"" % r["construction"])
@@ -749,10 +752,30 @@ def cite_text(cl, ctx):
     return out
 
 
-def best_known(rows, t, v, k):
+_RULE_LINES = {}
+
+
+def rule_lines(table_dir):
+    """table/derived.csv as {(t, v): [(k, N, law), ...]}, read once per table directory"""
+    key = os.path.abspath(table_dir)
+    if key not in _RULE_LINES:
+        out = {}
+        path = os.path.join(table_dir, "derived.csv")
+        if os.path.exists(path):
+            with open(path, newline="", encoding="utf-8") as f:
+                for d in csv.DictReader(f):
+                    out.setdefault((int(d["t"]), int(d["v"])), []).append((int(d["k"]), int(d["N"]), d["law"]))
+        _RULE_LINES[key] = out
+    return _RULE_LINES[key]
+
+
+def best_known(rows, t, v, k, table_dir=None):
     """Stair-step lookup over the counted rows (table/ca_table.py counted():
     CITED and VERIFIED, less retracted rows): the minimum N over rows with the
-    same t and v and k' >= k. Returns (N, row) or (None, None)."""
+    same t and v and k' >= k. With table_dir, the sizes the table's rules give
+    (table/derived.csv, a line at the same t and v and k' >= k) count too: the
+    best known size is the smaller of the two, and a rule line that sets it is
+    returned as a row of tier DERIVED. Returns (N, row) or (None, None)."""
     best, best_row = None, None
     for r in counted(rows):
         if int(r["t"]) != t or int(r["v"]) != v or int(r["k"]) < k:
@@ -760,7 +783,50 @@ def best_known(rows, t, v, k):
         n = int(float(r["N"]))
         if best is None or n < best:
             best, best_row = n, r
+    if table_dir is not None:
+        rule = min(((n, kk, law) for kk, n, law in rule_lines(table_dir).get((t, v), []) if kk >= k), default=None)
+        if rule is not None and (best is None or rule[0] < best):
+            best = rule[0]
+            best_row = dict(tier="DERIVED", source_id="table/derived.csv", snapshot_id="", k=str(rule[1]),
+                            N=str(rule[0]), source_detail="size rule %s at k = %d" % (rule[2], rule[1]),
+                            entered="", construction="", notes="", builds_on="")
     return best, best_row
+
+
+def array_held(rows, t, v, k, N):
+    """A row whose array the table already holds (VERIFIED or SCREENED, its file not removed) at the same t and v,
+    k' >= k and the same N, or None. A tie with the best known size enters only where no such array exists."""
+    for r in rows:
+        if r.get("tier") not in ("VERIFIED", "SCREENED") or "not stored" in r.get("notes", ""):
+            continue
+        if int(r["t"]) == t and int(r["v"]) == v and int(r["k"]) >= k and int(float(r["N"])) == N:
+            return r
+    return None
+
+
+TIES_HELD = ("not an improvement: N = %d ties an array the table already holds (CA(%s; %s, %s, %s), %s, %s). A tie "
+             "enters only where the best known size has no array in the table yet (submissions/README.md)")
+
+
+def tie_problem(rows, t, v, k, N):
+    """The reason a tie with the best known size does not enter, or None"""
+    if not REQUIRE_IMPROVEMENT:
+        return None
+    r = array_held(rows, t, v, k, N)
+    if not r:
+        return None
+    return TIES_HELD % (N, r["N"], r["t"], r["k"], r["v"], r["tier"],
+                        (r.get("snapshot_id") or r.get("source_detail") or r.get("source_id", ""))[:80])
+
+
+# only ties and beats of the best known size enter (2026-12-20). The tests of other parts of the checks turn this
+# off to seed their fixture tables with random arrays (in process, or with CA_TOOLS_TEST_ALLOW_ABOVE=1 for a test
+# that runs a checker as a program); no command-line option turns it off, and no workflow sets that variable.
+REQUIRE_IMPROVEMENT = os.environ.get("CA_TOOLS_TEST_ALLOW_ABOVE") != "1"
+
+NOT_IMPROVEMENT = ("not an improvement: N = %d is above the best known size %d (%s). The table takes an array "
+                   "only when it ties or beats the best known size, and that includes the sizes the table's "
+                   "rules give in table/derived.csv (submissions/README.md)")
 
 
 # ---------------------------------------------------------------------------
@@ -975,7 +1041,7 @@ def frame_effect(claims, ctx):
     appear are compared with table/derived.csv at k' >= k. Fills c["frame_effect"]; never fails the check."""
     import build_frame
     todo = [c for c in claims if c["passed"] and c.get("comparison") == "exceeds_table"
-            and c.get("previous_best") is None]
+            and c.get("table_best", c.get("previous_best")) is None]
     for c in todo[FRAME_EFFECT_MAX:]:
         c["frame_effect"] = dict(error="more than %d claims past the counted range, about 8 s each"
                                  % FRAME_EFFECT_MAX)
@@ -1401,7 +1467,8 @@ def check_claim(cl, ctx, deadline):
 
         # table comparison (done before verification so the report has it
         # even when verification fails)
-        prev, prev_row = best_known(ctx["table_rows"], t, v, k)
+        prev, prev_row = best_known(ctx["table_rows"], t, v, k, ctx["table_dir"])
+        cl["table_best"] = best_known(ctx["table_rows"], t, v, k)[0]    # counted rows only: None past the counted range
         cl["previous_best"] = prev
         cl["previous_row"] = prev_row
         if prev is None:
@@ -1412,10 +1479,14 @@ def check_claim(cl, ctx, deadline):
             cl["comparison"] = "exceeds_table"
         elif N == prev:
             cl["comparison"] = "equals_best"
+            why = tie_problem(ctx["table_rows"], t, v, k, N)
+            if why:
+                raise ClaimError(why)
         else:
             cl["comparison"] = "above_table"
-            cl["notes_out"].append("verified size is above the current best "
-                                   "%d, recorded but not an improvement" % prev)
+            if REQUIRE_IMPROVEMENT:
+                raise ClaimError(NOT_IMPROVEMENT % (N, prev, previous_text(cl)))
+            cl["notes_out"].append("verified size is above the current best %d, recorded but not an improvement" % prev)
         # past the baseline's column range, a new counted value above a published size rule at k' >= k
         # (CONVENTIONS.md section 6, version 1.4): a flag for the maintainer, never a failure
         cl["above_rule"] = above_rule_flag(ctx, t, v, k, N) if cl["comparison"] == "exceeds_table" else None

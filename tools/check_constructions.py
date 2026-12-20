@@ -265,8 +265,12 @@ def check_claim(cl, ctx, tmp):
         if sha in ctx["seen_sha"]:
             raise ConError("duplicate: the same array as %s in this submission" % ctx["seen_sha"][sha])
         ctx["seen_sha"][sha] = fname
-        prev, prow = cs.best_known(ctx["rows"], t, v, k)
+        prev, prow = cs.best_known(ctx["rows"], t, v, k, ctx["table_dir"])
         cl["previous_best"], cl["previous_row"] = prev, prow
+        if cs.REQUIRE_IMPROVEMENT and prev is not None and N > prev:
+            raise ConError(cs.NOT_IMPROVEMENT % (N, prev, cs.previous_text(cl)))
+        if prev is not None and N == prev and cs.tie_problem(ctx["rows"], t, v, k, N):
+            raise ConError(cs.tie_problem(ctx["rows"], t, v, k, N))
         cl["comparison"] = ("exceeds_table" if prev is None or N < prev else "equals_best" if N == prev else "above_table")
         cl["lines"].append("table: %s; %s" % (cl["comparison"], cs.previous_text(cl)))
         # storage

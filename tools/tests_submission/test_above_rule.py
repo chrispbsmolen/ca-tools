@@ -134,23 +134,14 @@ def test_submission_small():
         small_table(TD, [(3, 2, 15, 30, "PCT")])
         rc, rep, sm = submit(W, TD, cav, "s1", [(3, 2, 12, 64, A)])
         c = sm["claims"][0]
-        check(rc == 0 and sm["passed"] and c["above_rule"] == [30, 15, "PCT"],
-              "CA(64; 3, 12, 2) past the baseline's range, above PCT 30 at k' = 15: flagged, and the check still "
-              "passes (a flag, not a failure)")
-        check("**Result: PASS.** 1 of 1 claims passed. 1 claim flagged: above a published size rule" in rep,
-              "the result line counts the flagged claim")
-        check("above a size rule" in rep and "**above a published size rule: 64 vs PCT value 30 at k' = 15**, "
-              "flagged for the maintainer" in rep,
-              "the report shows the flag in the summary table and in the details")
-        cred = rep[rep.index("### Credit check"):rep.index("### Details")]
-        check("CA(64; 3, 12, 2)" in cred and "**above a published size rule**" in cred,
-              "the credit-check section lists it")
-        check(c["frame_effect"]["lines"] == 0 and "the counted range is not widened by it" in rep,
-              "it lets in no frame line: the counted range is not widened (section 6, version 1.4)")
+        check(rc != 0 and not sm["passed"] and c["comparison"] == "above_table"
+              and any("not an improvement: N = 64 is above the best known size 30" in r for r in c["reasons"]),
+              "CA(64; 3, 12, 2), above PCT 30 at k' = 15: fails as not an improvement, since the best known size "
+              "counts the sizes of table/derived.csv (only ties and beats enter)")
+        check("**Result: FAIL.**" in rep and "size rule PCT at k = 15" in rep,
+              "the report says why, naming the size rule")
         rc, _, sm1 = submit(W, "t1", cav, "s1rel", [(3, 2, 12, 64, A)], cwd=W)
-        check(rc == 0 and sm1["claims"][0]["frame_effect"]["lines"] == 0,
-              "the same with a relative --table-dir, as the workflows pass it: no frame line (got %s)"
-              % sm1["claims"][0]["frame_effect"])
+        check(rc != 0 and not sm1["passed"], "the same with a relative --table-dir, as the workflows pass it")
         TD2 = os.path.join(W, "t2")
         os.makedirs(TD2)
         small_table(TD2, [(3, 2, 15, 70, "PCT"), (3, 2, 11, 14, "CK")])
@@ -170,8 +161,10 @@ def test_submission_small():
               "table/derived.csv" in rep, "the report says so")
         rc, rep, sm = submit(W, TD, cav, "s3", [(3, 2, 8, 40, B)])
         c = sm["claims"][0]
-        check(rc == 0 and c["above_rule"] is None and not c.get("frame_effect") and "above a published" not in rep,
-              "an ordinary claim inside the range is not flagged and gets no frame line count")
+        check(c["above_rule"] is None and not c.get("frame_effect") and "above a published" not in rep,
+              "a claim inside the range is not flagged and gets no frame line count (CA(40; 3, 8, 2) is above the "
+              "table's 12 there, so since 2026-12-20 it fails as not an improvement)")
+        check(rc != 0 and c["comparison"] == "above_table", "and it fails: only ties and beats enter")
         ctx = dict(table_rows=list(csv.DictReader(open(os.path.join(TD, "ca_table.csv"), newline=""))), table_dir=TD)
         check(cs.above_rule_flag(ctx, 3, 2, 8, 11) is None and cs.above_rule_flag(ctx, 3, 2, 11, 31) == (30, 15, "PCT"),
               "inside the baseline's range never flagged (even below derived.csv's width); past it, above it is")

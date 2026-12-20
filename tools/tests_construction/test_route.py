@@ -29,6 +29,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tools", "tests_upgrade"))
 import check_submission as cs  # noqa: E402
+cs.REQUIRE_IMPROVEMENT = False   # the fixture tables are seeded with random arrays above the best known size
 import check_constructions as ccn  # noqa: E402
 import construction_cert as ccert  # noqa: E402
 import test_upgrades as tu  # noqa: E402
