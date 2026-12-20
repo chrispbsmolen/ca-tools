@@ -1,0 +1,2 @@
+t,v,k,N,file,mode,source_detail,construction,builds_on,credit,notes
+6,4,27,24556,families/CPHF_6_27_4_6.txt,auto affine,programs/orb.cpp in this submission folder: ./orb 6 4 3 9 6 41 30000 4 3 CPHF_6_27_4_6.txt,"Sherwood covering perfect hash family SCPHF(6; 27, 4, 6) whose columns form 9 orbits of length 3 under a diagonal matrix of order 3 over GF(4), found by tabu search that moves one column orbit of one row at a time",cphf-smc2006;cphf-cls2018;tabu-wc2009,Christopher Smolen,
