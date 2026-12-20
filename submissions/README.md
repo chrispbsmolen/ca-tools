@@ -2,33 +2,15 @@
 
 This is how anyone adds a covering array to the table at
 https://coveringarraytools.org. Every array is checked automatically and
-entered with your name on it. You can send it by email or by pull
-request, whichever is easier.
+entered with your name on it. Submit by pull request. The check runs on
+it within minutes and you see the result yourself.
 
-## Two ways to submit
+## How to submit
 
-**By the form or email.** The submission form at
-https://docs.google.com/forms/d/e/1FAIpQLScR9VKT-RVhKo6Am0VK1ZH_rmKO85-2WV6lZHH9uuwq1sUQeg/viewform
-takes the files and the details below (it needs a Google sign-in).
-Google notes on the form that the name, email and photo of your Google
-account are saved when you upload files. Only the maintainer sees
-those, and the credit always uses the name you type in the form, never
-your Google name. Or send the array files to
-contact@coveringarraytools.org (the fill-in template
-[EMAIL_TEMPLATE.txt](EMAIL_TEMPLATE.txt) lists what to say) with the name
-to credit and where you work ("independent" is fine), how you built
-them (the construction or search, and any array you started from), and
-whether you used AI tools (just yes or no). Sending them means they can
-go in the table under CC BY 4.0, like every entry. Any plain text
-layout is fine, including what R's `write.table` or `write.csv` writes.
-The maintainer makes the folder below for you, and the arrays are
-checked and entered under your name exactly as a pull request would be.
-You don't need a GitHub account, and you don't need to read the rest of
-this file. A file too big to attach can be zipped, or put on Zenodo
-with the link in your email.
+If GitHub isn't an option for you, the Submit page of the site
+(https://coveringarraytools.org/submit/) gives the other way.
 
-**By pull request.** Everything below is for this route. It can all be
-done in the browser:
+**By pull request.** It can all be done in the browser:
 
 1. Fork https://github.com/chrispbsmolen/ca-tools (the Fork button).
 2. On your computer, make a folder with a short name for your
@@ -41,7 +23,7 @@ done in the browser:
    Upload files, and drag your whole folder onto the page. Dragging
    keeps the folder; the "choose your files" button can't pick one. The
    browser takes files up to 25 MB each. A bigger file (up to 50 MiB)
-   needs git, or send it by email. Click Commit changes, leaving it on
+   needs git. Click Commit changes, leaving it on
    "Commit directly to the main branch".
 4. Go back to your fork's main page and choose Contribute, then Open
    pull request. Fill in the `Name:`, `Email:` and `Affiliation:` lines
@@ -193,7 +175,7 @@ R writes an empty cell (so `NA` in a required field fails). It
 has to be UTF-8 with commas between the fields. In R, use
 `write.csv(..., fileEncoding = "UTF-8")`. Excel's "CSV UTF-8" works,
 but in some countries Excel puts in semicolons, and the check will say
-so. If that happens, or it's just a hassle, email the arrays instead. The `file` column may be left out when each claim has
+so. If that happens, change the separator to commas and push the file again. The `file` column may be left out when each claim has
 exactly one array file named for it, `CA_N_t_k_v.txt` or
 `caN.t.k.v.txt` (since 2026-12-05). `HOW.md` may also be named `How.md` or `how.md`.
 

@@ -53,13 +53,7 @@ array and the published methods it builds on.
 
 ## Contributing
 
-The simplest way to submit is the submission form linked from the site's
-Submit page (it needs a Google sign-in), or an email of the array files to
-contact@coveringarraytools.org with the name to credit and where you work, how
-you built them, and whether you used AI tools (just yes or no). They are
-checked and entered under your name, the same as a pull request.
-
-On GitHub, a submission is a pull request that adds one folder, `submissions/<slug>/`,
+Submit by pull request. A submission is a pull request that adds one folder, `submissions/<slug>/`,
 with the array files, a `claims.csv` and a `HOW.md` saying how they were
 built. Every submission names a person responsible for it, and its HOW.md says
 whether AI tools were used. The check posts its report on the pull request
@@ -67,7 +61,8 @@ within minutes, and the table workflow enters the arrays after the merge.
 `submissions/README.md` has the format, the rules and a short checklist,
 including the routes for very large arrays (a covering perfect hash family, a
 construction certificate, or a public deposit). `tools/check_submission.py` is
-the same check, runnable locally.
+the same check, runnable locally. If GitHub isn't an option for you, the
+site's Submit page (https://coveringarraytools.org/submit/) gives the other way.
 
 ## How to cite
 
