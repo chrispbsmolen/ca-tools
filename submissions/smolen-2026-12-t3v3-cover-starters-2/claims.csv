@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+3,3,46,93,CA_93_3_46_3.txt,"HOW.md of this submission: starter x of length 46, its 46 cyclic shifts, the same with 0 and 1 swapped, and one row of 2s; programs/st.cpp, ./st 3 3 46 1 2 1 1 31 1500000000 1 0.15 out.txt","cover starter of length 46 under Z_46 on the columns, with Z_2 swapping symbols 0 and 1 and fixing 2, plus one constant row; the starter found by simulated annealing",starter-lcdst2012,Christopher Smolen,
