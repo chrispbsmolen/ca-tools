@@ -163,6 +163,7 @@ jobs:
           slugs=$(echo $slugs | python3 tools/table_run.py order)
           echo "Not yet in the table, in this run's order: $slugs"
           cc -O3 -pthread -o ca_verify ca_verify.c
+          cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c
           stamp=$(git rev-parse --short HEAD)
           start=$RUN_START
           # results of certificate-check.yml: the sharded exact checks of arrays too slow for the budget per
@@ -260,7 +261,7 @@ jobs:
               mkdir -p "$RUNNER_TEMP/comments" && cp c.md "$RUNNER_TEMP/comments/$pr.$slug.md"   # posted after the push
             fi
           done
-          rm -rf ca_verify c.md clres cl_runs.txt kept
+          rm -rf ca_verify ca_crosscheck c.md clres cl_runs.txt kept
       - name: Add the arrays of merged external submissions (deposits) not yet in the table
         # submissions/<slug>/external.csv names arrays kept in a public deposit (submissions/README.md,
         # "Arrays above 50 MiB"). The pull request check only says that they will be checked. Here, on
@@ -287,6 +288,7 @@ jobs:
           [ -n "$slugs" ] || { echo "Every merged external submission is in the table."; exit 0; }
           echo "External submissions not yet in the table:$slugs"
           cc -O3 -pthread -o ca_verify ca_verify.c
+          cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c
           stamp=$(git rev-parse --short HEAD)
           mkdir -p out
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/certificate-check.yml/runs?branch=main&per_page=50" \
@@ -347,7 +349,7 @@ jobs:
               mkdir -p "$RUNNER_TEMP/comments" && cp c.md "$RUNNER_TEMP/comments/$pr.$slug.md"   # posted after the push
             fi
           done
-          rm -rf ca_verify c.md depres dep_runs.txt
+          rm -rf ca_verify ca_crosscheck c.md depres dep_runs.txt
       - name: Queue the exact check of arrays that entered as SCREENED
         run: |
           : > queued.txt
@@ -490,6 +492,7 @@ jobs:
           [ -n "$slugs" ] || { echo "Every merged construction submission is in the table."; exit 0; }
           echo "Construction submissions not yet in the table:$slugs"
           cc -O3 -pthread -o ca_verify ca_verify.c
+          cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c
           stamp=$(git rev-parse --short HEAD)
           for slug in $slugs; do
             if ! python3 tools/table_run.py may-start --minutes "$(( START_MINUTES + 30 ))"; then echo "$slug" >> deferred.txt; continue; fi
@@ -541,7 +544,7 @@ jobs:
               mkdir -p "$RUNNER_TEMP/comments" && cp c.md "$RUNNER_TEMP/comments/$pr.$slug.md"   # posted after the push
             fi
           done
-          rm -rf ca_verify c.md kept
+          rm -rf ca_verify ca_crosscheck c.md kept
       - name: Regenerate table/derived.csv (sizes that follow by published constructions)
         run: python3 tools/derive_table.py
       - name: Record the priority dates of submissions named by rows (table/priority.csv)

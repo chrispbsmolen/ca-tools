@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Tests of tools/ca_crosscheck.c, the second exact check.
+
+Usage: test_crosscheck.py CA_CROSSCHECK CA_VERIFY [cases] [seed]
+
+1. Random small arrays (t = 1..5, v = 2..5, some with don't-cares, some covering, some one tuple short): the
+   verdict, the number of column sets with gaps and the number of missing tuples must equal those of a plain
+   Python count and of ca_verify, and every example ca_crosscheck prints must really be missing.
+2. Arrays of the table (table/arrays, small ones of several strengths): each passes, and a copy with one entry
+   changed so that a tuple goes missing is caught at that column set.
+3. Malformed input is an error (exit 2), not a verdict.
+"""
+import glob
+import itertools
+import os
+import random
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+MISS = re.compile(r"missing: columns \(([0-9,]+)\) tuple \(([0-9,]+)\)")
+HEAD = re.compile(r"^CROSSCHECK GAPS: (\d+) of (\d+) column sets have gaps \((\d+) missing tuples total\)")
+VHEAD = re.compile(r"^NOT A COVERING ARRAY: (\d+) of (\d+) column sets have gaps \((\d+) missing tuples total\)")
+
+
+def write(rows, path):
+    with open(path, "w", newline="\n") as f:
+        for r in rows:
+            f.write(" ".join("NA" if x is None else str(x) for x in r) + "\n")
+
+
+def reference(rows, t, v):
+    k = len(rows[0])
+    gaps = missing = 0
+    for cols in itertools.combinations(range(k), t):
+        seen = set()
+        for r in rows:
+            tup = tuple(r[c] for c in cols)
+            if None not in tup:
+                seen.add(tup)
+        m = v ** t - len(seen)
+        if m:
+            gaps += 1
+            missing += m
+    return gaps, missing
+
+
+def run(prog, path, t, v, threads):
+    p = subprocess.run([prog, path, str(t), str(v), str(threads)], stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, universal_newlines=True, timeout=600)
+    return p.returncode, p.stdout
+
+
+def parse(out, head):
+    first = out.splitlines()[0] if out else ""
+    m = head.match(first)
+    ex = [(tuple(int(c) for c in a.split(",")), tuple(int(s) for s in b.split(",")))
+          for a, b in MISS.findall(out)]
+    return (int(m.group(1)), int(m.group(3))) if m else (0, 0), ex
+
+
+def random_array(rng):
+    t = rng.randint(1, 5)
+    v = rng.randint(2, 5 if t <= 3 else 3)
+    k = rng.randint(t, t + rng.randint(0, 6))
+    kind = rng.random()
+    if kind < 0.4:
+        n = rng.randint(1, v ** t + 10)
+        rows = [[rng.randrange(v) for _ in range(k)] for _ in range(n)]
+    else:
+        # all tuples of the first t columns, extended at random: covering when k == t, else often near
+        rows = [list(p) + [rng.randrange(v) for _ in range(k - t)] for p in itertools.product(range(v), repeat=t)]
+        rows += [[rng.randrange(v) for _ in range(k)] for _ in range(rng.randint(0, 3 * v ** t))]
+        if kind < 0.7 and len(rows) > 1:
+            rows.pop(rng.randrange(len(rows)))
+    if rng.random() < 0.3:
+        for _ in range(rng.randint(1, 4)):
+            rows[rng.randrange(len(rows))][rng.randrange(k)] = None
+    rng.shuffle(rows)
+    return rows, t, v
+
+
+def main():
+    cx, cv = sys.argv[1], sys.argv[2]
+    cases = int(sys.argv[3]) if len(sys.argv) > 3 else 3000
+    seed = int(sys.argv[4]) if len(sys.argv) > 4 else 20261220
+    rng = random.Random(seed)
+    fails = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "a.txt")
+        # 1. random arrays
+        verified = gapped = 0
+        for i in range(cases):
+            rows, t, v = random_array(rng)
+            write(rows, path)
+            g, m = reference(rows, t, v)
+            threads = rng.choice([1, 2, 3])
+            rc, out = run(cx, path, t, v, threads)
+            (cg, cm), ex = parse(out, HEAD)
+            want = 0 if g == 0 else 1
+            ok = rc == want and (g == 0 or (cg, cm) == (g, m))
+            if g == 0 and not out.startswith("CROSSCHECK VERIFIED"):
+                ok = False
+            for cols, tup in ex:
+                if any(tuple(r[c] for c in cols) == tup for r in rows):
+                    ok = False
+            if g and not ex:
+                ok = False
+            vrc, vout = run(cv, path, t, v, 1)
+            (vg, vm), _ = parse(vout, VHEAD)
+            if vrc != rc or (g and (vg, vm) != (cg, cm)):
+                ok = False
+            if not ok:
+                fails += 1
+                print("FAIL random case %d: t=%d v=%d k=%d N=%d reference %s crosscheck rc=%d %s ca_verify rc=%d %s"
+                      % (i, t, v, len(rows[0]), len(rows), (g, m), rc, (cg, cm), vrc, (vg, vm)))
+                if fails > 10:
+                    break
+            verified += g == 0
+            gapped += g > 0
+        print("random arrays: %d cases (%d covering, %d with gaps), %d failures" % (cases, verified, gapped, fails))
+
+        # 2. table arrays and one-entry mutants
+        picks = []
+        for f in sorted(glob.glob(os.path.join(REPO, "table", "arrays", "CA_*.txt"))):
+            m = re.match(r"CA_(\d+)_(\d+)_(\d+)_(\d+)(?:_[0-9a-f]+)?\.txt$", os.path.basename(f))
+            if not m:
+                continue
+            N, t, k, v = map(int, m.groups())
+            if 2 <= t <= 6 and N * k <= 4000 and v ** t <= 5000 and len(picks) < 400:
+                picks.append((f, N, t, k, v))
+        rng.shuffle(picks)
+        picks = picks[:60]
+        tf = 0
+        for f, N, t, k, v in picks:
+            text = open(f).read().split("\n")
+            rows = [[int(x) for x in line.split()] for line in text if line.strip()]
+            if min(min(r) for r in rows) == 1:
+                rows = [[x - 1 for x in r] for r in rows]
+            write(rows, path)
+            rc, out = run(cx, path, t, v, 2)
+            if rc != 0:
+                tf += 1
+                print("FAIL table array %s: %s" % (os.path.basename(f), out.splitlines()[0] if out else rc))
+                continue
+            # break one tuple: change an entry of a row that is the only one to hold some tuple
+            done = False
+            for _ in range(200):
+                cols = tuple(sorted(rng.sample(range(k), t)))
+                holders = {}
+                for ri, r in enumerate(rows):
+                    holders.setdefault(tuple(r[c] for c in cols), []).append(ri)
+                single = [(tup, h[0]) for tup, h in holders.items() if len(h) == 1]
+                if not single:
+                    continue
+                tup, ri = rng.choice(single)
+                c = rng.choice(cols)
+                bad = [list(r) for r in rows]
+                bad[ri][c] = (bad[ri][c] + 1) % v
+                write(bad, path)
+                rc, out = run(cx, path, t, v, 2)
+                (cg, cm), ex = parse(out, HEAD)
+                g, m = reference(bad, t, v)
+                if rc != 1 or (cg, cm) != (g, m) or not any(e[0] == cols for e in ex) and cg <= 20:
+                    tf += 1
+                    print("FAIL mutant of %s at columns %s: rc=%d %s, reference %s" % (os.path.basename(f), cols, rc, (cg, cm), (g, m)))
+                done = True
+                break
+            if not done:
+                print("note: no single-holder tuple found in %s (every tuple held twice); mutant skipped" % os.path.basename(f))
+        print("table arrays: %d checked with a mutant each, %d failures" % (len(picks), tf))
+        fails += tf
+
+        # 3. malformed input
+        mf = 0
+        for bad in ["0 1\n1\n", "0  1\n", "0 x\n", "0 1\n\n1 0\n", "0 5\n", "N 1\n"]:
+            with open(path, "w") as f:
+                f.write(bad)
+            rc, out = run(cx, path, 2, 2, 1)
+            if rc != 2 or not out.startswith("CROSSCHECK ERROR"):
+                mf += 1
+                print("FAIL malformed %r gave rc=%d %s" % (bad, rc, out.strip()))
+        print("malformed inputs: 6 checked, %d failures" % mf)
+        fails += mf
+    print("ALL PASS" if not fails else "%d FAILURES" % fails)
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()

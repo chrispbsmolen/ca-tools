@@ -127,6 +127,8 @@ def test_submission_small():
     with tempfile.TemporaryDirectory(prefix="carule-") as W:
         cav = os.path.join(W, "ca_verify")
         subprocess.run(["cc", "-O3", "-pthread", "-o", cav, os.path.join(REPO, "ca_verify.c")], check=True)
+        subprocess.run(["cc", "-O3", "-pthread", "-o", os.path.join(os.path.dirname(cav), "ca_crosscheck"),
+                        os.path.join(REPO, "tools", "ca_crosscheck.c")], check=True)
         A = random_ca(rng, cav, 64, 3, 12, 2, W)        # past the baseline's range (k = 10) of (3, 2)
         B = random_ca(rng, cav, 40, 3, 8, 2, W)         # inside it
         TD = os.path.join(W, "t1")

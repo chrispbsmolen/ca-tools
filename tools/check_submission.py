@@ -877,6 +877,62 @@ def run_ca_verify(ca_verify, path, t, v, threads, timeout, memory_limit=None):
 
 
 # ---------------------------------------------------------------------------
+# The second check (tools/ca_crosscheck.c)
+# ---------------------------------------------------------------------------
+
+CROSS_HEAD = re.compile(r"^CROSSCHECK (VERIFIED|GAPS|ERROR)")
+
+
+def run_crosscheck(prog, path, t, v, threads, timeout):
+    """Run ca_crosscheck, the exact check written apart from ca_verify, on a file in canonical form. Returns
+    dict(outcome=verified|gaps|error|timeout, seconds, missing, summary), missing as run_ca_verify gives it."""
+    start = time.monotonic()
+    try:
+        p = subprocess.run([prog, path, str(t), str(v), str(threads)], stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, universal_newlines=True, timeout=max(1.0, timeout))
+    except subprocess.TimeoutExpired:
+        return dict(outcome="timeout", seconds=time.monotonic() - start, missing=[], summary="")
+    out = p.stdout.strip().splitlines()
+    missing = []
+    for line in out:
+        m = MISSING_RE.search(line)
+        if m:
+            missing.append(([int(c) for c in m.group(1).split(",")], [int(s) for s in m.group(2).split(",")]))
+    outcome = {0: "verified", 1: "gaps"}.get(p.returncode, "error")
+    summary = out[0] if out else (p.stderr.strip() or "return code %d" % p.returncode)
+    return dict(outcome=outcome, seconds=time.monotonic() - start, missing=missing, summary=summary)
+
+
+def second_check(ctx, cl, canon_path, t, v, budget, deadline):
+    """After ca_verify passes a full check, ca_crosscheck checks the same array again by its own method.
+    If it finds a tuple missing, the claim fails: one of the two checkers is wrong, and the array does not
+    enter until that is found. If it runs out of time or cannot run (its memory limit), the claim keeps
+    ca_verify's pass and the report says the second check did not finish."""
+    prog = ctx.get("crosscheck")
+    if not prog:
+        return
+    left = deadline() - time.monotonic()
+    r = run_crosscheck(prog, canon_path, t, v, ctx["threads"], max(1.0, min(budget, left)))
+    cl["seconds"]["crosscheck"] = r["seconds"]
+    cl["crosscheck"] = r["outcome"]
+    if r["outcome"] == "verified":
+        cl["notes_out"].append("second check (ca_crosscheck) agrees: every tuple covered, %s" % fmt_secs(r["seconds"]))
+    elif r["outcome"] == "gaps":
+        if r["missing"]:
+            cols, tup = r["missing"][0]
+            cl["uncovered"] = dict(columns=cols, tuple=tup)
+        raise ClaimError("THE TWO CHECKERS DISAGREE: ca_verify passed this array but ca_crosscheck finds %s. "
+                         "The array does not enter until the maintainer finds which checker is wrong."
+                         % r["summary"].replace("CROSSCHECK GAPS: ", ""))
+    elif r["outcome"] == "timeout":
+        cl["notes_out"].append("second check (ca_crosscheck) did not finish in %s; the array stands on ca_verify's "
+                               "full check" % fmt_secs(r["seconds"]))
+    else:
+        cl["notes_out"].append("second check (ca_crosscheck) could not run (%s); the array stands on ca_verify's "
+                               "full check" % r["summary"].replace("CROSSCHECK ERROR: ", ""))
+
+
+# ---------------------------------------------------------------------------
 # Exact counting when ca_verify runs out of memory
 # ---------------------------------------------------------------------------
 
@@ -1236,6 +1292,7 @@ def verify_array(cl, ctx, deadline, rows, text, sha, t, v, k, N):
                 cl["counted"] = r["stderr"].startswith("ca_verify stopped")
                 if r["outcome"] == "verified":
                     cl["status"] = "verified"
+                    second_check(ctx, cl, canon_path, t, v, budget, deadline)
                 elif r["outcome"] == "gaps":
                     if r["missing"]:
                         cols, tup = r["missing"][0]
@@ -1788,12 +1845,14 @@ def render_report(claims, ctx, all_pass, elapsed):
     L.append("")
     L.append("Checked %s with `ca_verify` (%s), %d threads, budget %s per array, "
              "full check when its predicted time is at most %d percent of that%s, "
-             "otherwise a screen of %d windows x %d columns. Total time %s."
+             "otherwise a screen of %d windows x %d columns. An array that passes the full check is "
+             "checked again by `ca_crosscheck`, a second exact check written apart from `ca_verify`%s. Total time %s."
              % (ctx["date"], ctx["stamp"], ctx["threads"], fmt_secs(ctx["budget"]),
                 round(100 * FULL_FRACTION),
                 (" and C(k,t) times v^t is at most %.3g" % ctx["threshold"])
                 if ctx["threshold"] and ctx["threshold"] > 0 else "",
-                ctx["windows"], ctx["window"], fmt_secs(elapsed)))
+                ctx["windows"], ctx["window"],
+                "" if ctx.get("crosscheck") else " (not run in this check)", fmt_secs(elapsed)))
     L.append("")
     L.append("| # | file | t | v | k | N | result | status | vs table | previous best | time |")
     L.append("|---|---|---|---|---|---|---|---|---|---|---|")
@@ -2022,6 +2081,9 @@ def main(argv=None):
     ap.add_argument("submission", nargs="?", help="submissions/<slug> directory")
     ap.add_argument("--table-dir", default=os.path.join(REPO, "table"))
     ap.add_argument("--ca-verify", default=os.path.join(REPO, "ca_verify"))
+    ap.add_argument("--crosscheck", default=None,
+                    help="the second checker (cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c); "
+                         "default: ca_crosscheck beside --ca-verify. --crosscheck none skips it (tests only)")
     ap.add_argument("--threads", type=int, default=os.cpu_count() or 2)
     ap.add_argument("--budget-minutes", type=float, default=20.0,
                     help="wall-clock budget per array (default 20)")
@@ -2086,6 +2148,15 @@ def main(argv=None):
         print("ca_verify not found at %s (build: cc -O3 -pthread -o ca_verify "
               "ca_verify.c)" % a.ca_verify, file=sys.stderr)
         return 2
+    crosscheck = None
+    if a.crosscheck is None:
+        a.crosscheck = os.path.join(os.path.dirname(os.path.abspath(a.ca_verify)), "ca_crosscheck")
+    if a.crosscheck != "none":
+        if not (os.path.isfile(a.crosscheck) and os.access(a.crosscheck, os.X_OK)):
+            print("ca_crosscheck not found at %s (build: cc -O3 -pthread -o ca_crosscheck "
+                  "tools/ca_crosscheck.c)" % a.crosscheck, file=sys.stderr)
+            return 2
+        crosscheck = os.path.abspath(a.crosscheck)
     out = os.path.abspath(a.out or "check-%s" % slug)
     os.makedirs(out, exist_ok=True)
     date = a.date or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
@@ -2097,7 +2168,7 @@ def main(argv=None):
     if os.path.isdir(adir):
         for name in os.listdir(adir):
             taken.setdefault(name, None)
-    ctx = dict(subdir=sub, slug=slug, ca_verify=os.path.abspath(a.ca_verify),
+    ctx = dict(subdir=sub, slug=slug, ca_verify=os.path.abspath(a.ca_verify), crosscheck=crosscheck,
                threads=max(1, min(64, a.threads)), budget=a.budget_minutes * 60.0,
                threshold=a.screen_threshold, windows=a.screen_windows,
                window=a.screen_width, table_rows=table_rows,

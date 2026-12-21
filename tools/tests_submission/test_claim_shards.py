@@ -113,6 +113,8 @@ def main():
         td = os.path.join(d, "table"); make_table(td)
         exe = os.path.join(d, "ca_verify")
         subprocess.run(["cc", "-O3", "-pthread", "-o", exe, os.path.join(REPO, "ca_verify.c")], check=True)
+        subprocess.run(["cc", "-O3", "-pthread", "-o", os.path.join(os.path.dirname(exe), "ca_crosscheck"),
+                        os.path.join(REPO, "tools", "ca_crosscheck.c")], check=True)
         check("the rule of check_submission is the one of deposits",
               cs.sharded_after_merge(9, 2, 3, 4, 2, 1e-4) == ea.deferred(9, 2, 3, 4, 2, 1e-4))
 

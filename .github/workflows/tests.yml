@@ -93,6 +93,13 @@ jobs:
         run: python3 tools/tests_submission/test_above_rule.py
       - name: Exact count when ca_verify runs out of memory
         run: python3 tools/tests_submission/test_count_check.py
+      - name: ca_crosscheck, the second exact check (random arrays against ca_verify, table arrays and mutants)
+        run: |
+          cc -O3 -pthread -o ca_verify ca_verify.c
+          cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c
+          python3 tools/tests_crosscheck/test_crosscheck.py ./ca_crosscheck ./ca_verify 3000
+      - name: The second check in the submission check (agrees, disagrees, timeout, cannot run)
+        run: python3 tools/tests_submission/test_second_check.py
       - name: External array downloads (member by ranges, whole file resumed)
         run: python3 tools/tests_submission/test_external_download.py
       - name: Deposit claims checked in shards (plan, shards, result, entry, waiting, refusals)

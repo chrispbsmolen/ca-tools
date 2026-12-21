@@ -4,6 +4,22 @@ This file announces changes to the files that programs read (`table/ca_table.csv
 named in `table/CONVENTIONS.md`, section 5): new columns and new values of a closed list, each at
 least 30 days before its first use.
 
+
+## 2026-12-20: a second exact check of every fully checked array (tools/ca_crosscheck.c)
+
+- `tools/ca_crosscheck.c` checks a covering array exactly by a method of its own: for each column and
+  symbol the set of rows holding it, and an intersection of those sets for every tuple of every t columns.
+  It was written apart from `ca_verify.c`, so a fault in one is not repeated in the other.
+- `tools/check_submission.py` runs it on every array that passes a full `ca_verify` check. If it finds a
+  tuple missing, the claim fails with "THE TWO CHECKERS DISAGREE" and the array does not enter until the
+  maintainer finds which checker is wrong. If it does not finish in the budget or cannot run, the array
+  stands on `ca_verify`'s full check and the report says so. The check stops with an error when the program
+  is missing (`--crosscheck`, default `ca_crosscheck` beside `ca_verify`).
+- Not yet covered: arrays screened by windows, and arrays checked in shards by `certificate-check.yml`.
+- Tests: `tools/tests_crosscheck/test_crosscheck.py` (3,000 random arrays against `ca_verify` and a plain
+  count, arrays of the table with a broken copy of each, malformed input) and
+  `tools/tests_submission/test_second_check.py`.
+
 ## 2026-12-20: only ties and beats of the best known size enter
 
 - Every check of a submission (arrays, certificates, constructions, external arrays) now compares a claim

@@ -99,6 +99,15 @@ ca_verify.c
     machines, and `tools/ca_shard_merge.py` combines the parts into one
     verdict. `tools/BENCH_ca_verify.md` has timings.
 
+tools/ca_crosscheck.c
+:   A second exact check, written apart from ca_verify.c and working by a
+    different method (for each column and symbol, the set of rows that hold
+    it, and an intersection for every tuple). Every array that passes a full
+    ca_verify check in a submission is checked again by it. If the two
+    disagree the array does not enter. Build with `cc -O3 -pthread -o
+    ca_crosscheck tools/ca_crosscheck.c`. Usage: `ca_crosscheck FILE t v
+    [threads]`, on a file in the table's canonical form.
+
 ca_verify.py
 :   The same checker in pure Python, no compiler needed. Slower, with the
     same input format, output and exit codes, and arguments `FILE t v`.

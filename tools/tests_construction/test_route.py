@@ -65,6 +65,8 @@ def run(keep=None):
     TD = os.path.join(T, "table")
     cav = os.path.join(W, "ca_verify")
     subprocess.run(["cc", "-O3", "-pthread", "-o", cav, os.path.join(REPO, "ca_verify.c")], check=True)
+    subprocess.run(["cc", "-O3", "-pthread", "-o", os.path.join(os.path.dirname(cav), "ca_crosscheck"),
+                    os.path.join(REPO, "tools", "ca_crosscheck.c")], check=True)
     rng = random.Random(7)
     # arrays in the table: OA(16; 2, 5, 4) over GF(4) (VERIFIED), and a SCREENED array
     mul = [[0, 0, 0, 0], [0, 1, 2, 3], [0, 2, 3, 1], [0, 3, 1, 2]]

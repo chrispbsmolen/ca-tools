@@ -88,6 +88,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="calarge-") as T:
         exe = os.path.join(T, "ca_verify")
         subprocess.run(["cc", "-O3", "-pthread", "-o", exe, os.path.join(ROOT, "ca_verify.c")], check=True)
+        subprocess.run(["cc", "-O3", "-pthread", "-o", os.path.join(os.path.dirname(exe), "ca_crosscheck"),
+                        os.path.join(ROOT, "tools", "ca_crosscheck.c")], check=True)
         td = os.path.join(T, "table")
         make_table(td)
         big, small, odd = oa(7, 8), oa(3, 4), oa(11, 12)

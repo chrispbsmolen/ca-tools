@@ -118,6 +118,7 @@ jobs:
         run: |
           case "$SLUG" in *[!A-Za-z0-9._-]*) exit 2 ;; esac
           cc -O3 -pthread -o ca_verify ca_verify.c
+          cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c
           timeout 330m python3 tools/intake.py check "$SLUG" --out "kept/$SLUG" --threads "$THREADS" --budget-minutes "$BUDGET_MINUTES"
           for r in kept/"$SLUG"/report-*/report.md; do [ -f "$r" ] && cat "$r" >> "$GITHUB_STEP_SUMMARY"; done
       - uses: actions/upload-artifact@v4

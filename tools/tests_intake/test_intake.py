@@ -379,6 +379,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="caint2-") as T:
         cav = os.path.join(T, "ca_verify")
         subprocess.run(["cc", "-O3", "-pthread", "-o", cav, os.path.join(ROOT, "ca_verify.c")], check=True)
+        subprocess.run(["cc", "-O3", "-pthread", "-o", os.path.join(os.path.dirname(cav), "ca_crosscheck"),
+                        os.path.join(ROOT, "tools", "ca_crosscheck.c")], check=True)
         test_claims(T, cav)
         test_constructions(T, cav)
     print("%d passed, %d failed" % (RESULT[True], RESULT[False]))
