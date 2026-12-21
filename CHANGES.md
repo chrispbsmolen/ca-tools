@@ -15,6 +15,8 @@ least 30 days before its first use.
   the live site, so an unchanged page keeps its date from build to build. If that file cannot be read, every
   page is dated by the build, as on the first build, and the build log says so.
 - Test: `tools/tests_site/test_sitemap_dates.py`.
+- `docs/llms.txt` still said a larger checked array is recorded. It now gives the rule of 2026-12-20: an array
+  enters only if it beats the best known size, or ties it where no array is held.
 
 ## 2026-12-20: a second exact check of every fully checked array (tools/ca_crosscheck.c)
 
