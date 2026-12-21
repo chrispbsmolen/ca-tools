@@ -12,6 +12,12 @@ def load(table_dir):
         for r in csv.DictReader(open(wf, newline="")):
             if r.get("sha256"):
                 withdrawn.add(r["sha256"])
+    # a withdrawn file's hash stops counting as withdrawn when the same array is stored again under another name
+    # (its replacement, listed in MANIFEST.csv): the array is in the table, so its rows count as having one
+    mf = os.path.join(table_dir, "MANIFEST.csv")
+    if os.path.exists(mf):
+        live = {r.get("sha256", "") for r in csv.DictReader(open(mf, newline=""))}
+        withdrawn -= live
     floors = defaultdict(list)
     lf = os.path.join(table_dir, "lower_bounds.csv")
     if os.path.exists(lf):

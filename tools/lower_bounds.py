@@ -11,8 +11,8 @@ SEEDS = os.path.join(ROOT, "table", "lower_bound_seeds.csv")
 OUT = os.path.join(ROOT, "table", "lower_bounds.csv")
 HEADER = ["t", "v", "k_min", "k_max", "bound", "rule", "theorem", "reference", "derivation", "status"]
 # status of a bound (DECISIONS H5): "published" when every paper behind it is published in a journal or book,
-# "preprint" when it rests on a public preprint with its data and a DOI that is not yet published. The table does
-# not referee proofs; a preprint bound is entered under its author's name and labeled, and switches to published
+# "preprint" when it rests on a public preprint with its data and a DOI that is not yet published. Every bound's proof
+# is checked before it enters; a preprint bound that holds is entered under its author's name and labeled, and switches to published
 # when the paper appears. A bound derived from a preprint bound (R2, fixing a symbol) is a preprint bound too.
 STATUSES = ("published", "preprint")
 

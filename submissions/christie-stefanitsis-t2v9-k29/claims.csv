@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+2,9,29,122,CA_122_2_29_9.txt,"Explicit witness matrix attached; verified exhaustively over all 32,886 pairs","Constructive existence result; explicit construction via iterative refinement and constraint propagation, given as an explicit array","explicit construction via iterative refinement and constraint propagation (explicit array, built from scratch)",David Christie & Kristina Stefanitsis,"Beats current table best (144 -> 122, -22 rows)"
