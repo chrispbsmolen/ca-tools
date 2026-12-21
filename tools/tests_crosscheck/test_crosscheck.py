@@ -6,7 +6,7 @@ Usage: test_crosscheck.py CA_CROSSCHECK CA_VERIFY [cases] [seed]
 1. Random small arrays (t = 1..5, v = 2..5, some with don't-cares, some covering, some one tuple short): the
    verdict, the number of column sets with gaps and the number of missing tuples must equal those of a plain
    Python count and of ca_verify, and every example ca_crosscheck prints must really be missing.
-2. Arrays of the table (table/arrays, small ones of several strengths): each passes, and a copy with one entry
+2. Copies of small arrays of the table, strengths 2 to 6 (tools/tests_crosscheck/arrays): each passes, and a copy with one entry
    changed so that a tuple goes missing is caught at that column set.
 3. Malformed input is an error (exit 2), not a verdict.
 """
@@ -20,7 +20,6 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(os.path.dirname(HERE))
 MISS = re.compile(r"missing: columns \(([0-9,]+)\) tuple \(([0-9,]+)\)")
 HEAD = re.compile(r"^CROSSCHECK GAPS: (\d+) of (\d+) column sets have gaps \((\d+) missing tuples total\)")
 VHEAD = re.compile(r"^NOT A COVERING ARRAY: (\d+) of (\d+) column sets have gaps \((\d+) missing tuples total\)")
@@ -125,15 +124,12 @@ def main():
 
         # 2. table arrays and one-entry mutants
         picks = []
-        for f in sorted(glob.glob(os.path.join(REPO, "table", "arrays", "CA_*.txt"))):
+        for f in sorted(glob.glob(os.path.join(HERE, "arrays", "CA_*.txt"))):
             m = re.match(r"CA_(\d+)_(\d+)_(\d+)_(\d+)(?:_[0-9a-f]+)?\.txt$", os.path.basename(f))
             if not m:
                 continue
             N, t, k, v = map(int, m.groups())
-            if 2 <= t <= 6 and N * k <= 4000 and v ** t <= 5000 and len(picks) < 400:
-                picks.append((f, N, t, k, v))
-        rng.shuffle(picks)
-        picks = picks[:60]
+            picks.append((f, N, t, k, v))
         tf = 0
         for f, N, t, k, v in picks:
             text = open(f).read().split("\n")
