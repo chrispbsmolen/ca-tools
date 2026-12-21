@@ -100,6 +100,8 @@ jobs:
           python3 tools/tests_crosscheck/test_crosscheck.py ./ca_crosscheck ./ca_verify 3000
       - name: The second check in the submission check (agrees, disagrees, timeout, cannot run)
         run: python3 tools/tests_submission/test_second_check.py
+      - name: Sitemap dates (each page dated by its last change, not by the build)
+        run: python3 tools/tests_site/test_sitemap_dates.py
       - name: External array downloads (member by ranges, whole file resumed)
         run: python3 tools/tests_submission/test_external_download.py
       - name: Deposit claims checked in shards (plan, shards, result, entry, waiting, refusals)

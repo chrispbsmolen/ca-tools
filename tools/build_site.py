@@ -3,6 +3,7 @@ import argparse
 import collections
 import csv
 import datetime
+import hashlib
 import html
 import json
 import math
@@ -469,11 +470,58 @@ pre.out{white-space:pre-wrap;word-break:break-all}
 """.replace("@SERIF@", SERIF)
 
 
+# The footer of every page names the commit and date of the build, so it changes on every build. A page's
+# fingerprint for the sitemap leaves that line out, and a page counts as changed only when the rest changes.
+BUILD_LINE = re.compile(r"This build: commit <span class=mono>[^<]*</span>, [^<]*</span>")
+PAGE_HASHES = "assets/page_hashes.json"
+
+
+def page_hash(text):
+    return hashlib.sha256(BUILD_LINE.sub("", text).encode("utf-8")).hexdigest()[:16]
+
+
+def previous_hashes(src):
+    """The fingerprints and dates of the last published build: {url: [hash, lastmod]}. src is "none", a file, or a
+    URL (default: the live site's assets/page_hashes.json). If they cannot be read, every page is dated by this
+    build, as on the first build, and the build says so."""
+    if src == "none":
+        return {}
+    try:
+        if src.startswith("http"):
+            import urllib.request
+            with urllib.request.urlopen(src, timeout=30) as r:
+                data = json.loads(r.read().decode("utf-8"))
+        else:
+            with open(src, encoding="utf-8") as f:
+                data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError("not a mapping")
+        return data
+    except Exception as e:
+        print("sitemap: could not read the previous page fingerprints from %s (%s); every page is dated by this build" % (src, e))
+        return {}
+
+
+def sitemap_dates(urls, hashes, prev, today):
+    """lastmod of each page: its date in the last build when its fingerprint is unchanged, else today.
+    Returns ({url: date}, number kept)."""
+    lastmod, kept = {}, 0
+    for u in urls:
+        p = prev.get(u)
+        if isinstance(p, list) and len(p) == 2 and p[0] == hashes[u] and re.match(r"\d{4}-\d{2}-\d{2}$", str(p[1])):
+            lastmod[u] = p[1]
+            kept += 1
+        else:
+            lastmod[u] = today
+    return lastmod, kept
+
+
 class Site:
     def __init__(self, out, preview):
         self.out = out
         self.preview = preview
         self.urls = []
+        self.hashes = {}
 
     def href(self, depth, path):
         frag = ""
@@ -490,7 +538,9 @@ class Site:
         with open(full, "w", encoding="utf-8") as f:
             f.write(text)
         if sitemap and path.endswith(".html"):
-            self.urls.append(path[:-len("index.html")] if path.endswith("index.html") else path)
+            url = path[:-len("index.html")] if path.endswith("index.html") else path
+            self.urls.append(url)
+            self.hashes[url] = page_hash(text)
 
     def page(self, path, title, desc, body, active="", jsonld=None, script=""):
         depth = path.count("/")
@@ -919,6 +969,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--sparse-list", action="store_true")
+    ap.add_argument("--previous", default=None,
+                    help="fingerprints of the last published build, for the sitemap dates: a file, a URL, or none "
+                         "(default: the live site's %s; none with --preview)" % PAGE_HASHES)
     a = ap.parse_args()
     tools = os.path.join(a.repo, "tools")
     tdir = os.path.join(a.repo, "table")
@@ -2769,11 +2822,18 @@ draw()})()</script>"""
     if os.path.exists(llms):
         open(os.path.join(a.out, "llms.txt"), "w").write(open(llms, encoding="utf-8").read())
     open(os.path.join(a.out, "robots.txt"), "w").write("User-agent: *\nAllow: /\nSitemap: %ssitemap.xml\n" % BASE)
+    # each page is dated by the build in which its content last changed, not by this build
+    prev = previous_hashes(a.previous or ("none" if a.preview else BASE + PAGE_HASHES))
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    lastmod, kept = sitemap_dates(site.urls, site.hashes, prev, today)
+    with open(os.path.join(a.out, PAGE_HASHES), "w") as f:
+        json.dump({u: [site.hashes[u], lastmod[u]] for u in sorted(site.urls)}, f, separators=(",", ":"))
     with open(os.path.join(a.out, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
         for u in sorted(site.urls):
-            f.write("<url><loc>%s%s</loc><lastmod>%s</lastmod></url>\n" % (BASE, u, site.date))
+            f.write("<url><loc>%s%s</loc><lastmod>%s</lastmod></url>\n" % (BASE, u, lastmod[u]))
         f.write("</urlset>\n")
+    print("sitemap: %d pages, %d unchanged since the last build keep their date, %d dated %s" % (len(site.urls), kept, len(site.urls) - kept, today))
     print("pages %d, cells %d, arrays %d, papers %d, commit %s, date %s" % (len(site.urls), len(cells), len(array_path), len(R.REFS), site.commit, site.date))
     print("array status: %s" % ", ".join("%s %d" % kv for kv in sorted(stc.items())))
 
