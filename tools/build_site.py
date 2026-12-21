@@ -2706,8 +2706,8 @@ draw()})()</script>"""
           '<div><b class=num>%s</b><span>sizes still open</span></div><div><b class=num>%d</b><span>kinds of proof</span></div></div>'
           '<main class=wrapw><p class=sech>How the lower bounds are proven</p>%s'
           '<p class=sech id=preprint style="margin-top:34px">Published and preprint bounds</p>'
-          '<p>The table does not referee proofs. A bound from a paper published in a journal or book is marked published. '
-          'A bound from a public preprint whose data has a DOI goes in under its authors\' names, marked preprint and linked to the record. '
+          '<p>Every bound is checked before it enters. A bound from a paper published in a journal or book is marked published. '
+          'A bound from a public preprint whose data has a DOI is checked here, and if it holds it goes in under its authors\' names, marked preprint and linked to the record. '
           'When the paper is published the mark changes to published, and if an error is found the bound comes out. '
           'A bound derived from a preprint bound, such as by fixing a symbol, is a preprint bound too. The same rule holds for every author, the maintainer included.</p>%s'
           '<p class=mute style="margin-top:22px;font-size:.88rem">Each size on a t and v page shows its lower bound and the gap to it. The full list of lower bounds is in the CSV, with a status column that says published or preprint.</p></main>') % (

@@ -4,6 +4,15 @@ This file announces changes to the files that programs read (`table/ca_table.csv
 named in `table/CONVENTIONS.md`, section 5): new columns and new values of a closed list, each at
 least 30 days before its first use.
 
+
+## 2026-12-20: lower bounds are checked before they enter
+
+- The bounds page and `tools/lower_bounds.py` said the table does not referee proofs. That was wrong as a
+  statement of the rule. The proof of every lower bound is checked before the bound enters. A bound from
+  a public preprint whose data has a DOI enters only if it holds, marked preprint, and becomes published
+  when the paper is published. The entry of 2026-12-18 below is corrected by this one. No file changes
+  its columns.
+
 ## 2026-12-20: only ties and beats of the best known size enter
 
 - Every check of a submission (arrays, certificates, constructions, external arrays) now compares a claim
