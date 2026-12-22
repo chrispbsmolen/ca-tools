@@ -143,6 +143,8 @@ jobs:
         run: python3 tools/tests_table_run/test_table_run.py
       - name: Kept checks (tools/intake.py, submission-check.yml, --verify-only and --kept)
         run: python3 tools/tests_intake/test_intake.py
+      - name: Agent harness (tools/harness, no network, no model)
+        run: python3 tools/tests_harness/test_harness.py
       - name: No array file above 1 MiB reaches main (tools/array_lock.py)
         run: python3 tools/tests_array_lock/test_array_lock.py
       - name: Arrays above 1 MiB of a pull request go to Zenodo (tools/zenodo_deposit.py, zenodo-deposit.yml)

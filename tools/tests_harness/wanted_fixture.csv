@@ -1,0 +1,9 @@
+t,v,k,best_N,smallest_array_N,proven_floor,status
+2,2,3,4,4,4,beat_best
+2,3,10,14,15,12,array_above_best
+2,3,12,15,15,12,beat_best
+2,4,9,22,24,21,array_above_best
+3,2,12,15,15,12,beat_best
+3,3,9,33,33,27,beat_best
+4,2,20,40,40,30,beat_best
+2,7,60,90,90,49,beat_best
