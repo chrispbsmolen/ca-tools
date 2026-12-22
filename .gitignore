@@ -10,6 +10,7 @@ r/cafast/src/*.so
 workflows_to_install/
 /ca_verify
 /ca_crosscheck
+/ca_verify_v1
 /ca_count
 tools/constant_rows
 tools/constant_rows_fast

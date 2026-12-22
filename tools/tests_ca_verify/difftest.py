@@ -235,7 +235,8 @@ def main():
     count = int(args[2]) if len(args) > 2 else 2000
     seed = int(args[3]) if len(args) > 3 else 1
     rng = random.Random(seed)
-    tmpdir = tempfile.mkdtemp(prefix="difftest_", dir=os.path.dirname(os.path.abspath(__file__)))
+    # the system's temporary folder, not the repository (a run once left difftest_*/arr.txt behind to be committed)
+    tmpdir = tempfile.mkdtemp(prefix="difftest_")
     path = os.path.join(tmpdir, "arr.txt")
     fails = 0
     stats = {"random": 0, "covering": 0, "near": 0, "wild": 0, "verified": 0, "gaps": 0,

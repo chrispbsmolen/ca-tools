@@ -170,7 +170,7 @@ def main():
     orig, src = sys.argv[1], sys.argv[2]
     seed = int(sys.argv[3]) if len(sys.argv) > 3 else 5
     rng = random.Random(seed)
-    tmpdir = tempfile.mkdtemp(prefix="mutation_", dir=os.path.dirname(os.path.abspath(__file__)))
+    tmpdir = tempfile.mkdtemp(prefix="mutation_")  # the system's temporary folder, not the repository
     corpus = make_corpus(rng, tmpdir)
     exp = expected_outputs(orig, corpus)
     text = open(src).read()
