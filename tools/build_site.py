@@ -1213,9 +1213,13 @@ def main():
 
     main_ts = [t for t in range(2, 7)]
     hi_ts = sorted(t for (t, v) in cells if t >= 7)
-    nrows = len(rows)
-    nver = sum(1 for r in rows if r["tier"] == "VERIFIED")
-    narr = len(arrays)
+    # the headline numbers come from tools/headline.py, as in README.md and table/README.md
+    import headline
+    head = headline.headline(tdir)
+    nrows, nver, narr = head["entries"], head["verified"], head["arrays"]
+    if nrows != len(rows) or narr != len(arrays):
+        raise SystemExit("headline.py gives %d entries and %d arrays, the site has %d rows and %d arrays"
+                         % (nrows, narr, len(rows), len(arrays)))
     nopt = sum(c["nopt"] for c in cells.values())
     look = {}
     for (t, v), c in cells.items():

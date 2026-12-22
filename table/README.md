@@ -17,9 +17,10 @@ binary arrays at strengths 7 to 10, and up to 100,000 columns
 Counts as of 2026-12-21, the latest entry date in the table:
 
 - rows: 19,378 (CITED 13,982, VERIFIED 5,209, SCREENED 181, FAILED_PENDING_RECHECK 3, DISPUTED 3)
-- arrays on file: 3,405 (777 equal the best-known size for their parameters at entry, 2,464 are smaller than the November 2024 snapshot's recorded best, 1 is larger than a snapshot value that has a DISPUTED row, 89 are larger than the best known size at entry, entered through the submission check, 74 are screened, not verified in full)
+- arrays to download: 4,230, 3,405 stored here and 825 on Zenodo
+- arrays stored here: 3,405 (777 equal the best-known size for their parameters at entry, 2,464 are smaller than the November 2024 snapshot's recorded best, 1 is larger than a snapshot value that has a DISPUTED row, 89 are larger than the best known size at entry, entered through the submission check, 74 are screened, not verified in full)
 - VERIFIED rows by how they were checked: direct 4,362, certificate 502, certificate + fusing 2, construction certificate 343
-- VERIFIED rows without a stored array: 1,851 (S4 143, S5 100, S6 141, S7 1,457, S8 10), 471 of them above the best known size; 10 identified by their family, array not hashed
+- VERIFIED rows by where the array is: array stored here 3,358, array on Zenodo 823, proved by a stored certificate 636, array at its original public source (NIST library, Dwyer's CA_Database) 243, array withdrawn (size, hash and check record kept) 139, identified by its family 10
 - against the frozen tables at their 13,641 points, the lookups over CITED and VERIFIED rows give a smaller N at 3,704 and more columns at 3,737, and a worse value at 0
 - rows whose N is above 2^31 - 1, the largest 32-bit integer (so table/ca_table.R reads N as numeric): 847
 - frame file `ca_frame.csv`: 9,848 lines, 872 of them derived; add1 is in the working of 267 derived lines (32 at t = 3), and 180 workings mix two kinds of step; get is none on 0 VERIFIED row lines (arrays the table cannot point to), and 736 CITED row lines take get from a VERIFIED row tied at their step
