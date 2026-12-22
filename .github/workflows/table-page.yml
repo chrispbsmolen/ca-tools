@@ -593,8 +593,9 @@ jobs:
             echo "Nothing changed."
             exit 0
           fi
-          git config user.name "Christopher P. B. Smolen"
-          git config user.email "chrispbsmolen@gmail.com"
+          # the commit is made by the workflow, so it carries the workflow's identity
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cat applied_cert.txt applied_up.txt applied_con.txt >> applied.txt 2>/dev/null || true
           if [ -s applied.txt ]; then
             git commit -q -m "Add submissions $(tr '\n' ' ' < applied.txt)to the table (checked again on main); regenerate table page, counts and R data file"

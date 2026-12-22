@@ -30,8 +30,9 @@ From a review of the public repository at c0eed13.
 - `zenodo-deposit.yml` no longer has a `pull_request_target` trigger. GitHub has blocked that trigger in
   public repositories since 2 December 2026, so the label "deposit" had stopped starting the job (a startup
   failure on 19 December). Deposits still start when a pull request's check finishes, or by hand. Values from
-  the pull request reach its script through environment variables, and its commits carry the workflow's
-  identity.
+  the pull request reach its script through environment variables.
+- The commits that `table-page.yml` and `zenodo-deposit.yml` make carry the workflow's identity
+  (github-actions[bot]), not the maintainer's.
 - `consistency.py` reads the arithmetic of `table/derived.csv` with a small evaluator of the parsed expression,
   in place of `eval`. It gives the same value on all 1,487 lines.
 - CONTRIBUTING.md and rule 7 of `submissions/README.md` say how fixes from others are reviewed and taken
