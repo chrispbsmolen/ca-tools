@@ -23,8 +23,8 @@ From a review of the public repository at c0eed13.
   `ca_verify.c` does. Test: `tools/tests_ca_verify/test_ca_verify_py.py`.
 - The differential test of `ca_verify.c` against its first version and its mutation test now run in CI (a
   quick differential test on every push and pull request, the full one and the mutants on main and
-  nightly). They kept their working files in the repository, and a leftover from a failed run
-  (`tools/tests_ca_verify/difftest_bsz7a4y3/`) had been committed. They now use the system's temporary folder.
+  nightly). They kept their working files in the repository, and the working folder of a failed run had
+  been committed. It is removed, and they now use the system's temporary folder.
 - Every action in the workflows is pinned to a full commit SHA. SECURITY.md, Dependabot updates of the
   action pins and a CodeQL workflow are added.
 - `zenodo-deposit.yml` no longer has a `pull_request_target` trigger. GitHub has blocked that trigger in
