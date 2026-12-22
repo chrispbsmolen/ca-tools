@@ -65,7 +65,7 @@ jobs:
     timeout-minutes: 340
     steps:
       - name: Check out the tools and table (current tip of the base branch)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           path: base
@@ -208,7 +208,7 @@ jobs:
           printf '%s\n' "$PR" > report/pr.txt
           printf '%s\n' "$HEAD_SHA" > report/head_sha.txt
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: submission-report

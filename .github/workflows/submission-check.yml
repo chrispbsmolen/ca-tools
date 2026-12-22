@@ -54,7 +54,7 @@ jobs:
     outputs:
       slugs: ${{ steps.find.outputs.slugs }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0          # history without file contents: git diff of the push needs the commits only
           filter: blob:none
@@ -100,7 +100,7 @@ jobs:
       matrix:
         slug: ${{ fromJSON(needs.find.outputs.slugs) }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0          # the last change of the folder (tools/intake.py); history without old file contents
           filter: blob:none
@@ -121,7 +121,7 @@ jobs:
           cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c
           timeout 330m python3 tools/intake.py check "$SLUG" --out "kept/$SLUG" --threads "$THREADS" --budget-minutes "$BUDGET_MINUTES"
           for r in kept/"$SLUG"/report-*/report.md; do [ -f "$r" ] && cat "$r" >> "$GITHUB_STEP_SUMMARY"; done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         # only a job that finished keeps a result; tools/intake.py find also checks result.json (complete, folder hash)
         with:
           name: kept-${{ matrix.slug }}
