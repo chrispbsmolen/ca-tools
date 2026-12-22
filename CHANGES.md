@@ -6,6 +6,37 @@ least 30 days before its first use.
 
 
 
+
+## 2026-12-22: one source for the headline numbers, verifier tests in CI, security fixes
+
+From a review of the public repository at c0eed13.
+
+- Headline numbers. `tools/headline.py` computes the entries, VERIFIED rows and arrays to download once.
+  The site's front page, the counts in `table/README.md` and a new generated sentence in `README.md` (which
+  replaces "more than 2,700 verified sizes") all take them from there, and `consistency.py --check` fails
+  when either README is out of date. `table/README.md` now gives the arrays to download (stored here and on
+  Zenodo) and where the array of each VERIFIED row is, in place of "VERIFIED rows without a stored array",
+  which counted the 823 rows whose array is on Zenodo.
+- `ca_verify.py` exits 2 on every error (an empty file, a bad entry, ragged rows, a missing file, bad
+  arguments), as `ca_verify.c` does. Before, these raised an uncaught exception and exited 1, which means
+  "gaps found". It also passed an array with fewer columns than t as VERIFIED, and now exits 2 as
+  `ca_verify.c` does. Test: `tools/tests_ca_verify/test_ca_verify_py.py`.
+- The differential test of `ca_verify.c` against its first version and its mutation test now run in CI (a
+  quick differential test on every push and pull request, the full one and the mutants on main and
+  nightly). They kept their working files in the repository, and a leftover from a failed run
+  (`tools/tests_ca_verify/difftest_bsz7a4y3/`) had been committed. They now use the system's temporary folder.
+- Every action in the workflows is pinned to a full commit SHA. SECURITY.md, Dependabot updates of the
+  action pins and a CodeQL workflow are added.
+- `zenodo-deposit.yml` no longer has a `pull_request_target` trigger. GitHub has blocked that trigger in
+  public repositories since 2 December 2026, so the label "deposit" had stopped starting the job (a startup
+  failure on 19 December). Deposits still start when a pull request's check finishes, or by hand. Values from
+  the pull request reach its script through environment variables, and its commits carry the workflow's
+  identity.
+- `consistency.py` reads the arithmetic of `table/derived.csv` with a small evaluator of the parsed expression,
+  in place of `eval`. It gives the same value on all 1,487 lines.
+- CONTRIBUTING.md and rule 7 of `submissions/README.md` say how fixes from others are reviewed and taken
+  in, and CONTRIBUTING.md gives the entry rule of 2026-12-20.
+
 ## 2026-12-21: sitemap dates follow each page's last change
 
 - `sitemap.xml` gave every page the same date, so the dates told search engines nothing. Each page is now

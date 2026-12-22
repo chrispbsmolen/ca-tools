@@ -407,7 +407,8 @@ nothing, and the table deposits them. If you have not chosen within 3
 days of that comment, the table's deposit is used. Then, once the
 maintainer accepts the submission by putting the label `deposit` on the
 pull request and every other check is green, the workflow Zenodo deposit
-(`tools/zenodo_deposit.py`) puts each of those arrays, in canonical
+(`tools/zenodo_deposit.py`, started when a check finishes or by the
+maintainer by hand) puts each of those arrays, in canonical
 form, into one Zenodo record with you as its creator, downloads it back
 and compares the hash. It then builds the branch `deposit/pr-N`, which
 is the same pull request with those arrays named in `external.csv`
@@ -1027,11 +1028,11 @@ write access to your fork.
    names the replacement on file when there is one. Published methods,
    such as the CA Extender (`caex-tjaa2021`), may be used and are
    credited as methods.
-7. Arrays and certificates only. A pull request adds one submission
-   directory and nothing else. Pull requests that change code, tests,
-   workflows or documents are closed unmerged, whatever their merit.
-   Please report a fault in them as an issue instead. The maintainer
-   writes every fix himself, and credits the report.
+7. One submission per pull request. A submission pull request adds one
+   submission directory and nothing else. A fix to code, tests,
+   workflows or documents goes in a pull request of its own, as
+   `../CONTRIBUTING.md` describes: it is read in full and tested before
+   it goes in, and the contributor is credited.
 8. Credit review. The maintainer reviews the credit of every entry,
    before and after it is merged, and may audit the table from time to
    time to check that every row cites the work it builds on and that
