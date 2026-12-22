@@ -28,7 +28,10 @@ def read_array(path, v=None):
                 if tl in ("-", "*", "x", "na", "-1"):
                     row.append(WILD)
                 else:
-                    row.append(int(tok))
+                    try:
+                        row.append(int(tok))
+                    except ValueError:
+                        raise ValueError("bad entry %r (expected a symbol or a don't-care)" % tok)
             rows.append(row)
     if not rows:
         raise ValueError("empty file")
@@ -37,7 +40,7 @@ def read_array(path, v=None):
         raise ValueError("ragged rows")
     vals = [x for r in rows for x in r if x != WILD]
     # auto-shift 1-based symbols, as ca_verify.c does: only when they span exactly 1..v
-    if min(vals) == 1 and (v is None or max(vals) == v):
+    if vals and min(vals) == 1 and (v is None or max(vals) == v):
         rows = [[x - 1 if x != WILD else x for x in r] for r in rows]
     return rows
 
@@ -69,9 +72,20 @@ def main():
     if len(sys.argv) != 4:
         print(__doc__)
         return 2
-    path, t, v = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-    rows = read_array(path, v)
+    # every error exits 2, as in ca_verify.c, so that a bad input is never read as "gaps found" (1)
+    try:
+        path, t, v = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+        if t < 1 or v < 2:
+            raise ValueError("bad parameters (need t >= 1 and v >= 2)")
+        rows = read_array(path, v)
+    except (ValueError, OSError) as e:
+        print("error: %s" % e, file=sys.stderr)
+        return 2
     n, k = len(rows), len(rows[0])
+    if k < t:
+        # no t columns to check: this is an error, not a vacuous pass
+        print("error: fewer columns than t (k=%d, t=%d)" % (k, t), file=sys.stderr)
+        return 2
     # reject symbols outside 0..v-1, as ca_verify.c does (issue #2): an out-of-range
     # tuple must not stand in for a missing one
     bad = [x for r in rows for x in r if x != WILD and not 0 <= x < v]
