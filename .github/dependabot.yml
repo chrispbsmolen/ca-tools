@@ -1,0 +1,12 @@
+# Updates to the actions the workflows use, which are pinned to commit SHAs (SECURITY.md).
+# The repository has no package dependencies to update: its tools use the Python standard library,
+# and the few tests that need numpy install it from the runner's system packages.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

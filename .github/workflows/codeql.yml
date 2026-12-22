@@ -1,0 +1,40 @@
+# CodeQL code scanning of the Python tools and of the workflows themselves (SECURITY.md). Results appear in
+# the Security tab. Read-only: it changes nothing in the repository.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 6 * * 1"      # weekly, Monday 06:41 UTC
+
+permissions:
+  contents: read
+  security-events: write      # to upload the results to the Security tab
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, actions]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          # the code only: the arrays and table data are not code and are large
+          sparse-checkout: |
+            tools
+            table/*.py
+            ca_verify.py
+            .github
+          sparse-checkout-cone-mode: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4
+        with:
+          languages: ${{ matrix.language }}
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4
+        with:
+          category: "/language:${{ matrix.language }}"

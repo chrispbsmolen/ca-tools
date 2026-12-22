@@ -99,7 +99,7 @@ jobs:
       slugs: ${{ steps.find.outputs.slugs }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -161,7 +161,7 @@ jobs:
           print("matrix=" + json.dumps(m))
           ' >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         if: steps.find.outputs.slugs != ''
         with:
           name: cert-plan
@@ -182,11 +182,11 @@ jobs:
       SLUG: ${{ matrix.slug }}
       TASK: ${{ matrix.task }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
           name: cert-plan
           path: plan
@@ -198,7 +198,7 @@ jobs:
           [ "$(python3 tools/table_run.py part "$SLUG")" = certificates ] && tool=tools/check_certificates.py
           timeout 335m python3 "$tool" "submissions/$SLUG" --run "plan/$SLUG.json" \
             --task "$TASK" --out "out/$SLUG" --threads "$RUNNER_THREADS"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         if: always()
         with:
           name: cert-task-${{ matrix.slug }}-${{ matrix.task }}
@@ -212,15 +212,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
           name: cert-plan
           path: plan
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
           pattern: cert-task-*
           path: tasks
@@ -241,7 +241,7 @@ jobs:
             [ -f "results/$slug/report.md" ] && cat "results/$slug/report.md" >> "$GITHUB_STEP_SUMMARY"
           done
           git rev-parse HEAD > results/sha.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: cert-results
           path: results/
