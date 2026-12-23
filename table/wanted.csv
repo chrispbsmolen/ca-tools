@@ -5922,7 +5922,7 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 4,3,9,135,135,111,beat_best
 4,3,11,156,156,120,beat_best
 4,3,12,168,168,126,beat_best
-4,3,13,195,195,135,beat_best
+4,3,13,183,183,135,beat_best
 4,3,14,198,198,135,beat_best
 4,3,15,219,219,135,beat_best
 4,3,16,219,219,135,beat_best
