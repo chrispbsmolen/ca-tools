@@ -93,6 +93,8 @@ jobs:
         run: python3 tools/tests_lower_bounds/test_lower_bounds.py
       - name: Above a size rule (CONVENTIONS 1.4)
         run: python3 tools/tests_submission/test_above_rule.py
+      - name: A merged submission since overtaken still enters
+        run: python3 tools/tests_submission/test_merged_above.py
       - name: Exact count when ca_verify runs out of memory
         run: python3 tools/tests_submission/test_count_check.py
       - name: ca_crosscheck, the second exact check (random arrays against ca_verify, table arrays and mutants)

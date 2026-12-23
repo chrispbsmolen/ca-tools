@@ -377,6 +377,13 @@ compared with. The comparison uses a CITED value that has a DISPUTED
 row too (see table/README.md). The table rows record which of these
 applied and the value the claim was compared with.
 
+This comparison is made when the pull request is checked. After it is
+merged, the table workflow checks the arrays again on main before they
+enter. If other arrays entered in the meantime and an array is now
+behind them, it still enters, with its row marked above table best, and
+the table's best known size stays the smaller one. An array that fails
+its exact check still does not enter.
+
 ## Size limits
 
 An array file may be at most 50 MiB, and the files of one submission

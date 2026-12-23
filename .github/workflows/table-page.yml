@@ -148,6 +148,8 @@ jobs:
         # timeout-minutes and lose everything it had done)
         run: echo "RUN_START=$(date +%s)" >> "$GITHUB_ENV"
       - name: Add the rows of merged submissions not yet in the table
+        env:
+          CA_TOOLS_MERGED: "1"   # judged at its pull request; an array since overtaken still enters (tools/check_submission.py)
         run: |
           : > applied.txt
           slugs=""
@@ -263,6 +265,8 @@ jobs:
           done
           rm -rf ca_verify ca_crosscheck c.md clres cl_runs.txt kept
       - name: Add the arrays of merged external submissions (deposits) not yet in the table
+        env:
+          CA_TOOLS_MERGED: "1"   # judged at its pull request; an array since overtaken still enters (tools/check_submission.py)
         # submissions/<slug>/external.csv names arrays kept in a public deposit (submissions/README.md,
         # "Arrays above 50 MiB"). The pull request check only says that they will be checked. Here, on
         # main (trusted tools, the pull request read as data), tools/external_array.py downloads each
@@ -359,6 +363,8 @@ jobs:
             echo "Exact checks queued as upgrade requests: $(tr '\n' ' ' < queued.txt)" >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Add the rows of checked certificate submissions not yet in the table
+        env:
+          CA_TOOLS_MERGED: "1"   # judged at its pull request; an array since overtaken still enters (tools/check_submission.py)
         run: |
           : > applied_cert.txt
           pending=""
@@ -478,6 +484,8 @@ jobs:
           done
           rm -rf upres up_runs.txt c.md
       - name: Add the rows of merged construction certificates not yet in the table
+        env:
+          CA_TOOLS_MERGED: "1"   # judged at its pull request; an array since overtaken still enters (tools/check_submission.py)
         run: |
           : > applied_con.txt
           slugs=""
