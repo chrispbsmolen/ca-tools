@@ -46,6 +46,44 @@ All solvers sit behind one interface: a target and a budget in, a list of attemp
   this repository or its CI holds a key. CI never calls a model.
 - `cassette`: the replies of a model run read from a file, with no network. Replay uses it for model
   runs, and the tests use it.
+- `agent`: a model that works through tools instead of answering in one reply (see below), with
+  `--model NAME`, `--tool-calls`, `--tokens` and `--moves`. Your own key, as for `model`.
+- `agent-cassette`: the turns of an agent run read from a file, with no network. Replay uses it for
+  agent runs, and the tests use it.
+
+### The agent solver
+
+`agent.py` holds the tools. The model is told the target, the best known N and the lower bound, and it
+can call:
+
+| tool | what it does |
+|---|---|
+| `lookup(t, v, k)` | the table's best known N (counted rule) and lower bound at a size, read from `ca_frame.csv` and `lower_bounds.csv` |
+| `open_sizes(t_max, v_max, k_max, limit)` | open sizes from `wanted.csv` |
+| `search(n, moves, seed)` | runs `search.c` for the target from n rows; the moves come out of `--moves` |
+| `check(array or candidate)` | runs `ca_verify` on a candidate: covered, or how many tuples are missing and a few of them |
+| `show(candidate)` | a candidate's rows |
+| `submit(candidate)` | ends the run with that candidate |
+
+Every tool runs on your machine, inside the harness. The tools only read the table files and run the
+two programs built from this repository. Arrays the model writes go to the run's scratch folder as
+numbered candidates. There is no shell, no file access by path, no network for the tools and no
+access to the repository or to pull requests. The model starts from nothing: no tool hands it a stored
+array.
+
+The tools are not the judge. After `submit`, the harness checks the submitted array again with both
+exact checkers, as for every solver. The run ends at `submit` or when the tool calls or tokens run out.
+A run that submits nothing is `no_array`. A turn with no tool call counts as one call, so a run always
+ends.
+
+The log holds every turn: the model's text, each tool call with its input and its full result, and the
+tokens. It also holds the sha256 of `agent.py` and of the table files the tools read. The tools give the
+same result for the same input, so replay feeds the logged turns back, runs every tool again, and the
+log must come out byte for byte the same.
+
+A real run costs money on your key. Each turn sends the whole conversation so far, so the input tokens
+grow with every turn. `--tokens` caps input plus output tokens for each size, and the run stops when
+it is spent.
 
 `--abort-seconds` can cut a run short. Such a run is judged `aborted`, never a pass.
 
@@ -73,9 +111,9 @@ is refused, so nothing is overwritten.
 
 `replay` runs a logged run again from its log in a new folder, and says `IDENTICAL` when the log and the
 array come out byte for byte the same (`DIFFERENT` otherwise, with a note when a program, `harness.py` or
-`wanted.csv` has changed since). A model cannot be made to answer the same way twice, so a model run
-replays from the replies stored in its log: that shows the harness and the judge give the same result
-from the same replies.
+`wanted.csv` has changed since, and for an agent run when `agent.py` or a table file it read has changed). A model cannot be made to answer the same way twice, so a model run
+replays from the replies stored in its log: that shows the harness, the tools and the judge give the
+same result from the same replies.
 
 ## What it does not do
 

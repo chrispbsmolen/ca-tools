@@ -3,7 +3,7 @@
 judged by the table's exact checkers, every run logged so it replays to the same file.
 
     harness.py run    --out DIR (--targets "t,v,k;..." | --draw COUNT --seed S [filters])
-                      [--solver search|model|cassette] [budget options]
+                      [--solver search|model|cassette|agent|agent-cassette] [budget options]
     harness.py replay --out DIR RUN_ID
     harness.py report --out DIR
 
@@ -20,8 +20,12 @@ Solvers (one interface: solve(target, budget, workdir) -> attempts, final array 
             from the environment only and is never written, logged or printed. Not used in CI.
   cassette  replays the replies of a logged model run (or a file of replies) without any network.
             replay uses it for model runs, and the tests use it.
+  agent     a model that works through read-only tools run by the harness (agent.py): lookup,
+            open_sizes, search, check, show, submit. Same key rule as model. Not used in CI.
+  agent-cassette  replays the turns of a logged agent run, running every tool again, with no network.
 
-Budget: --moves for the search program; --attempts and --tokens for a model. --abort-seconds may cut
+Budget: --moves for the search program; --attempts and --tokens for a model; --tool-calls, --tokens
+and --moves for the agent. --abort-seconds may cut
 a run short; such a run is judged "aborted", never a pass.
 
 Judge: ca_verify.c and tools/ca_crosscheck.c, the same two checkers the pull request checks run, built
@@ -47,6 +51,9 @@ import tempfile
 import time
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import agent  # noqa: E402  (the agent solver's read-only tools)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 SEARCH_SRC = os.path.join(HERE, "search.c")
@@ -54,6 +61,8 @@ VERIFY_SRC = os.path.join(REPO, "ca_verify.c")
 CROSS_SRC = os.path.join(REPO, "tools", "ca_crosscheck.c")
 DEFAULT_WANTED = os.path.join(REPO, "table", "wanted.csv")
 LOG_VERSION = 1
+# The table files the agent's tools read, beside the wanted file; their sha256 goes in an agent run's log.
+AGENT_TABLE_FILES = ("ca_frame.csv", "lower_bounds.csv")
 KEY_ENV = "ANTHROPIC_API_KEY"
 
 # Build commands, written into every log as they are run.
@@ -255,6 +264,28 @@ class AnthropicModel:
         u = data.get("usage", {})
         return text, int(u.get("input_tokens", 0)), int(u.get("output_tokens", 0))
 
+    def turn(self, system, messages, tools, max_tokens):
+        """One tool-use turn: the reply's content blocks (text and tool_use only), tokens, stop reason."""
+        body = json.dumps({"model": self.model, "max_tokens": max_tokens, "system": system,
+                           "tools": tools, "messages": messages}).encode()
+        req = urllib.request.Request(self.URL, data=body, method="POST", headers={
+            "content-type": "application/json", "anthropic-version": "2023-06-01",
+            "x-api-key": os.environ[KEY_ENV]})
+        try:
+            with urllib.request.urlopen(req, timeout=600) as r:
+                data = json.load(r)
+        except Exception as e:  # the message never carries the request headers
+            raise SystemExit(f"model request failed: {type(e).__name__}")
+        content = []
+        for b in data.get("content", []):
+            if b.get("type") == "text":
+                content.append({"type": "text", "text": b.get("text", "")})
+            elif b.get("type") == "tool_use":
+                content.append({"type": "tool_use", "id": b.get("id"), "name": b.get("name"),
+                                "input": b.get("input", {})})
+        u = data.get("usage", {})
+        return content, int(u.get("input_tokens", 0)), int(u.get("output_tokens", 0)), data.get("stop_reason")
+
 
 class Cassette:
     """Replies read from a log or a JSON list of {text, input_tokens, output_tokens}; no network."""
@@ -268,6 +299,13 @@ class Cassette:
         r = self.replies[self.i]
         self.i += 1
         return r["text"], r["input_tokens"], r["output_tokens"]
+
+    def turn(self, system, messages, tools, max_tokens):
+        if self.i >= len(self.replies):
+            raise SystemExit("the cassette has no more replies")
+        r = self.replies[self.i]
+        self.i += 1
+        return r["content"], r["input_tokens"], r["output_tokens"], r.get("stop_reason")
 
 
 def solve_model(target, budget, work, bins, client, deadline):
@@ -305,13 +343,38 @@ def solve_model(target, budget, work, bins, client, deadline):
 
 # ---------------------------------------------------------------- run
 
+def is_agent(solver):
+    return solver in ("agent", "agent-cassette")
+
+
+def agent_files(wanted_path):
+    """The files the agent's tools read: the wanted file given, and the table files beside it."""
+    d = os.path.dirname(wanted_path)
+    files = {"wanted": wanted_path}
+    for name in AGENT_TABLE_FILES:
+        files[name[:-4]] = os.path.join(d, name)
+        if not os.path.exists(files[name[:-4]]):
+            raise SystemExit(f"the agent solver needs {name} beside {os.path.basename(wanted_path)}")
+    return files
+
+
+def table_meta(files):
+    return {os.path.basename(p) if k != "wanted" else "wanted": sha256_file(p) for k, p in sorted(files.items())}
+
+
 def run_one(target, args, bins, programs, wanted_meta, out, cassette_replies=None):
-    budget = {"moves": args.moves, "start_percent": args.start_percent} if args.solver == "search" else {
-        "attempts": args.attempts, "tokens": args.tokens, "max_tokens_per_reply": args.max_tokens_per_reply}
+    if args.solver == "search":
+        budget = {"moves": args.moves, "start_percent": args.start_percent}
+    elif is_agent(args.solver):
+        budget = {"tool_calls": args.tool_calls, "tokens": args.tokens, "moves": args.moves,
+                  "max_tokens_per_reply": args.max_tokens_per_reply}
+    else:
+        budget = {"attempts": args.attempts, "tokens": args.tokens,
+                  "max_tokens_per_reply": args.max_tokens_per_reply}
     recipe = {
         "log_version": LOG_VERSION,
         "target": {k: target[k] for k in ("t", "v", "k", "best_N", "smallest_array_N")},
-        "solver": args.solver if args.solver != "cassette" else "model",
+        "solver": {"cassette": "model", "agent-cassette": "agent"}.get(args.solver, args.solver),
         "model": args.model if args.solver != "search" else None,
         "seed": args.seed if args.solver == "search" else None,
         "budget": budget,
@@ -320,6 +383,9 @@ def run_one(target, args, bins, programs, wanted_meta, out, cassette_replies=Non
         "programs": programs,
         "harness_sha256": sha256_file(os.path.abspath(__file__)),
     }
+    if is_agent(args.solver):
+        recipe["agent_sha256"] = sha256_file(agent.__file__)
+        recipe["table_files"] = table_meta(args.agent_files)
     run_id = hashlib.sha256(canonical(recipe)).hexdigest()[:16]
     if args.solver != "search":
         # a model run is not repeatable from its inputs: the name also carries the moment it started
@@ -339,7 +405,11 @@ def run_one(target, args, bins, programs, wanted_meta, out, cassette_replies=Non
             else:
                 client = Cassette(cassette_replies, args.model) if cassette_replies is not None \
                     else AnthropicModel(args.model)
-                attempts, path, cost = solve_model(target, budget, work, bins, client, deadline)
+                if is_agent(args.solver):
+                    attempts, path, cost = agent.solve_agent(target, budget, work, bins, client, deadline,
+                                                             args.agent_files, Aborted, time.monotonic)
+                else:
+                    attempts, path, cost = solve_model(target, budget, work, bins, client, deadline)
             verdict, detail = judge(path, target, bins)
         except Aborted:
             attempts, path, cost = [], None, {}
@@ -390,12 +460,13 @@ def cmd_run(args):
         targets = draw_targets(wanted, args.draw, args.draw_seed, flt)
         wanted_meta["pick"] = {"draw": args.draw, "draw_seed": args.draw_seed, "filter": flt}
     cassette = None
-    if args.solver == "cassette":
+    if args.solver in ("cassette", "agent-cassette"):
         with open(args.cassette) as f:
             cassette = json.load(f)
     if args.solver != "search" and not args.model:
-        raise SystemExit("--model is needed for the model and cassette solvers")
-    bins, programs = tools(out, args.solver == "search")
+        raise SystemExit("--model is needed for the model, agent and cassette solvers")
+    args.agent_files = agent_files(wanted_path) if is_agent(args.solver) else None
+    bins, programs = tools(out, args.solver == "search" or is_agent(args.solver))
     for tg in targets:
         rid, verdict, detail = run_one(tg, args, bins, programs, wanted_meta, out, cassette)
         print(f"{rid}  t={tg['t']} v={tg['v']} k={tg['k']}  {verdict}: {detail}")
@@ -416,17 +487,28 @@ def cmd_replay(args):
     rout = os.path.join(out, "replays", f"{args.run_id}-{n}")
     os.makedirs(rout)
     tg = log["target"]
-    a = argparse.Namespace(solver="search" if log["solver"] == "search" else "cassette",
+    a = argparse.Namespace(solver={"search": "search", "agent": "agent-cassette"}.get(log["solver"], "cassette"),
+                           tool_calls=log["budget"].get("tool_calls"),
+                           agent_files=agent_files(os.path.abspath(args.wanted)) if log["solver"] == "agent"
+                           else None,
                            model=log["model"], seed=log["seed"], abort_seconds=log["abort_seconds"],
                            moves=log["budget"].get("moves"), start_percent=log["budget"].get("start_percent"),
                            attempts=log["budget"].get("attempts"), tokens=log["budget"].get("tokens"),
                            max_tokens_per_reply=log["budget"].get("max_tokens_per_reply"))
+    notes = []
     cassette = None
     if a.solver == "cassette":
         cassette = [{"text": x["reply"], "input_tokens": x["input_tokens"],
                      "output_tokens": x["output_tokens"]} for x in log["attempts"]]
-    bins, programs = tools(rout, a.solver == "search")
-    notes = []
+    if a.solver == "agent-cassette":
+        cassette = [{"content": x["content"], "input_tokens": x["input_tokens"],
+                     "output_tokens": x["output_tokens"], "stop_reason": x["stop_reason"]}
+                    for x in log["attempts"]]
+        if table_meta(a.agent_files) != log["table_files"]:
+            notes.append("a table file the tools read differs from the logged one")
+        if sha256_file(agent.__file__) != log["agent_sha256"]:
+            notes.append("agent.py differs from the logged version")
+    bins, programs = tools(rout, a.solver == "search" or is_agent(a.solver))
     if programs != log["programs"]:
         notes.append("a program source differs from the logged one")
     if sha256_file(os.path.abspath(__file__)) != log["harness_sha256"]:
@@ -494,7 +576,8 @@ def main(argv=None):
     r.add_argument("--v-max", type=int, default=DEFAULT_FILTER["v_max"])
     r.add_argument("--k-max", type=int, default=DEFAULT_FILTER["k_max"])
     r.add_argument("--n-max", type=int, default=DEFAULT_FILTER["n_max"])
-    r.add_argument("--solver", choices=["search", "model", "cassette"], default="search")
+    r.add_argument("--solver", choices=["search", "model", "cassette", "agent", "agent-cassette"],
+                   default="search")
     r.add_argument("--seed", type=int, default=1, help="search: the program's seed")
     r.add_argument("--moves", type=int, default=200000, help="search: the move budget")
     r.add_argument("--start-percent", type=int, default=150, help="search: start at this percent of the best N")
@@ -502,6 +585,7 @@ def main(argv=None):
     r.add_argument("--attempts", type=int, default=3, help="model: replies allowed")
     r.add_argument("--tokens", type=int, default=50000, help="model: input plus output tokens allowed")
     r.add_argument("--max-tokens-per-reply", type=int, default=8000)
+    r.add_argument("--tool-calls", type=int, default=40, help="agent: tool calls allowed")
     r.add_argument("--cassette", help="cassette: JSON list of replies")
     r.add_argument("--abort-seconds", type=float, default=None)
     p = sub.add_parser("replay")

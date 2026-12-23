@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tests of tools/harness (fast tier, a few seconds, no network).
 
-They use the fixed fixture wanted_fixture.csv beside this file, never the live table/, and write only
-into temporary folders outside the repository.
+They use the fixed fixtures beside this file (wanted_fixture.csv, and ca_frame.csv and lower_bounds.csv,
+a fixed slice of the table for the agent's tools), never the live table/, and write only into temporary
+folders outside the repository.
 
   - a drawn list of targets is the same for the same seed;
   - two search runs with the same inputs give the same log and array, byte for byte, and replay says
@@ -12,6 +13,11 @@ into temporary folders outside the repository.
   - a run is never overwritten, and --out inside the repository is refused;
   - the model solver, run from a cassette with no network, judges every reply, replays IDENTICAL, and a
     key set in the environment appears in no file it writes; without a key the live model solver refuses;
+  - the agent solver, run from a scripted cassette with no network: its tools answer, an unknown tool
+    and a search over the move budget are refused, the call and move budgets hold, the submitted array
+    is judged again by both checkers, a submitted array that is not covered is invalid, a run with no
+    submit is no_array, replay runs every tool again and is IDENTICAL, a changed tool result in the log
+    replays as DIFFERENT, and the key appears in no file;
   - the repository is unchanged after all of it.
 
 Usage: test_harness.py
@@ -191,9 +197,90 @@ def body(tmp):
         rc, _ = run(["run", "--out", os.path.join(tmp, "o6")] + W + ["--targets", "2,2,3", "--solver", "model",
                                                                     "--model", "test-model"])
         check(isinstance(rc, str) and harness.KEY_ENV in rc, "the live model solver refuses without a key")
+        agent_tests(tmp, W, secret)
     finally:
         urllib.request.urlopen = real_urlopen
         os.environ.pop(harness.KEY_ENV, None)
+
+
+def tu(i, name, inp):
+    return {"type": "tool_use", "id": f"toolu_{i}", "name": name, "input": inp}
+
+
+def turn(blocks, tin=1000, tout=50, stop="tool_use"):
+    return {"content": blocks, "input_tokens": tin, "output_tokens": tout, "stop_reason": stop}
+
+
+def agent_run(tmp, W, name, cassette, extra):
+    cas = os.path.join(tmp, name + ".json")
+    json.dump(cassette, open(cas, "w"))
+    out = os.path.join(tmp, name)
+    rc, _ = run(["run", "--out", out] + W + ["--targets", "2,3,10", "--solver", "agent-cassette",
+                                             "--model", "test-model", "--cassette", cas] + extra)
+    rid, d = only_run(out)
+    return rc, out, rid, d, json.loads(open(os.path.join(d, "log.json")).read())
+
+
+def agent_tests(tmp, W, secret):
+    os.environ[harness.KEY_ENV] = secret
+    cas = [
+        turn([{"type": "text", "text": "Look first."}, tu(1, "lookup", {"t": 2, "v": 3, "k": 10}),
+              tu(2, "open_sizes", {"t_max": 2, "v_max": 3, "limit": 3})]),
+        turn([tu(3, "search", {"n": 20, "moves": 20000, "seed": 1})]),
+        turn([tu(4, "check", {"array": "0 0 0 0 0 0 0 0 0 0\n1 1 1 1 1 1 1 1 1 1"}),
+              tu(5, "shell", {"cmd": "ls /"}), tu(6, "search", {"n": 20, "moves": 999999, "seed": 1}),
+              tu(7, "show", {"candidate": "../../etc/passwd"})]),
+        turn([{"type": "text", "text": "Thinking."}], stop="end_turn"),
+        turn([tu(8, "check", {"candidate": "c1"}), tu(9, "submit", {"candidate": "c1"}),
+              tu(10, "lookup", {"t": 2, "v": 3, "k": 10})]),
+    ]
+    rc, out, rid, d, L = agent_run(tmp, W, "a1", cas, ["--moves", "50000"])
+    res = [r for t in L["attempts"] for r in t["tool_results"]]
+    by = {r["tool_use_id"]: r for r in res}
+    check(rc == 0 and L["solver"] == "agent" and len(L["attempts"]) == 5, "the agent run reads every turn")
+    check("best known N = 14" in by["toolu_1"]["output"] and "2,3,10,14" in by["toolu_2"]["output"],
+          "lookup and open_sizes read the table files")
+    check("candidate c1" in by["toolu_3"]["output"] and L["cost"]["moves"] == 20000,
+          "search stores a candidate and its moves are counted")
+    check("not covered" in by["toolu_4"]["output"] and "missing:" in by["toolu_4"]["output"],
+          "check reports the missing tuples of a written array")
+    check(by["toolu_5"]["is_error"] and "unknown tool" in by["toolu_5"]["output"], "an unknown tool is refused")
+    check(by["toolu_6"]["is_error"] and "30000 search moves are left" in by["toolu_6"]["output"],
+          "a search over the move budget is refused")
+    check(by["toolu_7"]["is_error"] and "no candidate" in by["toolu_7"]["output"],
+          "show takes a candidate id, never a path")
+    check("toolu_10" not in by and L["cost"]["tool_calls"] == 10, "nothing runs after submit; calls are counted")
+    check(L["cost"]["submitted"] == "c1" and L["verdict"] == "above_best" and L["array"]["N"] == 15,
+          "the submitted array is judged again by both checkers")
+    check(L["cost"]["tokens"] == 5 * 1050 and len(L["agent_sha256"]) == 64 and
+          set(L["table_files"]) == {"ca_frame.csv", "lower_bounds.csv", "wanted"},
+          "the log counts tokens and hashes agent.py and the table files")
+    rc, outp = run(["replay", "--out", out] + W + [rid])
+    check(rc == 0 and "IDENTICAL" in outp, "replay of an agent run runs every tool again and is IDENTICAL")
+    raw = open(os.path.join(d, "log.json")).read()
+    L2 = json.loads(raw)
+    L2["attempts"][0]["tool_results"][0]["output"] = "t=2 v=3 k=10: best known N = 9"
+    open(os.path.join(d, "log.json"), "wb").write(harness.canonical(L2))
+    rc, outp = run(["replay", "--out", out] + W + [rid])
+    check(rc == 1 and "DIFFERENT" in outp, "a changed tool result in the log replays as DIFFERENT")
+
+    # a submitted array that is not covered; then budgets with no submit
+    cas = [turn([tu(1, "check", {"array": "0 0 0 0 0 0 0 0 0 0"}), tu(2, "submit", {"candidate": "c1"})])]
+    _, _, _, _, L = agent_run(tmp, W, "a2", cas, [])
+    check(L["verdict"] == "invalid" and L["array"] is None, "a submitted array that is not covered is invalid")
+    cas = [turn([tu(i, "lookup", {"t": 2, "v": 3, "k": 10})]) for i in range(1, 10)]
+    _, _, _, _, L = agent_run(tmp, W, "a3", cas, ["--tool-calls", "3"])
+    check(L["verdict"] == "no_array" and L["cost"]["tool_calls"] == 3 and len(L["attempts"]) == 3,
+          "the tool call budget ends a run; no submit is no_array")
+    cas = [turn([{"type": "text", "text": "hm"}], stop="end_turn") for _ in range(9)]
+    _, _, _, _, L = agent_run(tmp, W, "a4", cas, ["--tool-calls", "4"])
+    check(L["verdict"] == "no_array" and len(L["attempts"]) == 4, "turns with no tool call still end the run")
+    cas = [turn([tu(i, "lookup", {"t": 2, "v": 3, "k": 10})], tin=4000) for i in range(1, 10)]
+    _, _, _, _, L = agent_run(tmp, W, "a5", cas, ["--tokens", "10000"])
+    check(len(L["attempts"]) == 3 and L["cost"]["tokens"] == 12150, "the token budget ends a run")
+    leaked = [os.path.join(r, f) for r, _, fs in os.walk(tmp) for f in fs
+              if secret.encode() in open(os.path.join(r, f), "rb").read()]
+    check(not leaked, "the key appears in no file the agent runs write")
 
 
 if __name__ == "__main__":
