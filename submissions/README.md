@@ -26,9 +26,11 @@ If GitHub isn't an option for you, the Submit page of the site
    needs git. Click Commit changes, leaving it on
    "Commit directly to the main branch".
 4. Go back to your fork's main page and choose Contribute, then Open
-   pull request. Fill in the `Name:`, `Email:` and `Affiliation:` lines
-   the form shows, then click Create pull request. That text is public,
-   so use an email you're happy to show.
+   pull request. Fill in the `Name:` and `Affiliation:` lines the form
+   shows, then click Create pull request. That text is public, so leave
+   your email out of it. On your first pull request, email
+   contact@coveringarraytools.org with your name and the pull
+   request's number instead (rule 5).
 
 The check runs on the pull request and posts what it found, usually
 within minutes. On your first pull request it waits until the
@@ -48,8 +50,9 @@ left out. The report lists anything it adjusted.
 If you're emailing, skip this; the maintainer handles it. Each line is
 a rule the check enforces or a reason a pull request is sent back.
 
-- Fill in `Name:`, `Email:` and `Affiliation:` in the pull request
-  text, for a real person (rule 5).
+- Fill in `Name:` and `Affiliation:` in the pull request text, for a
+  real person, and on your first pull request email your contact
+  address to contact@coveringarraytools.org (rule 5).
 - Add one folder, `submissions/<slug>/`, with `claims.csv`, the array
   files and `HOW.md`, and change nothing else (rule 7).
 - In `HOW.md`, name every starting array or ingredient and who made
@@ -1003,13 +1006,18 @@ write access to your fork.
    stored only if its source allows redistribution.
 5. Real names. Credit goes to real people by their real names, as it
    did in the tables this one continues. Every submission names the
-   person or people responsible, each with an email address where the
-   maintainer can reach them and an affiliation ("Independent
+   person or people responsible and an affiliation ("Independent
    researcher" is an affiliation), in the pull request text, on the
-   lines `Name:`, `Email:` and `Affiliation:` that the pull request
-   template gives (an optional `ORCID:` line too). The check "Contact
-   details" fails until all three are filled in, and runs again when
-   the description is edited (since 2026-11-28). An ORCID iD is welcome
+   lines `Name:` and `Affiliation:` that the pull request template
+   gives (an optional `ORCID:` line too). The maintainer also needs an
+   email address to reach them, and it never goes in the pull request
+   text, which is public: on a first pull request it is emailed to
+   contact@coveringarraytools.org with the pull request's number, and
+   the pull request is merged once it has arrived. The check "Contact
+   details" fails until the name and affiliation are filled in, reminds
+   a first-time contributor to send the email, and runs again when the
+   description is edited (since 2026-11-28; email kept out of the
+   public text since 2026-12-23). An ORCID iD is welcome
    and is listed when given. An organization or an AI system may be
    named alongside a person, never instead of one. Anonymous and
    pseudonymous submissions are not accepted (since 2026-11-28): the
@@ -1044,8 +1052,8 @@ write access to your fork.
    review finds that the credit of a row should change (for example a
    known method cited as `new`, a missing reference, or a starting
    array not named), the maintainer contacts the person responsible for
-   the submission, by the email given in the pull request or by a
-   comment on it, says what would change and why, and gives them the
+   the submission, by the email they sent or by a comment on the pull
+   request, says what would change and why, and gives them the
    chance to look at it themselves. They may agree, correct it
    themselves, or make the case that the credit is right as it stands,
    and the maintainer will consider it. If there is no reply within 30

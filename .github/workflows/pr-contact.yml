@@ -1,7 +1,8 @@
 # Contact details of a submission pull request (submissions/README.md, rule 5).
 #
 # Every pull request that touches submissions/** must say in its text who is responsible:
-# Name, Email and Affiliation lines (ORCID optional), as in .github/pull_request_template.md.
+# Name and Affiliation lines (ORCID optional), as in .github/pull_request_template.md. No email goes in the
+# public text: a first-time contributor emails it to the contact address, and the report reminds them.
 # Anonymous and pseudonymous submissions are not accepted (since 2026-11-28). The check runs
 # again whenever the description is edited, without re-running the array checks. The
 # maintainer's own pull requests are exempt; his details are in CITATION.cff.
@@ -36,7 +37,7 @@ jobs:
             /table/*.csv
             /submissions/*.txt
 
-      - name: Name, email and affiliation in the pull request text
+      - name: Name and affiliation in the pull request text
         env:
           BODY: ${{ github.event.pull_request.body }}
           ASSOC: ${{ github.event.pull_request.author_association }}
@@ -46,5 +47,5 @@ jobs:
             exit 0
           fi
           printf '%s' "$BODY" > body.md
-          python3 tools/pr_contact.py body.md | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/pr_contact.py body.md "$ASSOC" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
