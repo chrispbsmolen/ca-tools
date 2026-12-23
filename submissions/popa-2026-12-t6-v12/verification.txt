@@ -1,0 +1,18 @@
+12 0 removed 428
+12 1 removed 25
+12 2 removed 1
+CA_4768720_6_12_12.txt fe43d29999fa54b06be952036ecb08b561bebe3a49344aacd0ea7461bece383f
+PASS 4768720 rows, 12 columns, 924 subsets, 2759049216 required patterns
+13 0 removed 130
+13 1 removed 8
+13 2 removed 1
+CA_4806120_6_13_12.txt 9c33402394e1f1b5ae6868e918bbe0b619e02527daec7feed71fce53fa7869c8
+PASS 4806120 rows, 13 columns, 1716 subsets, 5123948544 required patterns
+14 0 removed 46
+14 1 removed 2
+14 2 removed 0
+CA_4819690_6_14_12.txt b7c273e1a06e9e300eb8874eddc9e196e31b2eeb846be6d1db208b3d4def015c
+PASS 4819690 rows, 14 columns, 3003 subsets, 8966909952 required patterns
+12 PASS fixed IDs, compatibility, row count 4768720 delta -454 patterns 2759049216 fe43d29999fa54b06be952036ecb08b561bebe3a49344aacd0ea7461bece383f
+13 PASS fixed IDs, compatibility, row count 4806120 delta -139 patterns 5123948544 9c33402394e1f1b5ae6868e918bbe0b619e02527daec7feed71fce53fa7869c8
+14 PASS fixed IDs, compatibility, row count 4819690 delta -48 patterns 8966909952 b7c273e1a06e9e300eb8874eddc9e196e31b2eeb846be6d1db208b3d4def015c
