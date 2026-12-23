@@ -811,7 +811,7 @@ TIES_HELD = ("not an improvement: N = %d ties an array the table already holds (
 def tie_problem(rows, t, v, k, N):
     """The reason a tie with the best known size does not enter, or None. A tie goes to whoever submitted first,
     so this holds on main too (CA_TOOLS_MERGED); only the tests turn it off"""
-    if os.environ.get("CA_TOOLS_TEST_ALLOW_ABOVE") == "1":
+    if not REQUIRE_IMPROVEMENT and not MERGED:       # the tests' switch (in process or by the variable)
         return None
     r = array_held(rows, t, v, k, N)
     if not r:
