@@ -27,4 +27,4 @@ AI tools used: yes. The submitter credits OpenAI Astra and C.U.B.E. OMNI by Slid
 for implementation, search and verification. He wrote on 2026-12-22 that the exact Astra model version and the split
 of the AI's contributions to the construction are still being verified.
 
-Not entered (2026-12-23): CA(229; 2, 2739, 8), CA(231; 2, 2848, 8), CA(272; 2, 2800, 9), CA(349; 2, 28917, 9) and CA(350; 2, 29160, 9) pass the exact check but are above the best known sizes at those parameters, which fell to 228, 228, 270, 346 and 349 by the size rule DP2 in table/derived.csv after arrays entered on 2026-12-22. They stay in the Zenodo record and are taken out of external.csv here. Also not entered: CA(213; 2, 324, 9) and CA(216; 2, 729, 9), which tie arrays entered first in #318.
+Not entered: CA(213; 2, 324, 9) and CA(216; 2, 729, 9), which tie arrays entered first in #318.

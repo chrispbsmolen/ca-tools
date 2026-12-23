@@ -6,12 +6,14 @@ check of a pull request) the same array fails as not an improvement. A wrong arr
 
 Cases, on a small synthetic table (tools/tests_submission/test_above_rule.py's small_table): CA(40; 3, 8, 2), above
 the table's 12 at k = 10, fails without CA_TOOLS_MERGED and passes with it as above_table; the same array with a
-row changed so that a triple is missing fails with CA_TOOLS_MERGED; a tie with an array the table holds enters with
-CA_TOOLS_MERGED.
+row changed so that a triple is missing fails with CA_TOOLS_MERGED; a tie where the table holds no array enters with
+CA_TOOLS_MERGED, and a tie with an array the table already holds still fails (a tie goes to whoever submitted
+first).
 
 Usage: test_merged_above.py   (prints PASS/FAIL lines and a summary; exit 1 on a failure)
 """
 
+import csv
 import json
 import os
 import random
@@ -25,7 +27,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, HERE)
 
 import check_submission as cs  # noqa: E402
-from test_above_rule import small_table, random_ca  # noqa: E402
+from test_above_rule import small_table, random_ca, trow  # noqa: E402
 
 RESULTS = {"pass": 0, "fail": 0}
 
@@ -96,7 +98,18 @@ def main():
         T = random_ca(rng, cav, 8, 3, 4, 2, W)           # a tie with the table's 8 at k = 4, no array held
         rc, sm = submit(W, TD, cav, "tie", [(3, 2, 4, 8, T)], merged=True)
         check(rc == 0 and sm["passed"] and sm["claims"][0]["comparison"] == "equals_best",
-              "on main: a tie enters as equals_best")
+              "on main: a tie where the table holds no array enters as equals_best")
+
+        TD2 = os.path.join(W, "t2")
+        os.makedirs(TD2)
+        small_table(TD2, [])
+        with open(os.path.join(TD2, "ca_table.csv"), "a", newline="", encoding="utf-8") as f:
+            csv.DictWriter(f, cs.TABLE_HEADER, lineterminator="\r\n").writerow(
+                trow(3, 2, 4, 8, tier="VERIFIED", snap="earlier", sha="ab" * 32, entered="2026-12-20"))
+        rc, sm = submit(W, TD2, cav, "tieheld", [(3, 2, 4, 8, T)], merged=True)
+        check(rc != 0 and not sm["passed"] and any("ties an array the table already holds" in r
+                                                   for r in sm["claims"][0]["reasons"]),
+              "on main: a tie with an array the table already holds still fails (whoever submitted first)")
     print("%d passed, %d failed" % (RESULTS["pass"], RESULTS["fail"]))
     return 1 if RESULTS["fail"] else 0
 
