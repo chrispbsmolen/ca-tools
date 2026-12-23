@@ -101,3 +101,4 @@ semilinear-t2026,submissions/tao-2026-12-ca4526|affine semilinear (group|action)
 gbush-sms2026,"generali[sz](ation|ed) of bush|2612\.15106","K. Shokri, L. Moura and B. Stevens, Covering perfect hash families from a generalization of Bush's orthogonal array construction, arXiv:2612.15106 (2026)",arXiv:2612.15106
 lb-tao2026,,"Y. Tao, The exact value of CAN(3,28,2) and a lower bound for CAN(7,32,2), preprint, Zenodo, 2026",10.5281/zenodo.25047109
 lb-nelson2026,,"C. Nelson, Nine columns on seven symbols need at least 55 rows: CAN(2,9,7) >= 55, preprint, Zenodo, 2026",10.5281/zenodo.25343103
+lb-daszko2026,,"P. Daszko, Breaking the v^2 + v/sqrt(2) barrier: machine-checked strength-2 covering array lower bounds up to v(v + 1), preprint, Zenodo, 2026",10.5281/zenodo.25576515
