@@ -2658,7 +2658,7 @@ draw()})()</script>"""
              '<p class=mute style="font-size:.88rem">Full guide: <a href="%s/blob/main/submissions/README.md">submissions/README.md</a></p></div></div>'
              '<p class=sech>Rules</p><div class=rules>'
              '<div><b>Checked or cited</b>A size enters as verified only with an array or a certificate the table can check. A size from a paper enters as cited, with credit to its authors.</div>'
-             '<div><b>Say how</b>HOW.md is required, with the line <span class=mono>AI tools used: yes</span> or <span class=mono>no</span>. Just yes or no; nothing more is needed.</div>'
+             '<div><b>Say how</b>HOW.md is required, with the line <span class=mono>AI tools used: yes</span>, <span class=mono>no</span> or <span class=mono>unknown</span>. Just one of the three; nothing more is needed.</div>'
              '<div><b>A person answers</b>A named person with an email and affiliation, never an AI alone.</div>'
              '<div><b>Credit the builder</b>Submit only arrays the named person built or may submit, and credit whoever actually built each one.</div>'
              '<div><b>Not your result</b>Sizes and arrays from the table belong to the authors their rows name. Never present them as new.</div>'

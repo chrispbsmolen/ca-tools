@@ -69,9 +69,9 @@ a rule the check enforces or a reason a pull request is sent back.
 - Don't start from or include the arrays withdrawn from the table
   (`../table/withdrawn_files.csv`). The check refuses them (rule 6),
   and the table has a replacement at almost every withdrawn size.
-- In `HOW.md`, add the line `AI tools used: yes` or
-  `AI tools used: no`. It is a record field like the others; nothing
-  more is needed. It is about how the credited authors built the
+- In `HOW.md`, add the line `AI tools used: yes`,
+  `AI tools used: no` or `AI tools used: unknown`. It is a record field
+  like the others; nothing more is needed. It is about how the credited authors built the
   arrays. Work done on the table's side afterwards (certificates,
   checks, conversion, entry) does not count toward it.
 - Send each array file as plain text, at most 50 MiB (25 MB if you
@@ -237,9 +237,10 @@ around these lines.
 and one line that says whether AI tools were used to find or build the
 arrays:
 
-    AI tools used: yes, or no
+    AI tools used: yes, no, or unknown
 
-Just yes or no. It is a record field like the others, and no
+Just yes, no or unknown. Unknown is fine when you don't know, for
+example for arrays built by someone else. It is a record field like the others, and no
 explanation is needed. The line fills the table's `ai_tools`
 column (`../CHANGES.md`, from 2026-12-25). It is asked of submissions
 opened after 2026-11-24; the check does not fail a submission without
