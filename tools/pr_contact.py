@@ -4,20 +4,19 @@
 The pull request text must hold, each on its own line (the template .github/pull_request_template.md has them):
 
   Name: the real name of every person responsible (several separated by commas or "and")
-  Email: on a first pull request only: an email address, or "already given" (for example "already given in #358")
-         when it was given on an earlier pull request or by email
   Affiliation: an affiliation ("Independent researcher" is an affiliation)
   ORCID: optional
 
-The pull request text is public. The maintainer copies the email into the private register and removes it from the
-description and its edit history before merging. Someone with a pull request merged before is not asked again.
+The pull request text is public, so it must hold no email address (since 2026-12-23): an address in it fails the
+check. A first-time contributor gives the email once, privately, on the contributor sign-up form (SIGNUP below); the
+report links it. Someone with a pull request merged before is not asked again.
 Anonymous and pseudonymous submissions are not accepted (since 2026-11-28). Usage:
 
   pr_contact.py FILE [ASSOCIATION]
 
 FILE holds the pull request text (- reads stdin). ASSOCIATION is GitHub's author_association of the pull request
-(FIRST_TIME_CONTRIBUTOR, FIRST_TIMER, NONE, CONTRIBUTOR, ...); the email is asked for when it is one of the first three.
-Left out, the email is asked for. Prints a Markdown report. Exit status 0 when everything is in order, 1 otherwise.
+(FIRST_TIME_CONTRIBUTOR, FIRST_TIMER, NONE, CONTRIBUTOR, ...); the sign-up link is shown when it is one of the first
+three, or when it is left out. Prints a Markdown report. Exit status 0 when everything is in order, 1 otherwise.
 """
 import os
 import re
@@ -26,7 +25,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import provenance  # noqa: E402
 
-FIELDS = ("name", "email", "affiliation", "orcid")
+FIELDS = ("name", "affiliation", "orcid")
+SIGNUP = "https://docs.google.com/forms/d/e/1FAIpQLSdDRHzErA-mZHYkOq7RYRXo2Dp3WdFUqzsNWoMQBjatKS1fVA/viewform"
+OWN = {"contact@coveringarraytools.org"}
 NEW = {"FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"}     # no pull request merged here before
 ALREADY = re.compile(r"\balready\s+(given|sent|provided)\b|\bgiven\s+(in|on|by)\b", re.I)
 LINE = re.compile(r"^\s*(?:[-*]\s*)?(?:\*\*)?\s*(name|names|email|emails|e-mail|affiliation|affiliations|orcid)\s*(?:\*\*)?\s*:"
@@ -50,7 +51,7 @@ def parse(text):
     return found
 
 
-def problems(text, first=True):
+def problems(text, first=True):        # first is kept for callers; no field depends on it now
     f = parse(text)
     out = []
     name = f.get("name", "")
@@ -60,10 +61,10 @@ def problems(text, first=True):
         p = provenance.credit_problem(name)
         if p:
             out.append("**Name:** %s" % p)
-    email = f.get("email", "")
-    if first and not EMAIL.search(email) and not ALREADY.search(email):
-        out.append("**Email:** missing. On your first pull request give an email address, or write "
-                   "\"already given\" if you gave it on an earlier pull request or by email.")
+    text_nc = re.sub(r"<!--.*?-->", "", text or "", flags=re.S)
+    if any(e.lower() not in OWN for e in EMAIL.findall(text_nc)):
+        out.append("**Email address in the pull request:** remove it. This text is public, so no email goes here. "
+                   "On your first pull request, give it privately on the contributor sign-up form instead: " + SIGNUP)
     aff = f.get("affiliation", "")
     if not aff or PLACEHOLDER.match(aff):
         out.append("**Affiliation:** missing (\"Independent researcher\" is an affiliation).")
@@ -85,16 +86,15 @@ def main(argv=None):
     if out:
         print("**FAIL.** The pull request text must name the people responsible (submissions/README.md, rule 5). "
               "Edit the pull request description so it has these lines, and this check runs again:\n")
-        print("```\nName: \n%sAffiliation: \nORCID: (optional)\n```\n" % ("Email: \n" if first else ""))
+        print("```\nName: \nAffiliation: \nORCID: (optional)\n```\n")
         for p in out:
             print("- " + p)
         print("\nAnonymous and pseudonymous submissions are not accepted.")
         return 1
+    print("**PASS.** Name and affiliation are given.")
     if first:
-        print("**PASS.** Name, email and affiliation are given. The maintainer keeps your email privately and "
-              "removes it from this public text before merging.")
-    else:
-        print("**PASS.** Name and affiliation are given.")
+        print("\nFirst pull request here? Please fill in the contributor sign-up once, so the maintainer can reach "
+              "you. Your email stays private and is never put in a pull request: " + SIGNUP)
     return 0
 
 
