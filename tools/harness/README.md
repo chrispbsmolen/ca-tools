@@ -73,8 +73,9 @@ array.
 
 The tools are not the judge. After `submit`, the harness checks the submitted array again with both
 exact checkers, as for every solver. The run ends at `submit` or when the tool calls or tokens run out.
-A run that submits nothing is `no_array`. A turn with no tool call counts as one call, so a run always
-ends.
+A run that submits nothing is `no_array`. A turn with no tool call counts as one call, and two such
+turns in a row end the run, so a model that has stopped working spends no more tokens. The model's thinking
+blocks are kept in the log as the API returns them.
 
 The log holds every turn: the model's text, each tool call with its input and its full result, and the
 tokens. It also holds the sha256 of `agent.py` and of the table files the tools read. The tools give the

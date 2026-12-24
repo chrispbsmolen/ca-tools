@@ -75,6 +75,7 @@ your best covered candidate. The run ends at submit or when the budget is spent;
 scores nothing. Budget: {calls} tool calls and {moves} search moves."""
 
 MAX_SHOW = 30000
+IDLE_TURNS = 2       # the run ends after this many turns in a row with no tool call
 
 
 def _int(x, name):
@@ -255,7 +256,7 @@ def solve_agent(target, budget, work, bins, client, deadline, files, aborted_exc
                            vt=target["v"] ** target["t"], best=target["best_N"], lb=lb,
                            calls=budget["tool_calls"], moves=budget["moves"])
     messages = [{"role": "user", "content": "Begin."}]
-    turns, tokens, calls = [], 0, 0
+    turns, tokens, calls, idle = [], 0, 0, 0
     while tools.submitted is None:
         if deadline is not None and now() > deadline:
             raise aborted_exc()
@@ -271,10 +272,15 @@ def solve_agent(target, budget, work, bins, client, deadline, files, aborted_exc
         uses = [b for b in content if b.get("type") == "tool_use"]
         if not uses:
             turns.append(turn)
-            messages.append({"role": "user", "content": "Use the tools, and call submit with your best covered "
-                                                        "candidate when you are done."})
             calls += 1     # a turn without a tool call still spends one call, so the loop always ends
+            idle += 1
+            if idle >= IDLE_TURNS:
+                break      # the model has stopped working: the run ends rather than spending more tokens
+            messages.append({"role": "user", "content": "Use the tools, and call submit with your best covered "
+                                                        "candidate when you are done. If you have nothing to submit, "
+                                                        "say so and the run ends."})
             continue
+        idle = 0
         results = []
         for b in uses:
             if calls >= budget["tool_calls"]:

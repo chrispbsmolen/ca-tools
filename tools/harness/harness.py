@@ -278,7 +278,9 @@ class AnthropicModel:
             raise SystemExit(f"model request failed: {type(e).__name__}")
         content = []
         for b in data.get("content", []):
-            if b.get("type") == "text":
+            if b.get("type") in ("thinking", "redacted_thinking"):
+                content.append(b)      # kept as returned: the next turn must carry it back unchanged
+            elif b.get("type") == "text":
                 content.append({"type": "text", "text": b.get("text", "")})
             elif b.get("type") == "tool_use":
                 content.append({"type": "tool_use", "id": b.get("id"), "name": b.get("name"),
@@ -584,7 +586,7 @@ def main(argv=None):
     r.add_argument("--model", help="model and cassette: the model name")
     r.add_argument("--attempts", type=int, default=3, help="model: replies allowed")
     r.add_argument("--tokens", type=int, default=50000, help="model: input plus output tokens allowed")
-    r.add_argument("--max-tokens-per-reply", type=int, default=8000)
+    r.add_argument("--max-tokens-per-reply", type=int, default=32000)
     r.add_argument("--tool-calls", type=int, default=40, help="agent: tool calls allowed")
     r.add_argument("--cassette", help="cassette: JSON list of replies")
     r.add_argument("--abort-seconds", type=float, default=None)

@@ -16,7 +16,7 @@ folders outside the repository.
   - the agent solver, run from a scripted cassette with no network: its tools answer, an unknown tool
     and a search over the move budget are refused, the call and move budgets hold, the submitted array
     is judged again by both checkers, a submitted array that is not covered is invalid, a run with no
-    submit is no_array, replay runs every tool again and is IDENTICAL, a changed tool result in the log
+    submit is no_array, two turns in a row with no tool call end the run, a thinking block is kept, replay runs every tool again and is IDENTICAL, a changed tool result in the log
     replays as DIFFERENT, and the key appears in no file;
   - the repository is unchanged after all of it.
 
@@ -273,8 +273,24 @@ def agent_tests(tmp, W, secret):
     check(L["verdict"] == "no_array" and L["cost"]["tool_calls"] == 3 and len(L["attempts"]) == 3,
           "the tool call budget ends a run; no submit is no_array")
     cas = [turn([{"type": "text", "text": "hm"}], stop="end_turn") for _ in range(9)]
-    _, _, _, _, L = agent_run(tmp, W, "a4", cas, ["--tool-calls", "4"])
-    check(L["verdict"] == "no_array" and len(L["attempts"]) == 4, "turns with no tool call still end the run")
+    _, _, _, _, L = agent_run(tmp, W, "a4", cas, ["--tool-calls", "40"])
+    check(L["verdict"] == "no_array" and len(L["attempts"]) == 2,
+          "two turns in a row with no tool call end the run (no tokens spent nagging)")
+    cas = [turn([{"type": "text", "text": "hm"}], stop="end_turn"),
+           turn([{"type": "thinking", "thinking": "try lookup", "signature": "sig1"},
+                 tu(1, "lookup", {"t": 2, "v": 3, "k": 10})]),
+           turn([], tout=8000, stop="max_tokens"),
+           turn([tu(2, "lookup", {"t": 2, "v": 3, "k": 10})]),
+           turn([{"type": "text", "text": "done"}], stop="end_turn"),
+           turn([{"type": "text", "text": "nothing to submit"}], stop="end_turn"),
+           turn([tu(3, "lookup", {"t": 2, "v": 3, "k": 10})])]
+    _, out6, rid6, _, L = agent_run(tmp, W, "a6", cas, [])
+    check(len(L["attempts"]) == 6 and L["cost"]["tool_calls"] == 6,
+          "a tool call resets the count of idle turns; the run ends after the next two")
+    check(L["attempts"][1]["content"][0] == {"type": "thinking", "thinking": "try lookup", "signature": "sig1"},
+          "a thinking block is kept in the log as returned")
+    rc, outp = run(["replay", "--out", out6] + W + [rid6])
+    check(rc == 0 and "IDENTICAL" in outp, "and the run replays IDENTICAL")
     cas = [turn([tu(i, "lookup", {"t": 2, "v": 3, "k": 10})], tin=4000) for i in range(1, 10)]
     _, _, _, _, L = agent_run(tmp, W, "a5", cas, ["--tokens", "10000"])
     check(len(L["attempts"]) == 3 and L["cost"]["tokens"] == 12150, "the token budget ends a run")
