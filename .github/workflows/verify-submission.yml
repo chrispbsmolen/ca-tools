@@ -14,7 +14,7 @@
 # artifact "submission-report"; verify-report.yml (workflow_run, base
 # branch, write access) posts it. Because a pull request can change this
 # file, verify-report.yml checks the changed paths itself from the API and
-# marks the report untrusted if anything outside submissions/<slug>/ changed.
+# posts nothing of the report if anything outside submissions/<slug>/ changed.
 #
 # The check only reports. The table rows are added after merge, by
 # table-page.yml on main, which checks the submission again with the

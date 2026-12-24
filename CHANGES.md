@@ -8,6 +8,19 @@ least 30 days before its first use.
 
 
 
+## 2026-12-24: the report bot posts nothing a pull request outside its folder wrote
+
+- `verify-report.yml` posted the report of a pull request that changes files outside `submissions/<slug>/`
+  under a note that it is not trusted. Such a pull request can change the workflow that writes the report, so
+  its author could make the bot post any text. The comment is now a FAIL message, the paths outside the folder
+  and a link to the run, and the report is not downloaded.
+- A file moved into the folder counts under its old name too, and a list of changed files that is not complete
+  (GitHub gives at most 3,000) is not trusted. If the branch moved after the run, nothing is posted.
+- No @name in a posted report notifies anybody, and a file name with unusual characters is not repeated.
+- The logic is in `tools/report_comment.py`. Test: `tools/tests_report/test_report_comment.py`, which runs the
+  workflow's own steps against a made-up pull request.
+- No file of the table changes.
+
 ## 2026-12-22: builds_on in words fails the pull request check
 
 - A `builds_on` written in words, not as ids from `table/references.csv` or `new` with a link, now fails
