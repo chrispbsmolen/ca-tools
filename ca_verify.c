@@ -952,8 +952,8 @@ int main(int argc, char **argv) {
         w[i].pd = xcalloc(K, sizeof(int));
         w[i].ptuple = xcalloc(K, sizeof(long long));
     }
-    for (int i = 0; i < NT; i++) pthread_create(&th[i], NULL, worker, &w[i]);
-    for (int i = 0; i < NT; i++) pthread_join(th[i], NULL);
+    for (int i = 0; i < NT; i++) if (pthread_create(&th[i], NULL, worker, &w[i])) die("a thread could not start");
+    for (int i = 0; i < NT; i++) if (pthread_join(th[i], NULL)) die("a thread could not be joined");
 
     long long combos = 0, gaps = 0, mtup = 0;
     int n_all = 0;
@@ -966,6 +966,18 @@ int main(int argc, char **argv) {
     fprintf(stderr, "checked %lld column sets in %.2f s (%s, %s%s)\n", combos, secs,
             kernel_name, binary_fast ? "binary planes" : use_onehot ? "one-hot lanes" : "value planes",
             g_stop ? ", stopped early" : "");
+
+    /* "no gaps" says something only when every column set of this shard was looked at */
+    if (gaps == 0 && rank_ok) {
+        unsigned long long want = 0;
+        if (T == 1) want = shard_i == 0 ? (unsigned long long)K : 0;
+        else if (pair_mode) for (int i = 0; i < n_units; i++) want += binom(K - 1 - unit_b[i], T - 2);
+        else for (int a = shard_i; a <= K - T; a += shard_n) want += binom(K - 1 - a, T - 1);
+        if ((unsigned long long)combos != want) {
+            fprintf(stderr, "checked %lld column sets, not the %llu of this run\n", combos, want);
+            return 2;
+        }
+    }
 
     char shard_tag[64] = "";
     if (pair_mode) snprintf(shard_tag, sizeof shard_tag, " (shard %d/%d pairs)", shard_i, shard_n);

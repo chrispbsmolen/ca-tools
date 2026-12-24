@@ -119,8 +119,11 @@ jobs:
           case "$SLUG" in *[!A-Za-z0-9._-]*) exit 2 ;; esac
           cc -O3 -pthread -o ca_verify ca_verify.c
           cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c
-          timeout 330m python3 tools/intake.py check "$SLUG" --out "kept/$SLUG" --threads "$THREADS" --budget-minutes "$BUDGET_MINUTES"
-          for r in kept/"$SLUG"/report-*/report.md; do [ -f "$r" ] && cat "$r" >> "$GITHUB_STEP_SUMMARY"; done
+          rc=0
+          timeout 330m python3 tools/intake.py check "$SLUG" --out "kept/$SLUG" --threads "$THREADS" --budget-minutes "$BUDGET_MINUTES" || rc=$?
+          # the report also when the check failed: it says why (a second check that could not run or did not finish, say)
+          for r in kept/"$SLUG"/report-*/report.md; do if [ -f "$r" ]; then cat "$r" >> "$GITHUB_STEP_SUMMARY"; fi; done
+          exit "$rc"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         # only a job that finished keeps a result; tools/intake.py find also checks result.json (complete, folder hash)
         with:

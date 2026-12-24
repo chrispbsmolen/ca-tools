@@ -23,6 +23,9 @@ it is not screened: it is entered only with the sharded exact check of
 certificate-check.yml (tools/check_upgrades.py, kind "claims"), given with
 --exact-result; without that result the submission waits.
 
+An array that passes a full check by ca_verify is checked again by
+tools/ca_crosscheck.c, and enters only when both pass it (second_check).
+
 Standard library only. Exit status: 0 every claim passed, 1 otherwise,
 2 usage or setup error, 4 with --apply when every claim passed but a claim
 still waits for its sharded exact check (nothing is entered).
@@ -891,15 +894,35 @@ def run_ca_verify(ca_verify, path, t, v, threads, timeout, memory_limit=None):
 CROSS_HEAD = re.compile(r"^CROSSCHECK (VERIFIED|GAPS|ERROR)")
 
 
-def run_crosscheck(prog, path, t, v, threads, timeout):
-    """Run ca_crosscheck, the exact check written apart from ca_verify, on a file in canonical form. Returns
-    dict(outcome=verified|gaps|error|timeout, seconds, missing, summary), missing as run_ca_verify gives it."""
+# On the pull request the second check has the budget per array. After the merge the array's own check job
+# (submission-check.yml, --verify-only) gives it longer: up to SECOND_LATE per array, as long as the job has run
+# less than SECOND_LATE_TOTAL (the job stops at 330 minutes).
+SECOND_LATE = 120 * 60.0
+SECOND_LATE_TOTAL = 240 * 60.0
+# If it cannot run it is tried once more on one thread, with this much memory for its intersections (a GitHub-hosted
+# runner has 16 GB; its own limit is 4)
+SECOND_RETRY_GB = 13
+
+SECOND_FAULT = ("the second check (ca_crosscheck) could not run: %s. This is a fault of the check, not of the array, "
+                "which passed ca_verify. An array enters only when both checkers pass it, so it does not enter until "
+                "the maintainer finds the cause")
+SECOND_LATE_OUT = ("the second check (ca_crosscheck) did not finish in %s. This says nothing against the array, which "
+                   "passed ca_verify. An array enters only when both checkers pass it, so it waits for the maintainer")
+
+
+def run_crosscheck(prog, path, t, v, threads, timeout, gb=None):
+    """Run ca_crosscheck, the exact check written apart from ca_verify, on a file in canonical form. gb: the memory
+    it may use for its intersections (its own default when None). Returns dict(outcome=verified|gaps|error|timeout,
+    seconds, missing, summary), missing as run_ca_verify gives it."""
     start = time.monotonic()
+    cmd = [prog, path, str(t), str(v), str(threads)] + ([str(gb)] if gb else [])
     try:
-        p = subprocess.run([prog, path, str(t), str(v), str(threads)], stdout=subprocess.PIPE,
+        p = subprocess.run(cmd, stdout=subprocess.PIPE,
                            stderr=subprocess.PIPE, universal_newlines=True, timeout=max(1.0, timeout))
     except subprocess.TimeoutExpired:
         return dict(outcome="timeout", seconds=time.monotonic() - start, missing=[], summary="")
+    except OSError as e:
+        return dict(outcome="error", seconds=time.monotonic() - start, missing=[], summary=str(e))
     out = p.stdout.strip().splitlines()
     missing = []
     for line in out:
@@ -907,21 +930,38 @@ def run_crosscheck(prog, path, t, v, threads, timeout):
         if m:
             missing.append(([int(c) for c in m.group(1).split(",")], [int(s) for s in m.group(2).split(",")]))
     outcome = {0: "verified", 1: "gaps"}.get(p.returncode, "error")
+    head = CROSS_HEAD.match(out[0]).group(1) if out and CROSS_HEAD.match(out[0]) else None
+    if outcome != "error" and head != {"verified": "VERIFIED", "gaps": "GAPS"}[outcome]:
+        outcome = "error"               # an exit status its first line does not confirm is no verdict
     summary = out[0] if out else (p.stderr.strip() or "return code %d" % p.returncode)
     return dict(outcome=outcome, seconds=time.monotonic() - start, missing=missing, summary=summary)
 
 
 def second_check(ctx, cl, canon_path, t, v, budget, deadline):
-    """After ca_verify passes a full check, ca_crosscheck checks the same array again by its own method.
-    If it finds a tuple missing, the claim fails: one of the two checkers is wrong, and the array does not
-    enter until that is found. If it runs out of time or cannot run (its memory limit), the claim keeps
-    ca_verify's pass and the report says the second check did not finish."""
+    """After ca_verify passes a full check, ca_crosscheck checks the same array again by its own method, and the
+    array enters only when both pass it (since 2026-12-24; before, it entered on ca_verify alone when the second
+    check could not run or did not finish).
+    - It finds a tuple missing: the claim fails; one of the two checkers is wrong.
+    - It cannot run, also not on one thread with more memory: the claim fails, as a fault of the check. After the
+      merge no verdict is kept, so nothing enters, no NOT_APPLIED.md blames the array, and the run turns red.
+    - It runs out of time: on the pull request the claim passes as deferred and is checked again after the merge,
+      where the second check has longer; if it does not finish there either, nothing enters and the run turns red."""
     prog = ctx.get("crosscheck")
     if not prog:
         return
-    left = deadline() - time.monotonic()
-    r = run_crosscheck(prog, canon_path, t, v, ctx["threads"], max(1.0, min(budget, left)))
-    cl["seconds"]["crosscheck"] = r["seconds"]
+    if ctx.get("verify_only"):
+        late = ctx.get("started", time.monotonic()) + SECOND_LATE_TOTAL - time.monotonic()
+        budget = max(budget, min(SECOND_LATE, late))
+    stop = time.monotonic() + max(1.0, min(budget, deadline() - time.monotonic()))
+    r = run_crosscheck(prog, canon_path, t, v, ctx["threads"], stop - time.monotonic())
+    seconds = r["seconds"]
+    if r["outcome"] == "error":
+        first = r["summary"].replace("CROSSCHECK ERROR: ", "")
+        r = run_crosscheck(prog, canon_path, t, v, 1, stop - time.monotonic(), SECOND_RETRY_GB)
+        seconds += r["seconds"]
+        cl["notes_out"].append("second check (ca_crosscheck) could not run on %d threads (%s); run again on one thread "
+                               "with up to %g GB" % (ctx["threads"], first, SECOND_RETRY_GB))
+    cl["seconds"]["crosscheck"] = seconds
     cl["crosscheck"] = r["outcome"]
     if r["outcome"] == "verified":
         cl["notes_out"].append("second check (ca_crosscheck) agrees: every tuple covered, %s" % fmt_secs(r["seconds"]))
@@ -932,12 +972,30 @@ def second_check(ctx, cl, canon_path, t, v, budget, deadline):
         raise ClaimError("THE TWO CHECKERS DISAGREE: ca_verify passed this array but ca_crosscheck finds %s. "
                          "The array does not enter until the maintainer finds which checker is wrong."
                          % r["summary"].replace("CROSSCHECK GAPS: ", ""))
-    elif r["outcome"] == "timeout":
-        cl["notes_out"].append("second check (ca_crosscheck) did not finish in %s; the array stands on ca_verify's "
-                               "full check" % fmt_secs(r["seconds"]))
+    elif r["outcome"] == "error":
+        raise ClaimError(SECOND_FAULT % r["summary"].replace("CROSSCHECK ERROR: ", ""))
+    elif ctx.get("apply"):
+        raise ClaimError(SECOND_LATE_OUT % fmt_secs(seconds))
     else:
-        cl["notes_out"].append("second check (ca_crosscheck) could not run (%s); the array stands on ca_verify's "
-                               "full check" % r["summary"].replace("CROSSCHECK ERROR: ", ""))
+        cl["status"] = "deferred"
+        cl["second_pending"] = True
+        cl["notes_out"].append("ca_verify passed this array in %s; the second check (ca_crosscheck) did not finish in %s "
+                               "here. After the merge it is run again with more time, and the array enters the table "
+                               "only if both pass it" % (fmt_secs(cl["seconds"].get("verify", 0)), fmt_secs(seconds)))
+
+
+SECOND_AGREES = "second check (ca_crosscheck) agrees"
+
+
+def second_agrees(kv):
+    """a kept verdict of an array verified in full, that both checkers passed. Verdicts kept before 2026-12-24 say it
+    only in their notes"""
+    return kv.get("crosscheck") == "verified" or any(n.startswith(SECOND_AGREES) for n in kv.get("notes") or [])
+
+
+def second_counts(claims):
+    """how the second check ended, over the claims it was run on: {verified, gaps, error, timeout: number}"""
+    return dict(collections.Counter(c["crosscheck"] for c in claims if c.get("crosscheck")))
 
 
 # ---------------------------------------------------------------------------
@@ -1183,6 +1241,7 @@ def keepable_failure(reason):
 def verdict_of(cl, t, v, k, N, outcome, reason, notes):
     return dict(t=t, v=v, k=k, N=N, outcome=outcome, reason=reason, status=cl.get("status"),
                 screen=cl.get("screen"), uncovered=cl.get("uncovered"), counted=cl.get("counted"),
+                crosscheck=cl.get("crosscheck"),
                 constant_rows=cl.get("constant_rows"), constant_rows_why=cl.get("constant_rows_why"),
                 seconds={x: round(y, 3) for x, y in (cl.get("seconds") or {}).items()}, notes=list(notes))
 
@@ -1200,12 +1259,14 @@ def kept_verdict(ctx, sha, t, v, k, N):
     kv = kept.get(sha) if kept else None
     if kv is None or (kv.get("t"), kv.get("v"), kv.get("k"), kv.get("N")) != (t, v, k, N):
         return None
+    if kv.get("outcome") == "pass" and kv.get("status") == "verified" and not second_agrees(kv):
+        return None                     # one checker only: the array waits for a check by both
     return kv
 
 
 def use_kept(cl, kv, ctx):
     """the outcome of verify_array, from a kept verdict"""
-    for x in ("screen", "uncovered", "counted", "constant_rows", "constant_rows_why"):
+    for x in ("screen", "uncovered", "counted", "crosscheck", "constant_rows", "constant_rows_why"):
         cl[x] = kv.get(x)
     cl["seconds"].update(kv.get("seconds") or {})
     cl["predicted_seconds"] = predict_verify_seconds(cl["N"], cl["t"], cl["v"], cl["k"], ctx["threads"])
@@ -1855,7 +1916,8 @@ def render_report(claims, ctx, all_pass, elapsed):
     L.append("Checked %s with `ca_verify` (%s), %d threads, budget %s per array, "
              "full check when its predicted time is at most %d percent of that%s, "
              "otherwise a screen of %d windows x %d columns. An array that passes the full check is "
-             "checked again by `ca_crosscheck`, a second exact check written apart from `ca_verify`%s. Total time %s."
+             "checked again by `ca_crosscheck`, a second exact check written apart from `ca_verify`%s, and enters "
+             "only when both pass it. Total time %s."
              % (ctx["date"], ctx["stamp"], ctx["threads"], fmt_secs(ctx["budget"]),
                 round(100 * FULL_FRACTION),
                 (" and C(k,t) times v^t is at most %.3g" % ctx["threshold"])
@@ -1863,6 +1925,12 @@ def render_report(claims, ctx, all_pass, elapsed):
                 ctx["windows"], ctx["window"],
                 "" if ctx.get("crosscheck") else " (not run in this check)", fmt_secs(elapsed)))
     L.append("")
+    sc = second_counts(claims)
+    if sc:
+        L.append("Second check (`ca_crosscheck`): %s." % ", ".join(
+            "%d %s" % (sc[x], word) for x, word in (("verified", "agreed"), ("gaps", "disagreed"),
+                                                     ("timeout", "did not finish"), ("error", "could not run")) if sc.get(x)))
+        L.append("")
     L.append("| # | file | t | v | k | N | result | status | vs table | previous best | time |")
     L.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for i, c in enumerate(claims, 1):
@@ -2196,7 +2264,7 @@ def main(argv=None):
                verify_only=a.verify_only, require_kept=a.require_kept, kept_run=a.kept_run,
                kept=load_kept(a.kept, slug) if a.kept else None)
 
-    start = time.monotonic()
+    start = ctx["started"] = time.monotonic()
     total = (max(0.0, a.total_budget_minutes) * 60.0
              if a.total_budget_minutes is not None else float("inf"))
     deadline = lambda: start + total  # noqa: E731
@@ -2386,7 +2454,17 @@ def main(argv=None):
                    "The suggestions in the details above come from the construction text. This check fails until "
                    "builds_on is fixed, and the arrays' own results above stand.\n"
                    % ("" if len(pending) == 1 else "s", ", ".join(map(str, pending))))
-    deferred = [c["line"] for c in claims if c.get("status") == "deferred"]
+    second = [c["line"] for c in claims if c.get("second_pending")]
+    summary["second_check"] = second_counts(claims)
+    summary["second_pending"] = second
+    if second:
+        report += ("\n**The second check is finished after the merge** (claims.csv line%s %s): `ca_verify` passed %s in "
+                   "full, and `ca_crosscheck` did not finish in the budget per array. After the merge it is run again "
+                   "with more time, and %s the table only if both pass %s.\n"
+                   % ("" if len(second) == 1 else "s", ", ".join(map(str, second)),
+                      "it" if len(second) == 1 else "them", "it enters" if len(second) == 1 else "they enter",
+                      "it" if len(second) == 1 else "them"))
+    deferred = [c["line"] for c in claims if c.get("status") == "deferred" and not c.get("second_pending")]
     summary["deferred"] = deferred
     if deferred:
         report += ("\n**Checked exactly after the merge** (claims.csv line%s %s): too slow to check here in the "

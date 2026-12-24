@@ -1,6 +1,6 @@
 /* ca_crosscheck: a second exact check of a covering array, written apart from ca_verify.c.
  *
- * Usage: ca_crosscheck FILE t v [threads]
+ * Usage: ca_crosscheck FILE t v [threads] [GB]
  *
  * FILE is in the table's canonical form (tools/check_submission.py, canon_serialize): one row per line,
  * 0-based symbols separated by single spaces, NA for a don't-care. Anything else is an error (exit 2).
@@ -18,6 +18,9 @@
  *   CROSSCHECK GAPS: G of X column sets have gaps (M missing tuples total)
  * followed by at most 20 lines "  missing: columns (c1,..,ct) tuple (s1,..,st)", 0-based, the smallest
  * column sets first. Exit 0 verified, 1 gaps, 2 error.
+ *
+ * GB is the memory the kept intersections may use, over all threads (default 4). VERIFIED is printed only
+ * when the number of column sets checked is C(k,t); a thread that cannot start is an error (exit 2).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -98,6 +101,17 @@ typedef struct {
     long long sets, gaps, missing;
     Miss ex[MAX_REPORT]; int nex;
 } Res;
+
+/* C(n, j), or -1 when it does not fit */
+static long long choose(int n, int j) {
+    unsigned __int128 b = 1;
+    if (j < 0 || j > n) return 0;
+    for (int i = 1; i <= j; i++) {
+        b = b * (unsigned)(n - j + i) / (unsigned)i;
+        if (b > (unsigned __int128)0x7fffffffffffffffLL) return -1;
+    }
+    return (long long)b;
+}
 
 static int next_first = 0;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -187,15 +201,17 @@ static void *worker(void *arg) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 4 || argc > 5) {
-        fprintf(stderr, "usage: %s FILE t v [threads]\n", argv[0]);
+    if (argc < 4 || argc > 6) {
+        fprintf(stderr, "usage: %s FILE t v [threads] [GB]\n", argv[0]);
         return 2;
     }
     T = atoi(argv[2]); V = atoi(argv[3]);
-    int nt = argc == 5 ? atoi(argv[4]) : 1;
+    int nt = argc >= 5 ? atoi(argv[4]) : 1;
+    double gb = argc == 6 ? atof(argv[5]) : 4;
     if (T < 1 || T > MAXT) die("t must be 1..16");
     if (V < 2 || V > 100000) die("v must be at least 2");
     if (nt < 1 || nt > 256) die("threads must be 1..256");
+    if (!(gb > 0 && gb <= 1024)) die("GB must be above 0 and at most 1024");
     VT = 1;
     for (int i = 0; i < T; i++) { if (VT > (1LL << 40) / V) die("v^t too large"); VT *= V; }
     read_file(argv[1]);
@@ -203,15 +219,27 @@ int main(int argc, char **argv) {
     double need = 0, p = 1;
     for (int l = 1; l < T; l++) { p *= V; need += p; }
     need *= (double)W * 8 * nt;
-    if (need > 4e9) die("the kept intersections would need more than 4 GB; use fewer threads");
+    if (need > gb * 1e9) {
+        char msg[160];
+        snprintf(msg, sizeof msg, "the kept intersections would need %.1f GB on %d thread%s, more than the %g GB allowed",
+                 need / 1e9, nt, nt == 1 ? "" : "s", gb);
+        die(msg);
+    }
     Res *res = xmalloc(sizeof(Res) * nt);
     pthread_t *th = xmalloc(sizeof(pthread_t) * nt);
-    for (int i = 0; i < nt; i++) pthread_create(&th[i], NULL, worker, &res[i]);
+    /* a thread that did not start would leave its column sets unchecked, with no gap to show for it */
+    for (int i = 0; i < nt; i++) if (pthread_create(&th[i], NULL, worker, &res[i])) die("a thread could not start");
     Res all; memset(&all, 0, sizeof all);
     for (int i = 0; i < nt; i++) {
-        pthread_join(th[i], NULL);
+        if (pthread_join(th[i], NULL)) die("a thread could not be joined");
         all.sets += res[i].sets; all.gaps += res[i].gaps; all.missing += res[i].missing;
         for (int j = 0; j < res[i].nex; j++) add_example(&all, res[i].ex[j].cols, res[i].ex[j].tup);
+    }
+    long long want = choose(K, T);
+    if (all.sets != want) {
+        char msg[160];
+        snprintf(msg, sizeof msg, "checked %lld column sets, not the %lld of C(%d,%d)", all.sets, want, K, T);
+        die(msg);
     }
     if (!all.gaps) {
         printf("CROSSCHECK VERIFIED: CA(N=%d; t=%d, k=%d, v=%d) - all %lld column sets cover all %lld tuples\n",

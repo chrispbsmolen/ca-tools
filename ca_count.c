@@ -63,6 +63,17 @@ typedef struct {
 static void die(const char *m) { fprintf(stderr, "%s\n", m); exit(2); }
 static void *xcalloc(size_t n, size_t s) { void *p = calloc(n, s); if (!p) die("alloc fail"); return p; }
 
+/* C(n, j), or 0 with *ok cleared when it does not fit in 64 bits */
+static unsigned long long choose(int n, int j, int *ok) {
+    unsigned __int128 b = 1;
+    if (j < 0 || j > n) return 0;
+    for (int i = 1; i <= j; i++) {
+        b = b * (unsigned)(n - j + i) / (unsigned)i;
+        if (b >> 64) { *ok = 0; return 0; }
+    }
+    return (unsigned long long)b;
+}
+
 static int cmp_cols(const int *a, const int *b) {
     for (int i = 0; i < T; i++) if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
     return 0;
@@ -276,19 +287,31 @@ int main(int argc, char **argv) {
         w[i].bm = malloc((size_t)((VT + 63) / 64) * 8);
         for (int j = 0; j + 1 < T; j++) if (!w[i].cls[j]) die("alloc fail");
         if (!w[i].bm) die("alloc fail");
-        pthread_create(&th[i], NULL, worker, &w[i]);
+        if (pthread_create(&th[i], NULL, worker, &w[i])) die("a thread could not start");
     }
     long long combos = 0, gaps = 0, mtup = 0;
     int na = 0;
     Example all[MAXNT * MAX_MISS_REPORT];
     for (int i = 0; i < NT; i++) {
-        pthread_join(th[i], NULL);
+        if (pthread_join(th[i], NULL)) die("a thread could not be joined");
         combos += w[i].combos; gaps += w[i].gaps; mtup += w[i].missing;
         for (int j = 0; j < w[i].n_ex; j++) all[na++] = w[i].ex[j];
     }
     clock_gettime(CLOCK_MONOTONIC, &ts1);
     double secs = (ts1.tv_sec - ts0.tv_sec) + 1e-9 * (ts1.tv_nsec - ts0.tv_nsec);
     fprintf(stderr, "checked %lld column sets in %.2f s (ca_count%s)\n", combos, secs, g_stop ? ", stopped early" : "");
+
+    /* "no gaps" says something only when every column set of this shard was looked at */
+    if (gaps == 0) {
+        unsigned long long want = 0;
+        int ok = 1;
+        for (int i = 0; i < n_units; i++)
+            want += pair_mode ? choose(K - 1 - unit_b[i], T - 2, &ok) : choose(K - 1 - unit_a[i], T - 1, &ok);
+        if (ok && (unsigned long long)combos != want) {
+            fprintf(stderr, "checked %lld column sets, not the %llu of this run\n", combos, want);
+            return 2;
+        }
+    }
 
     char shard_tag[64] = "";
     if (pair_mode) snprintf(shard_tag, sizeof shard_tag, " (shard %d/%d pairs)", shard_i, shard_n);

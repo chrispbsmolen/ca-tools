@@ -8,6 +8,26 @@ least 30 days before its first use.
 
 
 
+## 2026-12-24: an array enters only when both checkers pass it
+
+- When `ca_crosscheck` could not run, or did not finish in its budget, a submitted array entered on
+  `ca_verify`'s full check alone. Now it does not. If the second check cannot run it is run again on one thread
+  with up to 13 GB; if it still cannot, the claim fails, and the report says that this is a fault of the check
+  and not of the array. If it runs out of time on the pull request the claim waits: after the merge it is run
+  again, for up to two hours, and the array enters only if both pass it. If it does not finish there either,
+  nothing enters and the check on main turns red. The report counts how the second checks ended.
+- In the pull request reports from 2026-12-20 to 2026-12-24 the second check agreed 246 times, did not finish 8
+  times and could not run 2 times. Those 10 arrays (#345, #346) entered later through a deposit.
+- `ca_crosscheck` and `ca_count` could print VERIFIED for any array when none of their threads could start (for
+  want of memory): they had checked no column set and found no gap. `ca_crosscheck` did so under a small memory
+  limit; no such run of the table's checks is known. All three C checkers now stop with exit 2 when a thread
+  cannot start, and print VERIFIED only when the number of column sets checked is the number there are.
+- `ca_crosscheck` takes the memory it may use as a last argument (GB, default 4).
+- Still not covered by the second check: arrays screened by windows, arrays kept in a deposit (`external.csv`),
+  and arrays checked in shards by `certificate-check.yml`.
+- No file of the table changes.
+- Tests: `tools/tests_submission/test_second_check.py`, `tools/tests_crosscheck/test_crosscheck.py`.
+
 ## 2026-12-24: the report bot posts nothing a pull request outside its folder wrote
 
 - `verify-report.yml` posted the report of a pull request that changes files outside `submissions/<slug>/`

@@ -9,6 +9,9 @@ Usage: test_crosscheck.py CA_CROSSCHECK CA_VERIFY [cases] [seed]
 2. Copies of small arrays of the table, strengths 2 to 6 (tools/tests_crosscheck/arrays): each passes, and a copy with one entry
    changed so that a tuple goes missing is caught at that column set.
 3. Malformed input is an error (exit 2), not a verdict.
+4. A program whose threads do not run says so (exit 2). Until 2026-12-24 ca_crosscheck and ca_count then checked no
+   column set at all and printed VERIFIED. ca_crosscheck, ca_verify and ca_count are built here with a pthread_create
+   that fails, and with one that says it started a thread and did not.
 """
 import glob
 import itertools
@@ -51,6 +54,43 @@ def run(prog, path, t, v, threads):
     p = subprocess.run([prog, path, str(t), str(v), str(threads)], stdout=subprocess.PIPE,
                        stderr=subprocess.PIPE, universal_newlines=True, timeout=600)
     return p.returncode, p.stdout
+
+
+NO_THREADS = """#include <pthread.h>
+#include <errno.h>
+static int stub_create(pthread_t *t, const pthread_attr_t *a, void *(*f)(void *), void *x) {
+    (void)t; (void)a; (void)f; (void)x; return %s;
+}
+static int stub_join(pthread_t t, void **r) { (void)t; (void)r; return 0; }
+#define pthread_create stub_create
+#define pthread_join stub_join
+"""
+
+
+def no_threads(d):
+    """the three checkers with threads that fail, or that silently do not run, on an array with gaps and on a good one"""
+    repo = os.path.dirname(os.path.dirname(HERE))
+    good, bad = os.path.join(d, "good4.txt"), os.path.join(d, "bad4.txt")
+    write([[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]], good)
+    write([[0, 0, 0], [0, 1, 1]], bad)
+    n = f = 0
+    for kind, ret in (("fails", "EAGAIN"), ("does nothing", "0")):
+        h = os.path.join(d, "stub.h")
+        with open(h, "w") as g:
+            g.write(NO_THREADS % ret)
+        for src in ("tools/ca_crosscheck.c", "ca_verify.c", "ca_count.c"):
+            exe = os.path.join(d, "stubbed")
+            subprocess.run(["cc", "-O1", "-pthread", "-include", h, "-o", exe, os.path.join(repo, src)], check=True)
+            for path in (good, bad):
+                for extra in ([], ["0/2"]) if "crosscheck" not in src else ([],):
+                    p = subprocess.run([exe, path, "2", "2", "2"] + extra, stdout=subprocess.PIPE,
+                                       stderr=subprocess.PIPE, universal_newlines=True)
+                    n += 1
+                    if p.returncode != 2 or "VERIFIED" in p.stdout:
+                        f += 1
+                        print("FAIL %s with a pthread_create that %s: rc=%d %s" % (src, kind, p.returncode, p.stdout.strip()))
+    print("threads that do not run: %d runs, %d failures" % (n, f))
+    return f
 
 
 def parse(out, head):
@@ -181,6 +221,9 @@ def main():
                 print("FAIL malformed %r gave rc=%d %s" % (bad, rc, out.strip()))
         print("malformed inputs: 6 checked, %d failures" % mf)
         fails += mf
+
+        # 4. threads that do not run
+        fails += no_threads(os.path.dirname(path))
     print("ALL PASS" if not fails else "%d FAILURES" % fails)
     sys.exit(1 if fails else 0)
 
