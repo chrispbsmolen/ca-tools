@@ -21,7 +21,9 @@ copied to table/constructions/<slug>/ and listed in table/constructions/CONSTRUC
 For every entry this script checks that the row exists, is SCREENED, is not retracted and has no
 VERIFIED row yet, and that its array or family can be retrieved, then plans the exact check: for
 an array, ca_verify (every t-set, sharded with SHARD/NSHARDS, combined by tools/ca_shard_merge.py,
-which proves that the shards checked every one of the C(k,t) column sets exactly once); for a
+which proves that the shards checked every one of the C(k,t) column sets exactly once) and then the second
+check, tools/ca_crosscheck.c, in shards of its own combined the same way (since 2026-12-24; the array passes
+only when both checkers pass it); for a
 family, the exact methods of tools/cphf/cphfcheck.c in shards (tools/check_certificates.py,
 tools/cphf_cert.py). The time budget is that of certificates: the estimate doubled, at most
 MAX_SHARDS shards of SHARD_HOURS hours on RUNNER_THREADS threads per entry, and one pool of the
@@ -53,7 +55,7 @@ Usage (each form prints a report; nothing in table/ changes without --apply):
   check_upgrades.py SUB --light [--out DIR]
         the pull request check: every entry resolved, the estimate and the plan (no exact check)
   check_upgrades.py SUB --plan PLAN.json
-        on main: the plan and the tasks of the workflow matrix ("u<i>-s<j>")
+        on main: the plan and the tasks of the workflow matrix ("u<i>-s<j>", and "u<i>-x<j>" for the second check)
   check_upgrades.py SUB --run PLAN.json --task ID --out DIR [--threads N]
         one shard of one entry
   check_upgrades.py SUB --results PLAN.json --tasks DIR --out DIR
@@ -111,6 +113,7 @@ LIGHT_SKIP = ("cyclo_coverage",)
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 CA_VERIFY_SRC = os.path.join(REPO, "ca_verify.c")
 CA_COUNT_SRC = os.path.join(REPO, "ca_count.c")
+CROSSCHECK_SRC = os.path.join(HERE, "ca_crosscheck.c")
 # ca_count, the low-memory exact checker, is planned for an array whose ca_verify does not fit a runner's
 # memory or time. Its cost per t-set is one pass over the N rows plus clearing and counting a bitmap of
 # v^t bits. Measured 2.2 ns per row per t-set per thread at t = 5, v = 17, N = 2756193 on a 2-core cloud
@@ -152,6 +155,19 @@ def build_ca_count(tmp):
                        stderr=subprocess.PIPE, universal_newlines=True)
     if p.returncode != 0:
         raise SystemExit("could not build ca_count: %s" % p.stderr[:300])
+    return exe
+
+
+def crosscheck_tool():
+    return hashlib.sha256(open(CROSSCHECK_SRC, "rb").read()).hexdigest()[:12]
+
+
+def build_crosscheck(tmp):
+    exe = os.path.join(tmp, "ca_crosscheck")
+    p = subprocess.run(["cc", "-O3", "-pthread", "-o", exe, CROSSCHECK_SRC], stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, universal_newlines=True)
+    if p.returncode != 0:
+        raise SystemExit("could not build ca_crosscheck: %s" % p.stderr[:300])
     return exe
 
 
@@ -398,14 +414,63 @@ def count_plan(N, t, v, k, a):
     return dict(none, threads=threads, core_hours=(read + work) / 3600.0)
 
 
+def second_plan(N, t, v, k, a):
+    """The second check, ca_crosscheck, in m shards, as array_plan plans ca_verify: as many threads as fit in
+    a.runner_gb, the form of its intersections that is cheapest there (check_submission.second_form), and the
+    smallest m whose largest shard fits in a.shard_hours. Its shards need not be as many as the first check's."""
+    limit = a.runner_gb * 2 ** 30
+    none = dict(method="ca_crosscheck", shards=0, exact=False, shard_hours=None, threads=0, core_hours=float("inf"),
+                memory_gb=min(sum(cs.second_memory_bytes(N, t, v, k, 1, f)) for f in ("sets", "lists")) / 2 ** 30)
+    fit = [(th, cs.second_form(N, t, v, k, th, limit)) for th in range(1, a.runner_threads + 1)]
+    fit = [x for x in fit if x[1]]
+    if not fit:
+        return none
+    # fewer threads may allow the form that is cheaper by more than the threads are worth
+    threads, form = min(fit, key=lambda x: (cs.second_work(N, t, v, x[1]) / x[0], x[0]))
+    shared, kept = cs.second_memory_bytes(N, t, v, k, threads, form)
+    read = cs.COST_SAFETY * (cs.COST_STARTUP + 1e-9 * float(N) * k * cs.SECOND_READ_NS)
+    total = math.comb(k, t)
+    work = cs.COST_SAFETY * cs.second_work(N, t, v, form) * total
+    cap = a.shard_hours * 3600.0
+    unit = work * cs.second_share(t, k, 10 ** 9)          # one piece of work is not divided over threads
+    out = dict(none, threads=threads, form=form, memory_gb=(shared + kept) / 2 ** 30, core_hours=(read + work) / 3600.0)
+    npairs = (k - t + 1) * (k - t + 2) // 2 if t >= 3 else 0
+    splits = [("column", m) for m in range(1, min(a.max_shards, k - t + 1) + 1)]
+    splits += [("pairs", m) for m in range(2, min(a.max_shards, npairs) + 1)]
+    for split, m in splits:
+        if read + max(work / m / threads, unit) > cap:
+            continue                                      # even equal shards would be too long
+        count = sm.shard_sets_pairs if split == "pairs" else sm.shard_sets
+        worst = max(count(t, k, i, m) for i in range(m)) / float(total)
+        wall = read + max(work * worst / threads, unit)
+        if wall <= cap:
+            # GB, the argument of ca_crosscheck, is what its intersections need and a little more
+            return dict(out, shards=m, exact=True, shard_hours=wall / 3600.0, split=split,
+                        gb=max(1, math.ceil(kept * 1.01 / 1e9)), core_hours=(m * read + work) / 3600.0)
+    return out
+
+
 def exact_plan(N, t, v, k, wild, a):
-    """ca_verify when its plan is exact; otherwise ca_count when that fits; otherwise the ca_verify plan,
-    which says why the entry cannot be checked exactly here"""
+    """The exact check of an array: the first check (ca_verify when its plan is exact, otherwise ca_count when that
+    fits) and, in "second", the plan of the second check (ca_crosscheck). The plan is exact only when both are:
+    an array is entered as VERIFIED only when both checkers pass it (since 2026-12-24)."""
     p = array_plan(N, t, v, k, wild, a)
+    if not p["exact"]:
+        q = count_plan(N, t, v, k, a)
+        p = q if q["exact"] else p
     if p["exact"]:
-        return p
-    q = count_plan(N, t, v, k, a)
-    return q if q["exact"] else p
+        q = second_plan(N, t, v, k, a)
+        p = dict(p, second=q) if q["exact"] else dict(q, why="second")
+    return p
+
+
+def second_text(p):
+    q = p.get("second")
+    if not q:
+        return ""
+    return ", then the second check with %s in %d shard%s%s, %d thread%s each (%.1f GB), about %.2g hours each" % (
+        q["method"], q["shards"], "" if q["shards"] == 1 else "s", " by column pairs" if q.get("split") == "pairs" else "",
+        q["threads"], "" if q["threads"] == 1 else "s", q["memory_gb"], q["shard_hours"])
 
 
 def array_has_wildcards(e, ctx):
@@ -498,8 +563,9 @@ def plan_entry(e, ctx, exe, tmp, a, pool):
 def plan_text(e, p, a):
     if p["exact"]:
         return ("exact check with %s in %d shard%s on GitHub, about %.2g hours each (%.3g core-hours with "
-                "the safety factor); a VERIFIED row is added if it passes" % (
-                    p["method"], p["shards"], "" if p["shards"] == 1 else "s", p["shard_hours"], p["core_hours"]))
+                "the safety factor)%s; a VERIFIED row is added if it passes" % (
+                    p["method"], p["shards"], "" if p["shards"] == 1 else "s", p["shard_hours"], p["core_hours"],
+                    second_text(p)))
     return ("exact check with %s, about %.3g core-hours with the safety factor: over the budget of this request "
             "(%d shards of %g hours on %d threads per entry, %g core-hours and %d jobs for the whole request); "
             "the entry stays SCREENED" % (p["method"], p["core_hours"], a.max_shards, a.shard_hours,
@@ -622,6 +688,7 @@ def tasks_of(plan):
     for p in plan:
         if p["exact"]:
             out += ["u%d-s%d" % (p["index"], j) for j in range(p["shards"])]
+            out += ["u%d-x%d" % (p["index"], j) for j in range((p.get("second") or {}).get("shards", 0))]
     return out
 
 
@@ -649,7 +716,7 @@ def form_plan(sub, slug, a):
                                      exact=p["exact"], core_hours=p["core_hours"], shard_hours=p["shard_hours"],
                                      threads=p.get("threads"), memory_gb=p.get("memory_gb"), split=p.get("split"),
                                      file_sha256=p.get("file_sha256"), affine=p.get("affine"),
-                                     cert=p.get("cert"), text=plan_text(e, p, a)))
+                                     cert=p.get("cert"), second=p.get("second"), text=plan_text(e, p, a)))
         except (UpError, CertError, ccert.CertError, ValueError, OSError) as err:
             plan, failed = [], str(err)
     doc = dict(slug=slug, kind="upgrade", failed=failed,
@@ -727,7 +794,7 @@ def form_plan_deposit(sub, slug, a):
             plan.append(dict(index=i, kind="array", sha256=sha, t=t, v=v, k=k, N=N, source=dict(location=loc),
                              method=p["method"], shards=p["shards"], exact=p["exact"], core_hours=p["core_hours"],
                              shard_hours=p["shard_hours"], threads=p.get("threads"), memory_gb=p.get("memory_gb"),
-                             split=p.get("split"), text=text))
+                             split=p.get("split"), second=p.get("second"), text=text))
     except (UpError, ValueError, OSError) as err:
         plan, failed = [], str(err)
     doc = dict(slug=slug, kind="deposit", failed=failed,
@@ -759,7 +826,7 @@ def is_claims(sub):
 
 def form_plan_claims(sub, slug, a):
     """the claims of claims.csv whose full check does not fit the budget per array of table-page.yml
-    (external_array.deferred, the rule of check_submission.sharded_after_merge), each planned for its exact
+    (check_submission.sharded_after_merge), each planned for its exact
     check in shards; the index of an entry is the position of its claim in claims.csv (line index + 2). The
     array is read from the submission folder and its canonical sha256 computed here; each shard reads and
     hashes it again."""
@@ -784,7 +851,7 @@ def form_plan_claims(sub, slug, a):
                 t, v, k, N = (int(raw[x]) for x in ("t", "v", "k", "N"))
             except (KeyError, ValueError):
                 raise UpError("claim %d: t, v, k, N must be integers" % (i + 1))
-            if not (ea.deferred(N, t, v, k, a.table_threads, a.table_budget_minutes * 60) or i in over):
+            if not (cs.sharded_after_merge(N, t, v, k, a.table_threads, a.table_budget_minutes * 60) or i in over):
                 continue
             fn = (raw.get("file") or "").strip()
             if not fn or os.path.basename(fn) != fn or not os.path.isfile(os.path.join(sub, fn)):
@@ -803,7 +870,8 @@ def form_plan_claims(sub, slug, a):
                              source=dict(path=os.path.join("submissions", slug, fn)),
                              method=p["method"], shards=p["shards"], exact=p["exact"], core_hours=p["core_hours"],
                              shard_hours=p["shard_hours"], threads=p.get("threads"), memory_gb=p.get("memory_gb"),
-                             split=p.get("split"), text=plan_text_deposit(p, a)))
+                             split=p.get("split"), second=p.get("second"),
+                             text=plan_text_deposit(p, a)))
     except (UpError, cs.ClaimError, ValueError, OSError) as err:
         plan, failed = [], str(err)
     doc = dict(slug=slug, kind="claims", failed=failed,
@@ -827,15 +895,16 @@ def form_plan_claims(sub, slug, a):
 def plan_text_deposit(p, a):
     if p["exact"]:
         return ("exact check with %s in %d shard%s%s on GitHub, %d thread%s each (%.1f GB), about %.2g hours "
-                "each (%.3g core-hours with the safety factor); the claim enters VERIFIED if it passes" % (
+                "each (%.3g core-hours with the safety factor)%s; the claim enters VERIFIED if it passes" % (
                     p["method"], p["shards"], "" if p["shards"] == 1 else "s", " by column pairs" if p.get("split") == "pairs" else "",
-                    p["threads"], "" if p["threads"] == 1 else "s", p["memory_gb"], p["shard_hours"], p["core_hours"]))
+                    p["threads"], "" if p["threads"] == 1 else "s", p["memory_gb"], p["shard_hours"], p["core_hours"],
+                    second_text(p)))
     if p.get("threads") == 0:
-        return ("exact check with ca_verify needs %.1f GB on one thread, above the %g GB of a runner; the table "
-                "workflow screens this claim instead" % (p["memory_gb"], a.runner_gb))
-    return ("exact check with ca_verify, about %.3g core-hours with the safety factor: over the budget of one "
+        return ("exact check with %s needs %.1f GB on one thread, above the %g GB of a runner; the table "
+                "workflow screens this claim instead" % (p["method"], p["memory_gb"], a.runner_gb))
+    return ("exact check with %s, about %.3g core-hours with the safety factor: over the budget of one "
             "claim (%d shards of %g hours on %d threads), or past the %d jobs of one run; the table workflow "
-            "screens this claim instead" % (p["core_hours"], a.max_shards, a.shard_hours, a.runner_threads,
+            "screens this claim instead" % (p["method"], p["core_hours"], a.max_shards, a.shard_hours, a.runner_threads,
                                             ck.MAX_TASKS))
 
 
@@ -871,18 +940,26 @@ def canonical_array(p, table_dir, tmp, local_root=None):
 
 
 def run_task(sub, slug, doc, task, outdir, threads, table_dir, tmp, local_root=None):
-    m = re.fullmatch(r"u(\d+)-s(\d+)", task or "")
+    m = re.fullmatch(r"u(\d+)-([sx])(\d+)", task or "")
     if not m or task not in doc["tasks"]:
         raise SystemExit("task %r is not in the plan" % task)
     p = next((x for x in doc["entries"] if x and x["index"] == int(m.group(1))), None)
     if p is None:
         raise SystemExit("task %r names an entry that is not in the plan" % task)
-    j = int(m.group(2))
+    j = int(m.group(3))
+    second = m.group(2) == "x"
+    if second:
+        if p["kind"] != "array" or not p.get("second"):
+            raise SystemExit("task %r: the plan has no second check of this entry" % task)
+        p = dict(p, **p["second"])
     os.makedirs(outdir, exist_ok=True)
     meta = ["# task: %s" % task, "# kind: %s" % p["kind"], "# t: %d" % p["t"]]
     if p["kind"] == "array":
         method = p.get("method") or "ca_verify"
-        if method == "ca_count":
+        if method == "ca_crosscheck":
+            exe = build_crosscheck(tmp)
+            meta += ["# tool: %s" % crosscheck_tool(), "# q: %d" % p["v"], "# checker: ca_crosscheck"]
+        elif method == "ca_count":
             exe = build_ca_count(tmp)
             meta += ["# tool: %s" % ca_count_tool(), "# q: %d" % p["v"], "# checker: ca_count"]
         else:
@@ -894,7 +971,7 @@ def run_task(sub, slug, doc, task, outdir, threads, table_dir, tmp, local_root=N
             if sha != p["sha256"]:
                 raise UpError("the array retrieved has sha256 %s, the row says %s" % (sha, p["sha256"]))
             th = min(threads, p.get("threads") or threads)
-            args = [exe, path, str(p["t"]), str(p["v"]), str(th)] + (
+            args = [exe, path, str(p["t"]), str(p["v"]), str(th)] + ([str(p["gb"]), p["form"]] if second else []) + (
                 ["%d/%d/p" % (j, p["shards"])] if p.get("split") == "pairs" else
                 ["%d/%d" % (j, p["shards"])] if p["shards"] > 1 else [])
             meta.append("# command: %s FILE %s" % (method, " ".join(args[2:])))
@@ -960,11 +1037,12 @@ def form_run(sub, slug, a):
 
 
 def read_tasks(folder, index):
+    """the outputs of an entry: its shards (u<i>-s<j>.txt) and those of its second check (u<i>-x<j>.txt)"""
     out = []
     if folder and os.path.isdir(folder):
         for root, _, files in os.walk(folder):
             for fn in sorted(files):
-                if re.fullmatch(r"u%d-s\d+\.txt" % index, fn):
+                if re.fullmatch(r"u%d-[sx]\d+\.txt" % index, fn):
                     out.append((fn, open(os.path.join(root, fn), encoding="utf-8").read()))
     return out
 
@@ -985,24 +1063,7 @@ def decide(p, texts):
     if p["kind"] == "construction":
         return decide_construction(p, texts, metas)
     if p["kind"] == "array":
-        for x in metas:
-            if x.get("array_sha256") != p["sha256"]:
-                return "incomplete", ("a shard did not check the array of the row (%s); the entry stays SCREENED"
-                                      % (x.get("error") or x.get("array_sha256", "no hash")))
-        if len({x.get("tool") for x in metas}) != 1:
-            return "incomplete", "the shards ran different versions of the checker; the entry stays SCREENED"
-        try:
-            r = sm.merge(texts, p["t"], p["k"], p["N"], p["v"])
-        except sm.MergeError as err:
-            return "incomplete", "the shards do not prove a verdict (%s); the entry stays SCREENED" % err
-        if r["shards"] != p["shards"]:
-            return "incomplete", "%d shards ran, the plan has %d; the entry stays SCREENED" % (r["shards"], p["shards"])
-        if not r["verified"]:
-            return "failed", ("NOT A COVERING ARRAY at strength %d: %d of %d column sets have gaps; first %s"
-                              % (p["t"], r["gaps"], r["combos"], (r["examples"] or ["(none listed)"])[0]))
-        return "verified", ("%s %s, every one of the %d column sets checked, in %d shard%s merged by "
-                            "tools/ca_shard_merge.py" % (p.get("method") or "ca_verify", metas[0]["tool"], r["combos"], r["shards"],
-                                                         "" if r["shards"] == 1 else "s"))
+        return decide_array(p, texts, metas)
     if p["method"] == GBUSH:
         return decide_gbush(p, texts, metas)
     try:
@@ -1016,6 +1077,58 @@ def decide(p, texts):
             res["uncovered"], ",".join(map(str, res["first"])))
     return "verified", ("cphfcheck %s, method %s in %d shard%s: %d units checked, uncovered 0" % (
         metas[0]["tool"], p["method"], res["m"], "" if res["m"] == 1 else "s", res["units"]))
+
+
+def decide_checker(p, texts, metas, checker):
+    """the verdict of one checker's shards on an array: (outcome, how). checker is "ca_verify" (also for ca_count, which
+    prints the same lines) or "ca_crosscheck"."""
+    if not texts:
+        return "incomplete", "no shard output (the jobs did not finish)"
+    for x in metas:
+        if x.get("array_sha256") != p["sha256"]:
+            return "incomplete", ("a shard did not check the array of the row (%s)"
+                                  % (x.get("error") or x.get("array_sha256", "no hash")))
+    if len({x.get("tool") for x in metas}) != 1:
+        return "incomplete", "the shards ran different versions of the checker"
+    try:
+        r = sm.merge(texts, p["t"], p["k"], p["N"], p["v"], checker=checker)
+    except sm.MergeError as err:
+        return "incomplete", "the shards do not prove a verdict (%s)" % err
+    if r["shards"] != p["shards"]:
+        return "incomplete", "%d shards ran, the plan has %d" % (r["shards"], p["shards"])
+    if not r["verified"]:
+        return "failed", ("%d of %d column sets have gaps; first %s"
+                          % (r["gaps"], r["combos"], (r["examples"] or ["(none listed)"])[0]))
+    return "verified", ("%s %s, every one of the %d column sets checked, in %d shard%s merged by "
+                        "tools/ca_shard_merge.py" % (p.get("method") or "ca_verify", metas[0]["tool"], r["combos"],
+                                                     r["shards"], "" if r["shards"] == 1 else "s"))
+
+
+def decide_array(p, texts, metas):
+    """An array is verified only when the shards of both checkers prove it (since 2026-12-24): ca_verify or ca_count,
+    and ca_crosscheck, the second check. A gap found by either fails it. When the first check passed and the second did
+    not finish, or the plan holds none, nothing is proven and the outcome is incomplete."""
+    stay = "; the entry stays SCREENED"
+    mine = [(x, m) for x, m in zip(texts, metas) if m.get("checker") != "ca_crosscheck"]
+    other = [(x, m) for x, m in zip(texts, metas) if m.get("checker") == "ca_crosscheck"]
+    one, how1 = decide_checker(p, [x for x, _ in mine], [m for _, m in mine], "ca_verify")
+    if p.get("second"):
+        two, how2 = decide_checker(dict(p, **p["second"]), [x for x, _ in other], [m for _, m in other], "ca_crosscheck")
+    else:
+        two, how2 = "incomplete", "the plan holds no second check"
+    name = p.get("method") or "ca_verify"
+    if {one, two} == {"verified", "failed"}:
+        good, bad, how = (name, "ca_crosscheck", how2) if one == "verified" else ("ca_crosscheck", name, how1)
+        return "failed", ("THE TWO CHECKERS DISAGREE: %s passed this array but %s finds: %s. The array does not enter until "
+                          "the maintainer finds which checker is wrong" % (good, bad, how))
+    if "failed" in (one, two):
+        return "failed", "NOT A COVERING ARRAY at strength %d: %s" % (p["t"], how1 if one == "failed" else how2)
+    if one != "verified":
+        return "incomplete", how1 + stay
+    if two != "verified":
+        return "incomplete", "%s passed the array, and the second check (ca_crosscheck) did not come to a verdict: %s%s" % (
+            name, how2, stay)
+    return "verified", "%s, and by the second check, %s" % (how1, how2)
 
 
 def decide_gbush(p, texts, metas):
@@ -1291,6 +1404,15 @@ def form_apply_result(sub, slug, a):
     return 0 if todo else 3
 
 
+def local_second(e, a):
+    """the second check on this machine, unsharded, whatever time it takes"""
+    dims = (e["N"], e["t"], e["v"], e["k"])
+    th = max([x for x in range(1, a.threads + 1) if cs.second_form(*dims, x, a.runner_gb * 2 ** 30)], default=1)
+    form = cs.second_form(*dims, th, a.runner_gb * 2 ** 30) or "lists"
+    return dict(method="ca_crosscheck", shards=1, threads=th, form=form, split="column",
+                gb=max(1, math.ceil(cs.second_memory_bytes(*dims, th, form)[1] * 1.01 / 1e9)))
+
+
 def form_local(sub, slug, a):
     """the exact check on this machine, unsharded, then (with --apply) the rows"""
     entries, failed = entries_or_fail(sub, slug, a)
@@ -1314,9 +1436,12 @@ def form_local(sub, slug, a):
                     p.update(method="construction_cert", file_sha256=ck.file_sha(os.path.join(sub, e["source"]["cert"])))
                 else:
                     p["method"] = "ca_verify"
-                doc = dict(tasks=["u%d-s0" % i], entries=[None] * i + [p])
+                    p["second"] = local_second(e, a)
+                doc = dict(entries=[None] * i + [p])
+                doc["tasks"] = tasks_of([p])
                 td = os.path.join(tmp, "tasks")
-                run_task(sub, slug, doc, "u%d-s0" % i, td, a.threads, a.table_dir, tmp, a.local_root)
+                for task in doc["tasks"]:
+                    run_task(sub, slug, doc, task, td, a.threads, a.table_dir, tmp, a.local_root)
                 outcome, how = decide(p, [t for _, t in read_tasks(td, i)])
                 shutil.rmtree(td)
                 print("%s %s: %s: %s" % (e["kind"], e["sha"][:12], outcome, how))

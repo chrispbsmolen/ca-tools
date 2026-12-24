@@ -31,6 +31,10 @@
 # column sets was checked exactly once) into the same artifact "cert-results". An entry over the
 # budget, or whose shards did not all finish, stays SCREENED.
 #
+# The second check (since 2026-12-24): every array checked here, of an upgrade request, a deposit or a claims
+# submission, is also checked by tools/ca_crosscheck.c, written apart from ca_verify, in shards of its own
+# ("u<i>-x<j>"). The array passes only when the shards of both checkers prove it; a gap found by either fails it.
+#
 # Deposit submissions (submissions/<slug>/external.csv, since 2026-11-17): every claim whose full check
 # does not fit the budget per array of table-page.yml (tools/external_array.py, deferred: TABLE_THREADS
 # and TABLE_BUDGET_MINUTES below, which must equal THREADS and BUDGET_MINUTES there) is planned by
@@ -224,7 +228,7 @@ jobs:
         with:
           pattern: cert-task-*
           path: tasks
-          merge-multiple: true          # tasks/<slug>/c<i>-s<j>.txt, tasks/<slug>/c<i>-hash.txt, tasks/<slug>/u<i>-s<j>.txt
+          merge-multiple: true          # tasks/<slug>/c<i>-s<j>.txt, tasks/<slug>/c<i>-hash.txt, tasks/<slug>/u<i>-s<j>.txt, tasks/<slug>/u<i>-x<j>.txt
       - name: Combine the shards, screen what is over the budget, save the results
         env:
           SLUGS: ${{ needs.plan.outputs.slugs }}

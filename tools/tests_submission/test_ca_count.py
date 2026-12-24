@@ -49,6 +49,8 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         cv = os.path.join(d, "ca_verify"); cc = os.path.join(d, "ca_count")
         subprocess.run(["cc", "-O3", "-pthread", "-o", cv, os.path.join(REPO, "ca_verify.c")], check=True)
+        subprocess.run(["cc", "-O3", "-pthread", "-o", os.path.join(d, "ca_crosscheck"),
+                        os.path.join(REPO, "tools", "ca_crosscheck.c")], check=True)
         subprocess.run(["cc", "-O3", "-pthread", "-o", cc, os.path.join(REPO, "ca_count.c")], check=True)
 
         # 1. the same verdict as ca_verify
@@ -114,7 +116,7 @@ def main():
             doc = json.load(open(plan))
             for e in doc["entries"]:
                 e["method"] = "ca_count"; e["shards"] = 3; e["split"] = "column"
-            doc["tasks"] = ["u%d-s%d" % (e["index"], j) for e in doc["entries"] for j in range(3)]
+            doc["tasks"] = cu.tasks_of(doc["entries"])
             json.dump(doc, open(plan, "w"))
             for task in doc["tasks"]:
                 rc, txt = ds.run([up, sub, "--run", plan, "--task", task, "--out", os.path.join(out, "tasks"),

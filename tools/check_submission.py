@@ -262,6 +262,56 @@ def predict_verify_seconds(N, t, v, k, threads=2, wildcards=False):
     return COST_SAFETY * (COST_STARTUP + 1e-9 * (ns + work / max(1, threads)))
 
 
+# The second check, tools/ca_crosscheck.c. It keeps the rows of every prefix of a column set as bitsets ("sets") or as
+# lists of rows ("lists") and takes the cheaper form; the numbers below are the ones in its choose_form. Measured per
+# column set on one thread of a 2-core cloud machine (2026-12-24): 0.21 to 0.38 ns per 64-row word of a set, 1.8 to 5.5
+# ns per row of a list up to 60,000 rows, 10.5 at 531,385 and 15 to 26 from 1,000,000 rows on (the rows no longer fit the cache).
+SECOND_READ_NS = 25.0          # per entry of the array
+
+
+def second_work(N, t, v, form):
+    """seconds of ca_crosscheck on one column set, one thread, without a safety factor"""
+    if form == "sets":
+        return 1e-9 * v ** t * (0.3 * ((N + 63) // 64) + 1.5)
+    row = 5.0 if N <= 200000 else 12.0 if N <= 700000 else 25.0
+    return 1e-9 * (row * N + 10.0 * v ** (t - 1))
+
+
+def second_memory_bytes(N, t, v, k, threads, form):
+    """the memory ca_crosscheck allocates: (shared, for the intersections of all threads). Only the second part counts
+    against its GB argument"""
+    prefixes = [v ** j for j in range(1, t)]
+    if form == "sets":
+        W = (N + 63) // 64
+        return 4 * N * k + k * v * W * 8, threads * sum(prefixes) * W * 8
+    return 5 * N * k, threads * sum(4 * N + 8 * (p + 1) for p in prefixes)
+
+
+def second_form(N, t, v, k, threads, memory_bytes):
+    """the cheapest form that fits in memory_bytes on this many threads, or None"""
+    fit = [f for f in ("sets", "lists") if sum(second_memory_bytes(N, t, v, k, threads, f)) <= memory_bytes
+           and (f == "sets" or v <= 254)]
+    return min(fit, key=lambda f: second_work(N, t, v, f)) if fit else None
+
+
+def second_share(t, k, threads):
+    """the part of the column sets the busiest thread checks, at least: the work is handed out by first two columns"""
+    big = math.comb(k - 2, t - 2) if t >= 3 else math.comb(k - 1, t - 1)
+    return max(1.0 / max(1, threads), big / math.comb(k, t))
+
+
+def predict_second_seconds(N, t, v, k, threads=2, memory_bytes=4e9):
+    """Predicted wall-clock seconds of a full ca_crosscheck run, including COST_SAFETY; infinite when it does not fit
+    in memory_bytes on one thread"""
+    fit = [(th, second_form(N, t, v, k, th, memory_bytes)) for th in range(max(1, threads), 0, -1)]
+    fit = [x for x in fit if x[1]]
+    if not fit:
+        return float("inf")
+    th, form = fit[0]
+    return COST_SAFETY * (COST_STARTUP + 1e-9 * N * k * SECOND_READ_NS
+                          + math.comb(k, t) * second_work(N, t, v, form) * second_share(t, k, th))
+
+
 class ClaimError(Exception):
     """A problem that fails one claim; the message goes into the report."""
 
@@ -499,13 +549,12 @@ BATCH_MINUTES = 120.0   # the checking time one submission may take in a run; th
 def overflow_indices(dims, threads, budget):
     """The positions (0-based, in claims.csv order) of the claims past the checking time one submission may
     take in a run (BATCH_MINUTES, since 2026-12-08). dims holds (N, t, v, k) for each claim, or None for one
-    that cannot be read. The cost of a claim is its predicted full check, or the budget per array for one
-    whose full check does not fit it (it is screened on a pull request). From the first claim that would go
+    that cannot be read. The cost of a claim is its predicted full check by both checkers, or the budget per array for
+    one whose full check does not fit it (it is screened on a pull request). From the first claim that would go
     past BATCH_MINUTES on, every claim is checked exactly in shards after the merge (certificate-check.yml),
     as a claim too slow for the budget per array is: the pull request marks it deferred, and on main it is
     entered only with that result. The first claim is never one of them. check_upgrades.py plans the same
     claims, so the two always agree."""
-    import external_array as ea
     used, out = 0.0, set()
     for i, d in enumerate(dims):
         if d is None:
@@ -514,10 +563,11 @@ def overflow_indices(dims, threads, budget):
             out.add(i)
             continue
         N, t, v, k = d
-        if ea.deferred(N, t, v, k, threads, budget):
+        if sharded_after_merge(N, t, v, k, threads, budget):
             cost = budget
         else:
-            cost = max(predict_verify_seconds(N, t, v, k, threads, w) for w in (False, True))
+            cost = (max(predict_verify_seconds(N, t, v, k, threads, w) for w in (False, True))
+                    + predict_second_seconds(N, t, v, k, threads))
         if used > 0 and used + cost > BATCH_MINUTES * 60.0:
             out.add(i)
             continue
@@ -536,9 +586,10 @@ def claim_dims(raw):
 def sharded_after_merge(N, t, v, k, threads, budget):
     """True when the full check of this claim does not fit the budget per array: on main it is checked
     exactly in shards by certificate-check.yml (tools/check_upgrades.py, a plan of kind "claims"), the
-    same rule as for an array in a deposit (tools/external_array.py, deferred; since 2026-12-07)."""
+    same rule as for an array in a deposit (tools/external_array.py, deferred; since 2026-12-07), except that the
+    second check has SECOND_LATE here, the time submission-check.yml gives it after the merge."""
     import external_array as ea
-    return ea.deferred(N, t, v, k, threads, budget)
+    return ea.deferred(N, t, v, k, threads, budget, max(budget, SECOND_LATE))
 
 
 def waiting_lines(claims, ctx):
@@ -906,6 +957,8 @@ SECOND_RETRY_GB = 13
 SECOND_FAULT = ("the second check (ca_crosscheck) could not run: %s. This is a fault of the check, not of the array, "
                 "which passed ca_verify. An array enters only when both checkers pass it, so it does not enter until "
                 "the maintainer finds the cause")
+SECOND_SHARDS = ("After the merge both checkers check it exactly in shards in certificate-check.yml, and the array "
+                 "enters the table only if both pass it")
 SECOND_LATE_OUT = ("the second check (ca_crosscheck) did not finish in %s. This says nothing against the array, which "
                    "passed ca_verify. An array enters only when both checkers pass it, so it waits for the maintainer")
 
@@ -937,7 +990,7 @@ def run_crosscheck(prog, path, t, v, threads, timeout, gb=None):
     return dict(outcome=outcome, seconds=time.monotonic() - start, missing=missing, summary=summary)
 
 
-def second_check(ctx, cl, canon_path, t, v, budget, deadline):
+def second_check(ctx, cl, canon_path, t, v, budget, deadline, later=False):
     """After ca_verify passes a full check, ca_crosscheck checks the same array again by its own method, and the
     array enters only when both pass it (since 2026-12-24; before, it entered on ca_verify alone when the second
     check could not run or did not finish).
@@ -945,9 +998,16 @@ def second_check(ctx, cl, canon_path, t, v, budget, deadline):
     - It cannot run, also not on one thread with more memory: the claim fails, as a fault of the check. After the
       merge no verdict is kept, so nothing enters, no NOT_APPLIED.md blames the array, and the run turns red.
     - It runs out of time: on the pull request the claim passes as deferred and is checked again after the merge,
-      where the second check has longer; if it does not finish there either, nothing enters and the run turns red."""
+      where the second check has longer; if it does not finish there either, nothing enters and the run turns red.
+    later: the array is checked in shards by both checkers after the merge anyway (sharded_after_merge), so a second
+    check that is not expected to finish here is not started."""
     prog = ctx.get("crosscheck")
     if not prog:
+        return
+    if later and not ctx.get("apply") and predict_second_seconds(cl["N"], t, v, cl["k"], ctx["threads"]) > max(60.0, budget):
+        cl["status"] = "deferred"
+        cl["notes_out"].append("ca_verify passed this array in %s; the second check (ca_crosscheck) is too slow to run "
+                               "here. " % fmt_secs(cl["seconds"].get("verify", 0)) + SECOND_SHARDS)
         return
     if ctx.get("verify_only"):
         late = ctx.get("started", time.monotonic()) + SECOND_LATE_TOTAL - time.monotonic()
@@ -976,6 +1036,10 @@ def second_check(ctx, cl, canon_path, t, v, budget, deadline):
         raise ClaimError(SECOND_FAULT % r["summary"].replace("CROSSCHECK ERROR: ", ""))
     elif ctx.get("apply"):
         raise ClaimError(SECOND_LATE_OUT % fmt_secs(seconds))
+    elif later:
+        cl["status"] = "deferred"
+        cl["notes_out"].append("ca_verify passed this array in %s; the second check (ca_crosscheck) did not finish in %s "
+                               "here. " % (fmt_secs(cl["seconds"].get("verify", 0)), fmt_secs(seconds)) + SECOND_SHARDS)
     else:
         cl["status"] = "deferred"
         cl["second_pending"] = True
@@ -1348,6 +1412,9 @@ def verify_array(cl, ctx, deadline, rows, text, sha, t, v, k, N):
                     cl["sharded"] = how
                     cl["notes_out"].append("sharded exact check on main: " + how)
                     mode = "none"
+                elif k > ctx["window"]:
+                    mode, why = "screen", ("the exact check by both checkers does not fit the budget of the shards of "
+                                           "certificate-check.yml")
             cl["predicted_seconds"] = predict_verify_seconds(N, t, v, k, ctx["threads"], wild)
             if mode == "screen":
                 cl["notes_out"].append(why)
@@ -1361,7 +1428,7 @@ def verify_array(cl, ctx, deadline, rows, text, sha, t, v, k, N):
                 cl["counted"] = r["stderr"].startswith("ca_verify stopped")
                 if r["outcome"] == "verified":
                     cl["status"] = "verified"
-                    second_check(ctx, cl, canon_path, t, v, budget, deadline)
+                    second_check(ctx, cl, canon_path, t, v, budget, deadline, later=slow)
                 elif r["outcome"] == "gaps":
                     if r["missing"]:
                         cols, tup = r["missing"][0]
@@ -1745,6 +1812,10 @@ def table_notes(cl, ctx):
         parts.append("SCREENED, not exhaustively verified: %d random windows of "
                      "%d columns verified in full, seed %s"
                      % (s["windows"], s["width"], s["seed"]))
+    if cl["status"] == "verified" and cl.get("sharded"):
+        parts.append("checked exactly in shards: " + cl["sharded"])
+    elif cl["status"] == "verified" and second_agrees(dict(crosscheck=cl.get("crosscheck"), notes=cl.get("notes_out"))):
+        parts.append("checked exactly by ca_verify and ca_crosscheck")
     parts.append("submission " + ctx["slug"])
     if (raw.get("notes") or "").strip():
         parts.append(raw["notes"].strip())

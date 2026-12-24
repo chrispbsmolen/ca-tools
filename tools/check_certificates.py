@@ -577,10 +577,12 @@ class Pool:
         self.tasks = MAX_TASKS
 
     def take(self, p, hashed):
-        need = p["shards"] + (1 if hashed else 0)
-        if not p["exact"] or p["core_hours"] > self.core_hours or need > self.tasks:
+        second = p.get("second") or {}         # the second check of an array (tools/check_upgrades.py)
+        need = p["shards"] + second.get("shards", 0) + (1 if hashed else 0)
+        cost = p["core_hours"] + second.get("core_hours", 0)
+        if not p["exact"] or cost > self.core_hours or need > self.tasks:
             return dict(p, exact=False, shards=0, shard_hours=None)
-        self.core_hours -= p["core_hours"]
+        self.core_hours -= cost
         self.tasks -= need
         return p
 

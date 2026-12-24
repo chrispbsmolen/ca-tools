@@ -105,12 +105,12 @@ ca_verify.c
 tools/ca_crosscheck.c
 :   A second exact check, written apart from ca_verify.c and working by a
     different method (for each column and symbol, the set of rows that hold
-    it, and an intersection for every tuple). Every array that passes a full
-    ca_verify check in a submission's own files is checked again by it, and
-    enters only when both pass it. Arrays kept in a deposit and arrays checked
-    in shards are not checked by it yet. Build with `cc -O3 -pthread -o
-    ca_crosscheck tools/ca_crosscheck.c`. Usage: `ca_crosscheck FILE t v
-    [threads] [GB]`, on a file in the table's canonical form.
+    it, and an intersection for every tuple). A submitted array enters as
+    VERIFIED only when both checkers pass it, whether it is in the
+    submission's own files, in a deposit, or checked in shards. Build with
+    `cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c`. Usage:
+    `ca_crosscheck FILE t v [threads] [GB] [SHARD/NSHARDS[/p]]
+    [sets|lists]`, on a file in the table's canonical form.
 
 ca_verify.py
 :   The same checker in pure Python, no compiler needed. Slower, with the

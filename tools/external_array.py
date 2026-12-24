@@ -16,12 +16,13 @@ For every claim this script downloads the file, rebuilds the canonical form
 as a stream (memory stays small whatever the size), compares the hash, runs
 ca_verify at strength t (in full under the budget, otherwise on the same
 deterministic column windows as check_submission.py; when ca_verify is
-stopped for memory, the exact count of check_submission.py takes over) and compares N with the
-table. With --apply, and only when every claim passes, it appends the rows to
+stopped for memory, the exact count of check_submission.py takes over), runs the second exact check
+(tools/ca_crosscheck.c) on every array the full check passes, and compares N with the
+table. An array enters as VERIFIED only when both checkers pass it (since 2026-12-24). With --apply, and only when every claim passes, it appends the rows to
 table/ca_table.csv (tier VERIFIED or SCREENED, source S7, notes naming the
 location) and to table/EXTERNAL.csv. The array itself is not copied.
 
-A claim whose full check does not fit the table workflow's budget per array (deferred(): the
+A claim whose full check by both checkers does not fit the table workflow's budget per array (deferred(): the
 predicted time above FULL_FRACTION of BUDGET_MINUTES on THREADS threads of table-page.yml) is not
 screened or failed here: certificate-check.yml checks it exactly in shards (tools/check_upgrades.py,
 a plan of kind "deposit") and saves the result. --exact-result DIR gives that result; each shard
@@ -39,7 +40,8 @@ Usage:
 --local-root (tests only) reads locations of the form local:<path> under DIR.
 
 Exit status: 0 passed (and applied with --apply), 1 a claim failed, 4 every other claim passed and
-at least one waits for its sharded exact check.
+at least one waits for its sharded exact check, 5 the second check of a claim could not run or did
+not finish (nothing is applied, and it says nothing against the array).
 """
 import argparse
 import atexit
@@ -82,6 +84,10 @@ class Waiting(Exception):
     pass
 
 
+class SecondFault(Exception):
+    """the second check could not run or did not finish: a fault of the check, not of the array"""
+
+
 TABLE_THREADS = 2
 TABLE_BUDGET_MINUTES = 15.0
 # Memory ca_verify may use here. The same 14 GB as RUNNER_GB of certificate-check.yml: a GitHub-hosted runner has
@@ -104,14 +110,18 @@ def verify_threads(N, t, v, k, threads, memory_bytes, wildcards):
     return use
 
 
-def deferred(N, t, v, k, threads=TABLE_THREADS, budget=TABLE_BUDGET_MINUTES * 60):
+def deferred(N, t, v, k, threads=TABLE_THREADS, budget=TABLE_BUDGET_MINUTES * 60, second_budget=None):
     """True when the full check of this claim does not fit the table workflow's budget per array:
     its exact check runs in shards in certificate-check.yml instead (tools/check_upgrades.py), and the
     claim is entered only with that result. The estimate with don't-care entries is used when it is
     the larger, since the array is not downloaded when this is decided. Also True when ca_verify would
-    need more than MEMORY_GB on one thread: certificate-check.yml then plans ca_count."""
+    need more than MEMORY_GB on one thread: certificate-check.yml then plans ca_count. And True when the
+    second check (ca_crosscheck) does not fit second_budget (the budget per array when None): an array
+    enters only when both checkers pass it, and there both run in shards (since 2026-12-24)."""
     pred = max(cs.predict_verify_seconds(N, t, v, k, threads, w) for w in (False, True))
     if pred > cs.FULL_FRACTION * budget:
+        return True
+    if cs.predict_second_seconds(N, t, v, k, threads) > cs.FULL_FRACTION * (second_budget or budget):
         return True
     # an array whose ca_verify does not fit a runner's memory on one thread is checked there too (ca_count)
     return max(cs.verify_memory_bytes(N, t, v, k, 1, w) for w in (False, True)) > MEMORY_GB * 1024 ** 3
@@ -447,7 +457,7 @@ def check_claim(raw, ctx, tmp):
     comparison = ("exceeds_table" if prev is None or N < prev else
                   "equals_best" if N == prev else "above_table")
     budget = ctx["budget"]
-    status, screen, secs, counted = None, None, {}, False
+    status, screen, secs, counted, second = None, None, {}, False, None
     wild = canon_has_wildcards(canon)
     if exact and exact[0] == "verified":
         if ctx["keep"]:
@@ -458,6 +468,9 @@ def check_claim(raw, ctx, tmp):
                     counted=False, sharded=exact)
     mode, why = cs.full_or_screen(N, t, v, k, ctx["threads"], budget, ctx["window"],
                                   ctx["threshold"], wild)
+    if exact and k > ctx["window"]:            # neither verified nor failed: over the budget of the shards
+        mode, why = "screen", ("the exact check by both checkers does not fit the budget of the shards of "
+                               "certificate-check.yml")
     if why:
         print("note: " + why, file=sys.stderr)
     if mode == "full":
@@ -472,6 +485,7 @@ def check_claim(raw, ctx, tmp):
             print("note: " + r["stderr"] + "; " + r["summary"], file=sys.stderr)
         if r["outcome"] == "verified":
             status = "verified"
+            second = second_check(ctx, canon, t, v, budget)
         elif r["outcome"] == "gaps":
             raise ExtError("NOT A COVERING ARRAY at strength %d: %s" % (t, r["summary"]))
         elif r["outcome"] == "error":
@@ -492,7 +506,24 @@ def check_claim(raw, ctx, tmp):
     os.remove(canon)
     return dict(t=t, v=v, k=k, N=N, sha256=sha, bytes=nbytes, status=status, screen=screen,
                 comparison=comparison, previous_best=prev, shifted=shifted, seconds=secs,
-                counted=counted)
+                counted=counted, second=second)
+
+
+def second_check(ctx, canon, t, v, budget):
+    """ca_crosscheck on an array ca_verify passed (check_submission.second_check, the rule of a submission's own
+    files): the array enters only when both pass it. Returns the text for the row's notes."""
+    cl = dict(notes_out=[], seconds={})
+    end = time.monotonic() + budget
+    try:
+        cs.second_check(dict(crosscheck=ctx["crosscheck"], threads=ctx["threads"], apply=True), cl, canon, t, v,
+                        budget, lambda: end)
+    except cs.ClaimError as err:
+        if cl.get("crosscheck") == "gaps":
+            raise ExtError(str(err))
+        raise SecondFault(str(err))
+    for n in cl["notes_out"]:
+        print("note: " + n, file=sys.stderr)
+    return "checked exactly by ca_verify and ca_crosscheck"
 
 
 def main(argv=None):
@@ -501,6 +532,9 @@ def main(argv=None):
     ap.add_argument("--fetch", nargs=3, metavar=("LOCATION", "SHA256", "OUT"))
     ap.add_argument("--table-dir", default=os.path.join(cs.REPO, "table"))
     ap.add_argument("--ca-verify", default=os.path.join(cs.REPO, "ca_verify"))
+    ap.add_argument("--crosscheck", default=None,
+                    help="the second checker (cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c); "
+                         "default: ca_crosscheck beside --ca-verify")
     ap.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     ap.add_argument("--budget-minutes", type=float, default=60.0)
     ap.add_argument("--screen-threshold", type=float, default=cs.SCREEN_THRESHOLD,
@@ -544,6 +578,11 @@ def main(argv=None):
         raise SystemExit("%s not found" % path)
     if not (os.path.isfile(a.ca_verify) and os.access(a.ca_verify, os.X_OK)):
         raise SystemExit("ca_verify not built at %s (cc -O3 -pthread -o ca_verify ca_verify.c)" % a.ca_verify)
+    crosscheck = os.path.abspath(a.crosscheck or os.path.join(os.path.dirname(os.path.abspath(a.ca_verify)),
+                                                              "ca_crosscheck"))
+    if not (os.path.isfile(crosscheck) and os.access(crosscheck, os.X_OK)):
+        raise SystemExit("ca_crosscheck not built at %s (cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c)"
+                         % crosscheck)
     with open(path, newline="", encoding="utf-8") as f:
         rd = csv.reader(f)
         hdr = next(rd)
@@ -570,7 +609,8 @@ def main(argv=None):
             raw["builds_on_value"] = ";".join(bo.suggest(raw["construction"], refs))
     ext_path = os.path.join(a.table_dir, "EXTERNAL.csv")
     known = {r["array_sha256"] for r in table_rows if r.get("array_sha256")}
-    ctx = dict(table_rows=table_rows, known_sha=known, table_dir=a.table_dir, ca_verify=a.ca_verify, threads=a.threads,
+    ctx = dict(table_rows=table_rows, known_sha=known, table_dir=a.table_dir, ca_verify=a.ca_verify, crosscheck=crosscheck,
+               threads=a.threads,
                budget=a.budget_minutes * 60, threshold=a.screen_threshold, windows=a.windows,
                window=a.window, keep=a.keep, local_root=a.local_root, seen_sha=set(),
                memory=int(a.memory_gb * 1024 ** 3),
@@ -579,7 +619,7 @@ def main(argv=None):
         os.makedirs(a.keep, exist_ok=True)
     stamp = "external_array %s %s %s" % (cs.git_short_sha(), datetime.date.today().isoformat(),
                                          cs.machine_tag())
-    results, ok, waiting = [], True, 0
+    results, ok, waiting, faults = [], True, 0, 0
     for i, raw in enumerate(claims, 1):
         print("claim %d: %s" % (i, raw.get("location", "")[:100]), file=sys.stderr, flush=True)
         with tempfile.TemporaryDirectory(prefix="caext-") as tmp:
@@ -589,17 +629,24 @@ def main(argv=None):
             except Waiting as e:
                 res = dict(passed=None, reason=str(e))
                 waiting += 1
+            except SecondFault as e:
+                res = dict(passed=None, fault=True, reason=str(e))
+                faults += 1
             except (ExtError, ValueError, UnicodeDecodeError, OSError, zipfile.BadZipFile) as e:
                 res = dict(passed=False, reason=str(e))
                 ok = False
         res["raw"] = raw
         results.append(res)
         print("  %s" % ("PASS %s %s (previous best %s)" % (res["status"], res["comparison"], res["previous_best"])
-                        if res["passed"] else "WAITING " + res["reason"] if res["passed"] is None
+                        if res["passed"] else ("NOT CHECKED " if res.get("fault") else "WAITING ") + res["reason"] if res["passed"] is None
                         else "FAIL " + res["reason"]), flush=True)
     if not ok:
         print("Not every claim passed; nothing applied.")
         return 1
+    if faults:
+        print("The second check of %d claim%s did not come to a verdict; nothing applied. This says nothing against "
+              "the array." % (faults, "" if faults == 1 else "s"))
+        return 5
     if waiting:
         print("%d claim%s waiting for the sharded exact check; nothing applied yet." % (waiting, "" if waiting == 1 else "s"))
         return 4
@@ -620,6 +667,8 @@ def main(argv=None):
                              "verified in full, seed %s" % (s["windows"], s["width"], s["seed"]))
             if r.get("sharded"):
                 notes.append("verified exactly on main by certificate-check.yml: %s" % r["sharded"][1])
+            if r.get("second"):
+                notes.append(r["second"])
             if r.get("counted"):
                 notes.append("verified by exact count of every column t-set (ca_verify stopped for "
                              "memory)")

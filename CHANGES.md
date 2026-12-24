@@ -8,6 +8,30 @@ least 30 days before its first use.
 
 
 
+## 2026-12-24: the second check covers deposits and arrays checked in shards
+
+- An array kept in a deposit (`external.csv`), or too slow for the table workflow and checked in shards by
+  `certificate-check.yml`, entered on `ca_verify` (or `ca_count`) alone. Now `ca_crosscheck` checks it too, and it
+  enters as VERIFIED only when both checkers pass it. The same holds for a SCREENED array checked on request
+  (`upgrade.csv`). A gap found by either checker fails the array. If the second check does not finish, nothing enters.
+- `ca_crosscheck` takes a shard, `SHARD/NSHARDS` or `SHARD/NSHARDS/p`, with the same meaning as for `ca_verify`.
+  `tools/ca_shard_merge.py` proves that its shards checked every column set exactly once. The two checkers may run in
+  different numbers of shards, and the output of one is never read as the other's.
+- `ca_crosscheck` can also keep its intersections as lists of rows instead of bitsets, with the same answer. For
+  CA(4819690; 6, 12, 14) that is about half a GB on two threads, where the bitsets need 152 GB per thread. It takes
+  the cheaper form unless told `sets` or `lists`.
+- In a deposit, a second check that cannot run or does not finish is reported as a fault of the check: nothing
+  enters, no `NOT_APPLIED.md` is written, and the next run tries again.
+- An array whose exact check by either checker is over the budget of the shards enters as SCREENED, not VERIFIED. Of
+  the 3,999 VERIFIED arrays that `ca_verify` checked, the second check would be over the budget for 5.
+- The notes of a new VERIFIED array row name both checkers.
+- Not covered: rows entered before this change. 36 deposit rows entered since 2026-12-20 have had one checker; they
+  stay in the table and are to be checked again. Arrays screened by windows, and arrays given by a covering perfect
+  hash family or a construction certificate, have checks of their own.
+- No file of the table changes.
+- Tests: `tools/tests_crosscheck/test_crosscheck.py`, `tools/tests_submission/test_deposit_shards.py`,
+  `test_claim_shards.py` and `test_ca_count.py`.
+
 ## 2026-12-24: an array enters only when both checkers pass it
 
 - When `ca_crosscheck` could not run, or did not finish in its budget, a submitted array entered on

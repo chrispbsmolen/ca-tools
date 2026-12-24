@@ -2,11 +2,13 @@
 """Deposit claims whose full check does not fit the table workflow's budget per array: planned by
 check_upgrades.py (kind "deposit"), checked in shards, combined, and entered by external_array.py with
 --exact-result. Without a result the submission waits (exit 4, nothing entered); a result whose outcome
-does not match its shard outputs is refused; an array shown not to be covering fails (exit 1)."""
-import csv, json, os, random, shutil, subprocess, sys, tempfile
+does not match its shard outputs is refused; an array shown not to be covering fails (exit 1). Every array is
+checked by ca_verify and by ca_crosscheck, in shards or in the table workflow, and enters only when both pass it."""
+import csv, json, os, random, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOLS = os.path.dirname(HERE); REPO = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 import external_array as ea
+import check_upgrades as cu
 import check_submission as cs
 import builds_on as bo
 
@@ -54,7 +56,8 @@ def shards(sub, root, td, out, plan_path, nshards, budget=TINY):
     doc = json.load(open(plan_path))
     for e in doc["entries"]:
         e["shards"] = nshards
-    doc["tasks"] = ["u%d-s%d" % (e["index"], j) for e in doc["entries"] for j in range(nshards)]
+        e["second"]["shards"] = 2          # the second check in shards of its own
+    doc["tasks"] = cu.tasks_of(doc["entries"])
     json.dump(doc, open(plan_path, "w"))
     for task in doc["tasks"]:
         rc, txt = run([up, sub, "--run", plan_path, "--task", task, "--out", os.path.join(out, "tasks"),
@@ -93,8 +96,9 @@ def main():
                 w = csv.writer(f, lineterminator="\n"); w.writerow(hdr); w.writerows(rows)
         exe = os.path.join(d, "ca_verify")
         subprocess.run(["cc", "-O3", "-pthread", "-o", exe, os.path.join(REPO, "ca_verify.c")], check=True)
+        subprocess.run(["cc", "-O3", "-pthread", "-o", os.path.join(d, "ca_crosscheck"),
+                        os.path.join(REPO, "tools", "ca_crosscheck.c")], check=True)
 
-        import re
         def env(fn, name):
             m = re.search(r'^  %s: "([^"]+)"' % name, open(os.path.join(REPO, ".github", "workflows", fn)).read(), re.M)
             return m and m.group(1)
@@ -114,8 +118,30 @@ def main():
         out = os.path.join(d, "good")
         rc, txt, doc = shards(sub, root, td, out, os.path.join(d, "good.json"), 3)
         check("plan of kind deposit, every claim deferred, 3 shards each",
-              doc["kind"] == "deposit" and len(doc["entries"]) == 2 and len(doc["tasks"]) == 6, json.dumps(doc)[:500])
+              doc["kind"] == "deposit" and len(doc["entries"]) == 2 and len(doc["tasks"]) == 10, json.dumps(doc)[:500])
         check("shards combined: both claims verified", rc == 0 and txt.count("(VERIFIED)") == 2, txt)
+
+        # what the shards of the two checkers prove together (check_upgrades.decide)
+        e0 = doc["entries"][0]
+        texts = dict(cu.read_tasks(os.path.join(out, "tasks"), 0))
+        cross = {n: x for n, x in texts.items() if "-x" in n}
+        first = {n: x for n, x in texts.items() if "-s" in n}
+        gap = {n: re.sub(r"^CROSSCHECK VERIFIED( \(.*?\)): .*all (\d+) column sets.*$",
+                         r"CROSSCHECK GAPS\1: 1 of \2 column sets have gaps (1 missing tuples total)", x, flags=re.M)
+               for n, x in cross.items()}
+        def dec(*parts, entry=e0):
+            return cu.decide(entry, [x for p in parts for x in p.values()])
+        check("both checkers prove it: verified, and the text names both", dec(first, cross)[0] == "verified"
+              and "ca_verify" in dec(first, cross)[1] and "ca_crosscheck" in dec(first, cross)[1], str(dec(first, cross)))
+        check("the first checker alone: incomplete", dec(first)[0] == "incomplete")
+        check("the second checker alone: incomplete", dec(cross)[0] == "incomplete")
+        check("a shard of the second check missing: incomplete", dec(first, dict(list(cross.items())[1:]))[0] == "incomplete")
+        check("the second check finds a gap: failed, the checkers disagree",
+              dec(first, gap)[0] == "failed" and "THE TWO CHECKERS DISAGREE" in dec(first, gap)[1], str(dec(first, gap)))
+        check("the first check's shards passed off as the second's: incomplete", dec(first, {
+            n: x.replace("# kind: array", "# kind: array\n# checker: ca_crosscheck") for n, x in first.items()})[0] == "incomplete")
+        check("a plan without a second check (made before 2026-12-24): incomplete",
+              dec(first, cross, entry={k: x for k, x in e0.items() if k != "second"})[0] == "incomplete")
 
         bad_res = os.path.join(d, "tampered")
         shutil.copytree(os.path.join(out, "res"), bad_res)
@@ -148,13 +174,46 @@ def main():
         plan3 = os.path.join(d, "mixed.json")
         rc, txt = run([up, sub3, "--plan", plan3, "--table-budget-minutes", mid, "--table-threads", "1", "--local-root", root, "--table-dir", td])
         doc = json.load(open(plan3)) if rc == 0 else {}
-        check("first claim fits the table workflow, second is planned: one entry, index 1, task u1-s0",
-              rc == 0 and [e["index"] for e in doc["entries"]] == [1] and doc["tasks"] == ["u1-s0"], txt)
+        check("first claim fits the table workflow, second is planned: one entry, index 1, a task for each checker",
+              rc == 0 and [e["index"] for e in doc["entries"]] == [1] and doc["tasks"] == ["u1-s0", "u1-x0"], txt)
         rc, txt = run([up, sub3, "--run", plan3, "--task", "u1-s0", "--out", os.path.join(out3, "tasks"),
                        "--threads", "1", "--local-root", root, "--table-dir", td])
         check("the task of the second claim runs when an earlier claim is not in the plan", rc == 0, txt)
+        rc, txt = run([up, sub3, "--results", plan3, "--tasks", os.path.join(out3, "tasks"), "--out", os.path.join(out3, "one")])
+        rep = open(os.path.join(out3, "one", "report.md")).read()
+        check("ca_verify alone does not enter it: incomplete", "(VERIFIED)" not in rep
+              and "second check (ca_crosscheck) did not come to a verdict" in rep, rep)
+        rc, txt = run([up, sub3, "--run", plan3, "--task", "u1-x0", "--out", os.path.join(out3, "tasks"),
+                       "--threads", "1", "--local-root", root, "--table-dir", td])
+        check("the second check of the second claim runs", rc == 0, txt)
         rc, txt = run([up, sub3, "--results", plan3, "--tasks", os.path.join(out3, "tasks"), "--out", os.path.join(out3, "res")])
         check("its shard checked the array of its own row: verified", rc == 0 and txt.count("(VERIFIED)") == 1, txt)
+
+        # an array that is not deferred is checked twice in the table workflow itself
+        def fake(text, code):
+            p = os.path.join(d, "fake_crosscheck")
+            with open(p, "w") as f:
+                f.write("#!/bin/sh\necho '%s'\nexit %d\n" % (text, code))
+            os.chmod(p, 0o755)
+            return p
+        sub4 = make_sub(d, "test-deposit-direct", [claim(root, "g.txt", oa9(rng))])
+        with open(os.path.join(td, "ca_table.csv"), "w", newline="") as f:     # an empty table: not a tie
+            csv.writer(f, lineterminator="\n").writerow(cs.TABLE_HEADER)
+        def direct(cross=None):
+            rc, txt = run([os.path.join(TOOLS, "external_array.py"), sub4, "--table-dir", td, "--ca-verify", exe, "--threads",
+                           "1", "--budget-minutes", "15", "--local-root", root, "--apply"]
+                          + (["--crosscheck", cross] if cross else []))
+            return rc, txt, rows_from(td, "test-deposit-direct")
+        rc, txt, got = direct(fake("CROSSCHECK GAPS: 1 of 6 column sets have gaps (1 missing tuples total)", 1))
+        check("the second check disagrees: exit 1, nothing entered", rc == 1 and "THE TWO CHECKERS DISAGREE" in txt and not got, txt)
+        rc, txt, got = direct(fake("CROSSCHECK ERROR: out of memory", 2))
+        check("the second check cannot run: exit 5, nothing entered, not the array's fault",
+              rc == 5 and "says nothing against the array" in txt and not got, txt)
+        rc, txt, got = direct()
+        check("both checkers agree: entered VERIFIED, and the row names both", rc == 0 and len(got) == 1
+              and got[0]["tier"] == "VERIFIED" and "checked exactly by ca_verify and ca_crosscheck" in got[0]["notes"], txt)
+        check("a second check too slow for the table workflow defers the claim",
+              cs.predict_verify_seconds(288, 4, 2, 1000, 2) < cs.FULL_FRACTION * 900 and ea.deferred(288, 4, 2, 1000))
     print("deposit shards: %s" % ("all passed" if not fails else "%d failed" % fails))
     return 1 if fails else 0
 

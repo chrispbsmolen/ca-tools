@@ -270,7 +270,7 @@ jobs:
         # submissions/<slug>/external.csv names arrays kept in a public deposit (submissions/README.md,
         # "Arrays above 50 MiB"). The pull request check only says that they will be checked. Here, on
         # main (trusted tools, the pull request read as data), tools/external_array.py downloads each
-        # array, compares its hash, verifies it in full within BUDGET_MINUTES or screens it, compares it
+        # array, compares its hash, verifies it in full with both checkers within BUDGET_MINUTES or screens it, compares it
         # with the table and, only if every claim passes, enters the rows and table/EXTERNAL.csv. A
         # screened array is queued for its exact check by the next step, as for claims.csv. A claim
         # whose full check does not fit BUDGET_MINUTES (external_array.py, deferred) is checked exactly in
@@ -335,6 +335,13 @@ jobs:
             python3 tools/external_array.py "submissions/$slug" \
                  --table-dir table --ca-verify ./ca_verify --threads "$THREADS" \
                  --budget-minutes "$BUDGET_MINUTES" $exact --apply > "out/ext-$slug.txt" 2>&1 || rc=$?
+            if [ "$rc" = 5 ]; then
+              # the second check (ca_crosscheck) could not run or did not finish: a fault of the check, not of the
+              # array, so no NOT_APPLIED.md; nothing is entered and the next run tries again
+              echo "::error::external submission $slug was not added: its second check came to no verdict; see the run summary"
+              { echo "## external submission $slug: not checked"; echo "The second check (ca_crosscheck) could not run or did not finish. This says nothing against the array."; echo '```'; tail -n 40 "out/ext-$slug.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             if [ "$rc" = 4 ]; then
               { echo "## external submission $slug: waiting"; echo "Some claims are checked exactly in shards by certificate-check.yml; no result of it is saved yet (still running, or start it again for this slug)."; echo '```'; tail -n 40 "out/ext-$slug.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
               continue

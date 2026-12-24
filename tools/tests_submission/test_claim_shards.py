@@ -12,6 +12,7 @@ sys.path.insert(0, TOOLS)
 import check_submission as cs
 cs.REQUIRE_IMPROVEMENT = False   # the fixture enters copies of one small array, above the best known size
 import external_array as ea
+import check_upgrades as cu
 import builds_on as bo
 
 TINY = "0.0000001"
@@ -62,7 +63,8 @@ def shards(sub, td, out, plan_path, nshards, budget=TINY):
     doc = json.load(open(plan_path))
     for e in doc["entries"]:
         e["shards"] = nshards
-    doc["tasks"] = ["u%d-s%d" % (e["index"], j) for e in doc["entries"] for j in range(nshards)]
+        e["second"]["shards"] = 2          # the second check in shards of its own
+    doc["tasks"] = cu.tasks_of(doc["entries"])
     json.dump(doc, open(plan_path, "w"))
     for task in doc["tasks"]:
         rc, txt = run([up, sub, "--run", plan_path, "--task", task, "--out", os.path.join(out, "tasks"),
@@ -153,7 +155,7 @@ def main():
         check("plan of kind claims, both claims, read from the submission folder, 3 shards each",
               doc["kind"] == "claims" and [e["index"] for e in doc["entries"]] == [0, 1]
               and all(e["source"]["path"].startswith("submissions/test-claims-good/") for e in doc["entries"])
-              and len(doc["tasks"]) == 6, json.dumps(doc)[:600])
+              and len(doc["tasks"]) == 10, json.dumps(doc)[:600])
         check("shards combined: both claims verified", rc == 0 and txt.count("(VERIFIED)") == 2, txt)
 
         bad = os.path.join(d, "tampered")
@@ -183,7 +185,6 @@ def main():
         # a submission whose arrays together need more than the checking time of one submission
         # (BATCH_MINUTES, lowered here): the claims past it are deferred on the pull request, planned for
         # shards like a slow array, and wait on main; the first claim is checked as usual
-        import check_upgrades as cu
         subb = make_sub(d, "test-claims-batch", [("CA_9_2_4_3.txt", oa(rng)), ("CA_18_2_4_3.txt", oa(rng, 2)),
                                                  ("CA_27_2_4_3.txt", oa(rng, 3))])
         old_bm = cs.BATCH_MINUTES

@@ -12,6 +12,9 @@ Usage: test_crosscheck.py CA_CROSSCHECK CA_VERIFY [cases] [seed]
 4. A program whose threads do not run says so (exit 2). Until 2026-12-24 ca_crosscheck and ca_count then checked no
    column set at all and printed VERIFIED. ca_crosscheck, ca_verify and ca_count are built here with a pthread_create
    that fails, and with one that says it started a thread and did not.
+5. The two forms of the intersections (sets, lists) print the same, and the shards of either, by smallest column or by
+   first two columns, merge (tools/ca_shard_merge.py) to the whole verdict; a missing, repeated or altered shard
+   proves nothing, and one checker's output is not read as the other's.
 """
 import glob
 import itertools
@@ -23,6 +26,8 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import ca_shard_merge as sm  # noqa: E402
 MISS = re.compile(r"missing: columns \(([0-9,]+)\) tuple \(([0-9,]+)\)")
 HEAD = re.compile(r"^CROSSCHECK GAPS: (\d+) of (\d+) column sets have gaps \((\d+) missing tuples total\)")
 VHEAD = re.compile(r"^NOT A COVERING ARRAY: (\d+) of (\d+) column sets have gaps \((\d+) missing tuples total\)")
@@ -67,6 +72,64 @@ static int stub_join(pthread_t t, void **r) { (void)t; (void)r; return 0; }
 """
 
 
+def shards(cx, cv, d, rng, cases):
+    """random arrays in both forms and in every kind of shard, against the plain count"""
+    path = os.path.join(d, "s.txt")
+
+    def out(prog, *args):
+        p = subprocess.run([prog, path] + [str(x) for x in args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           universal_newlines=True, timeout=600)
+        return p.returncode, p.stdout
+    f = refused = 0
+    for i in range(cases):
+        rows, t, v = random_array(rng)
+        k = len(rows[0])
+        write(rows, path)
+        g, m = reference(rows, t, v)
+        whole = {out(cx, t, v, rng.choice([1, 2]), 4, form) for form in ("sets", "lists")}
+        bad = len(whole) != 1 or next(iter(whole))[0] != (1 if g else 0)
+        n = rng.randint(1, 5) if t >= 2 else 1
+        pairs = t >= 3 and rng.random() < 0.6
+        specs = ["%d/%d%s" % (j, n, "/p" if pairs else "") for j in range(n)]
+        if t == 1:
+            specs = [""]
+        texts = [out(cx, t, v, 2, 4, *([s] if s else []), rng.choice(["sets", "lists"]))[1] for s in specs]
+        rng.shuffle(texts)
+        try:
+            r = sm.merge(texts, t, k, len(rows), v, checker="ca_crosscheck")
+            bad = bad or (r["gaps"], r["missing"], r["shards"]) != (g, m, n) or r["verified"] != (g == 0)
+        except sm.MergeError as err:
+            bad = True
+            print(err)
+        wrong = [texts + [texts[0]], [x.replace(" column sets have", "1 column sets have", 1) if "GAPS" in x else x.replace("- all ", "- all 1") for x in texts]]
+        if n > 1:
+            wrong.append(texts[1:])
+        for w in wrong:
+            try:
+                sm.merge(w, t, k, len(rows), v, checker="ca_crosscheck")
+                bad = True
+            except sm.MergeError:
+                refused += 1
+        for ts, name in ((texts, "ca_verify"), ([out(cv, t, v, 1)[1]], "ca_crosscheck")):
+            try:
+                sm.merge(ts, t, k, len(rows), v, checker=name)
+                bad = True
+            except sm.MergeError:
+                refused += 1
+        if bad:
+            f += 1
+            print("FAIL shards case %d: t=%d v=%d k=%d N=%d, %s" % (i, t, v, k, len(rows), specs))
+    for args in ((1, 2, 1, 4, "0/2"), (2, 2, 1, 4, "0/2/p"), (3, 2, 1, 4, "2/2"), (3, 2, 1, 4, "0/2/x"), (3, 2, 1, 4, "0/2/"), (3, 2, 1, 4, "0/2/pp"),
+                 (3, 2, 1, 4, "-1/2"), (3, 2, 1, 4, "0/2", "1/2"), (3, 2, 1, 4, "sets", "lists"), (3, 2, 1, 4, 5)):
+        write([[0, 0, 0, 0], [1, 1, 1, 1]], path)
+        rc, text = out(cx, *args)
+        if rc != 2 or "VERIFIED" in text:
+            f += 1
+            print("FAIL bad arguments %s: rc=%d %s" % (args, rc, text[:80]))
+    print("forms and shards: %d arrays, %d wrong sets of outputs refused, %d failures" % (cases, refused, f))
+    return f
+
+
 def no_threads(d):
     """the three checkers with threads that fail, or that silently do not run, on an array with gaps and on a good one"""
     repo = os.path.dirname(os.path.dirname(HERE))
@@ -82,7 +145,7 @@ def no_threads(d):
             exe = os.path.join(d, "stubbed")
             subprocess.run(["cc", "-O1", "-pthread", "-include", h, "-o", exe, os.path.join(repo, src)], check=True)
             for path in (good, bad):
-                for extra in ([], ["0/2"]) if "crosscheck" not in src else ([],):
+                for extra in ([], ["0/2"]) if "crosscheck" not in src else ([], ["4", "0/2"], ["4", "lists"]):
                     p = subprocess.run([exe, path, "2", "2", "2"] + extra, stdout=subprocess.PIPE,
                                        stderr=subprocess.PIPE, universal_newlines=True)
                     n += 1
@@ -224,6 +287,7 @@ def main():
 
         # 4. threads that do not run
         fails += no_threads(os.path.dirname(path))
+        fails += shards(cx, cv, os.path.dirname(path), rng, max(200, cases // 5))
     print("ALL PASS" if not fails else "%d FAILURES" % fails)
     sys.exit(1 if fails else 0)
 

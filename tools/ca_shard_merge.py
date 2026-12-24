@@ -22,6 +22,9 @@ columns a, b. The same checks apply with these counts, and the outputs must all 
 Exit 0 if all shards verified, 1 if any shard found
 gaps, 2 if the shard set is incomplete or inconsistent (then nothing has been
 proven). tools/check_upgrades.py imports merge().
+
+ca_crosscheck, the second exact check, divides the column sets in the same way. merge() reads its
+outputs with checker="ca_crosscheck", and only its outputs: one checker never stands in for the other.
 """
 import math
 import re
@@ -30,6 +33,10 @@ import sys
 SUM_RE = re.compile(r"^(VERIFIED|NOT A COVERING ARRAY)(?: \(shard (\d+)/(\d+)( pairs)?\))?: (.*)$")
 VER_RE = re.compile(r"^CA\(N=(\d+); t=(\d+), k=(\d+), v=(\d+)\) - all (\d+) column sets fully cover all (\d+) tuples$")
 GAP_RE = re.compile(r"^(\d+) of (\d+) column sets have gaps \((\d+) missing tuples total\)$")
+# the summary lines of ca_crosscheck (tools/ca_crosscheck.c)
+CROSS_SUM_RE = re.compile(r"^CROSSCHECK (VERIFIED|GAPS)(?: \(shard (\d+)/(\d+)( pairs)?\))?: (.*)$")
+CROSS_VER_RE = re.compile(r"^CA\(N=(\d+); t=(\d+), k=(\d+), v=(\d+)\) - all (\d+) column sets cover all (\d+) tuples$")
+FORMS = {"ca_verify": (SUM_RE, VER_RE), "ca_crosscheck": (CROSS_SUM_RE, CROSS_VER_RE)}
 
 
 class MergeError(Exception):
@@ -56,11 +63,13 @@ def shard_sets_pairs(t, k, i, n):
     return total
 
 
-def merge(texts, t, k, N=None, v=None):
-    """Combine shard outputs (a list of texts, any order). Returns dict(verified, shards, combos,
+def merge(texts, t, k, N=None, v=None, checker="ca_verify"):
+    """Combine shard outputs (a list of texts, any order) of one checker: "ca_verify" (ca_count prints the
+    same lines) or "ca_crosscheck". Returns dict(verified, shards, combos,
     gaps, missing, examples). Raises MergeError when they do not prove a verdict."""
     if not texts:
         raise MergeError("no shard outputs")
+    sum_re, ver_re = FORMS[checker]
     seen = {}
     nsh = None
     kind = None
@@ -70,9 +79,9 @@ def merge(texts, t, k, N=None, v=None):
         lines = [l for l in text.splitlines() if l.strip() and not l.startswith("#")]
         if not lines:
             raise MergeError("output %d is empty (the shard did not finish)" % pos)
-        m = SUM_RE.match(lines[0])
+        m = sum_re.match(lines[0])
         if not m:
-            raise MergeError("output %d is not a ca_verify summary: %s" % (pos, lines[0][:120]))
+            raise MergeError("output %d is not a %s summary: %s" % (pos, checker, lines[0][:120]))
         verdict, rest = m.group(1), m.group(5)
         pairs = m.group(4) is not None
         if m.group(2) is None:
@@ -98,7 +107,7 @@ def merge(texts, t, k, N=None, v=None):
         seen[i] = True
         want = shard_sets_pairs(t, k, i, n) if pairs else shard_sets(t, k, i, n)
         if verdict == "VERIFIED":
-            mm = VER_RE.match(rest)
+            mm = ver_re.match(rest)
             if not mm:
                 raise MergeError("shard %d: cannot read %s" % (i, rest[:120]))
             if int(mm.group(2)) != t or int(mm.group(3)) != k:
