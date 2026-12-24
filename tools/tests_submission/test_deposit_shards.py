@@ -214,6 +214,15 @@ def main():
               and got[0]["tier"] == "VERIFIED" and "checked exactly by ca_verify and ca_crosscheck" in got[0]["notes"], txt)
         check("a second check too slow for the table workflow defers the claim",
               cs.predict_verify_seconds(288, 4, 2, 1000, 2) < cs.FULL_FRACTION * 900 and ea.deferred(288, 4, 2, 1000))
+    # a claim whose numbers are no size of an array (a typing error) takes no checking time and is left to the check
+    # that names the error: it must never stop the program (it did on 2026-12-24, for k below t)
+    odd = [(100, 3, 2, 2), (100, 6, 2, 3), (100, 3, 2, 1), (100, 3, 2, 0), (100, 0, 2, 5), (100, -1, 2, 5), (0, 2, 2, 5),
+           (100, 2, 1, 5), (100, 2, 300, 5), (100, 2, 2, 10 ** 12), (100, 40, 2, 50)]
+    good = (9, 2, 3, 4)
+    dims = [cs.claim_dims(dict(zip(("N", "t", "v", "k"), map(str, d)))) for d in odd + [good]]
+    check("sizes that cannot be are left out of the time estimate", dims == [None] * len(odd) + [good]
+          and cs.overflow_indices(dims, 2, 900) == set(), str(dims))
+    check("sizes that cannot be are not deferred", not any(cs.sharded_after_merge(*d, 2, 900) or ea.deferred(*d) for d in odd))
     print("deposit shards: %s" % ("all passed" if not fails else "%d failed" % fails))
     return 1 if fails else 0
 

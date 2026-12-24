@@ -576,11 +576,15 @@ def overflow_indices(dims, threads, budget):
 
 
 def claim_dims(raw):
-    """(N, t, v, k) of a claims.csv record, or None when they are not integers"""
+    """(N, t, v, k) of a claims.csv record, or None when they are not integers or are no size an array can have
+    here (more than k columns in a set, say). Such a claim takes no checking time: check_claim fails it with the reason."""
     try:
-        return tuple(int(raw[x]) for x in ("N", "t", "v", "k"))
+        N, t, v, k = (int(raw[x]) for x in ("N", "t", "v", "k"))
     except (KeyError, TypeError, ValueError):
         return None
+    if N < 1 or not 1 <= t <= k or not 2 <= v <= CA_VERIFY_MAX_V or scope_problem(t, v, k):
+        return None
+    return N, t, v, k
 
 
 def sharded_after_merge(N, t, v, k, threads, budget):

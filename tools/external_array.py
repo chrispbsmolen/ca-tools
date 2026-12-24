@@ -118,6 +118,8 @@ def deferred(N, t, v, k, threads=TABLE_THREADS, budget=TABLE_BUDGET_MINUTES * 60
     need more than MEMORY_GB on one thread: certificate-check.yml then plans ca_count. And True when the
     second check (ca_crosscheck) does not fit second_budget (the budget per array when None): an array
     enters only when both checkers pass it, and there both run in shards (since 2026-12-24)."""
+    if N < 1 or v < 2 or cs.scope_problem(t, v, k) or not 1 <= t <= k:
+        return False                 # no size to check: the claim fails with the reason, wherever it is read
     pred = max(cs.predict_verify_seconds(N, t, v, k, threads, w) for w in (False, True))
     if pred > cs.FULL_FRACTION * budget:
         return True

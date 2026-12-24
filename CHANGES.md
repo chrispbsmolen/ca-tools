@@ -8,6 +8,13 @@ least 30 days before its first use.
 
 
 
+## 2026-12-24: a typing error in a claim's size no longer stops the check
+
+- After the change below, a claim with fewer columns than its strength (k below t), or another size no array can have,
+  stopped `check_submission.py` with an error in place of a report. No submission met it. Such a claim now fails with
+  the reason again, and the other claims of the submission are checked.
+- Tests: `tools/tests_submission/test_deposit_shards.py`; `tools/cphf/tests/test_certificates.py` found it.
+
 ## 2026-12-24: the second check covers deposits and arrays checked in shards
 
 - An array kept in a deposit (`external.csv`), or too slow for the table workflow and checked in shards by
