@@ -95,9 +95,12 @@ import external_array as ea  # noqa: E402
 import construction_cert as ccert  # noqa: E402
 from cphf_cert import CertError  # noqa: E402
 import credit_text  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, "cphf"))
+import gbush_cert as gb  # noqa: E402
 
 HEADER = ["kind", "sha256", "credit", "notes"]
 KINDS = ("array", "family", "construction")
+GBUSH = "gbush_cert"        # a family proved by theorem (tools/cphf/gbush_cert.py) instead of by cphfcheck
 # the cost of a cyclo-1 coverage proof (construction_cert.check_cyclo_coverage, ca_verify on v + 1 pair units):
 # 0.19 ns per row per column set per thread, measured on the real CA(5318; 5, 2659, 3) cut to 200 to 400 columns on
 # a 2-core cloud machine (2026-12-09); COST_SAFETY of check_submission.py applies on top. Other construction kinds
@@ -471,6 +474,20 @@ def plan_entry(e, ctx, exe, tmp, a, pool):
     if c["fam_sha"] != e["sha"]:
         raise UpError("the stored family file does not have the family_sha256 of the row")
     e["prepared"] = c
+    fam = ef.family_path(os.path.join(ctx["table_dir"], "certificates"), e["source"]["family_file"])[0]
+    try:
+        proved, checks, _ = gb.certify(fam, e["sha"])
+    except gb.GbushError:
+        proved = None
+    if proved is False:
+        raise UpError("the family names a generalized Bush family but tools/cphf/gbush_cert.py refuses it: %s" % "; ".join(
+            "%s: %s" % (n, d) for n, ok, d in checks if not ok))
+    if proved:
+        # one job of seconds: the theorem's hypotheses checked exactly and the family rebuilt code for code
+        p = pool.take(dict(method=GBUSH, shards=1, exact=True, core_hours=0.01, shard_hours=0.01), False)
+        return dict(p, threads=1, estimate_text="tools/cphf/gbush_cert.py: a generalized Bush family (%s); it is proved by "
+                    "the theorem, every hypothesis checked exactly and the family rebuilt, in one job of seconds" % gb.THEOREM,
+                    file_sha256=c["file_sha"], affine=c["affine"], n=c["n"])
     est = ck.estimate(c, exe, a.threads)
     p = pool.take(cc.plan_claim(est, c["k"], c["t"], **ck.budget_args(a)), False)
     ests = ", ".join("%s %.3g core-seconds" % (x["method"], x["core_seconds"]) for x in est["methods"].values())
@@ -910,6 +927,13 @@ def run_task(sub, slug, doc, task, outdir, threads, table_dir, tmp, local_root=N
             raise SystemExit(str(err))
         if ck.file_sha(fam) != p["file_sha256"]:
             raise SystemExit("the family file changed since the plan was made")
+    if p["kind"] == "family" and p["method"] == GBUSH:
+        meta += ["# family_sha256: %s" % p["sha256"], "# tool: %s" % gb.tool_hash(), "# method: %s" % GBUSH,
+                 "# q: %d" % p["v"]]
+        r = subprocess.run([sys.executable, os.path.join(HERE, "cphf", "gbush_cert.py"), fam, p["sha256"]],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        code, body = r.returncode, r.stdout + "".join("# stderr: %s\n" % l for l in r.stderr.strip().splitlines()[:20])
+    elif p["kind"] == "family":
         meta += ["# family_sha256: %s" % p["sha256"], "# tool: %s" % ck.tool_hash(), "# method: %s" % p["method"],
                  "# q: %d" % p["v"]]
         args = [fam, p["t"], p["v"]] + ck.mode_args(p["method"], threads) + ["shard", j, p["shards"]]
@@ -979,6 +1003,8 @@ def decide(p, texts):
         return "verified", ("%s %s, every one of the %d column sets checked, in %d shard%s merged by "
                             "tools/ca_shard_merge.py" % (p.get("method") or "ca_verify", metas[0]["tool"], r["combos"], r["shards"],
                                                          "" if r["shards"] == 1 else "s"))
+    if p["method"] == GBUSH:
+        return decide_gbush(p, texts, metas)
     try:
         res = cc.combine(texts, p["method"], p["k"], p["t"])
         if any(x.get("family_sha256") != p["sha256"] for x in metas):
@@ -990,6 +1016,26 @@ def decide(p, texts):
             res["uncovered"], ",".join(map(str, res["first"])))
     return "verified", ("cphfcheck %s, method %s in %d shard%s: %d units checked, uncovered 0" % (
         metas[0]["tool"], p["method"], res["m"], "" if res["m"] == 1 else "s", res["units"]))
+
+
+def decide_gbush(p, texts, metas):
+    """verified only when the one job ran tools/cphf/gbush_cert.py on the row's family, every check passed and it
+    printed the row's family_sha256; failed when a check fails; incomplete otherwise"""
+    if len(texts) != 1:
+        return "incomplete", "%d job outputs, the plan has one; the entry stays SCREENED" % len(texts)
+    m, text = metas[0], texts[0]
+    if m.get("family_sha256") != p["sha256"] or m.get("method") != GBUSH:
+        return "incomplete", "the job ran on another family or method; the entry stays SCREENED"
+    fails = re.findall(r"^FAIL (\S+): (.*)$", text, re.M)
+    if fails:
+        return "failed", "tools/cphf/gbush_cert.py refuses the family: %s" % "; ".join("%s: %s" % f for f in fails[:4])
+    passed = re.findall(r"^ok   (\S+): ", text, re.M)
+    need = {"field", "strength", "g_shape", "g_irreducible", "rows", "enough_rows", "rows_max", "columns", "family", "row"}
+    if (not re.search(r"^passed$", text, re.M) or not re.search(r"^family_sha256 %s$" % p["sha256"], text, re.M)
+            or not need <= set(passed) or not re.search(r"^# exit: 0$", text, re.M)):
+        return "incomplete", "the job did not finish every check; the entry stays SCREENED"
+    return "verified", ("gbush_cert %s, %s: every hypothesis checked exactly (%s) and the family rebuilt code for code"
+                        % (m.get("tool"), gb.THEOREM, ", ".join(passed)))
 
 
 # a failure that names the machine rather than the certificate (tools/check_constructions.py ENV_FAULTS)
@@ -1093,8 +1139,12 @@ def stamp_of(e, commit, date, machine, how, shards):
         return "construction_cert %s %s %s (%s, exact)" % (tool, date, machine, e["construction_kind"])
     if e["kind"] == "array":
         return "ca_verify %s %s %s%s" % (commit, date, machine, " (exact, %d shards)" % shards if shards > 1 else "")
-    tool = re.match(r"cphfcheck ([0-9a-f]+)", how).group(1)
     hashed = bool(e["row"]["array_sha256"])
+    if how.startswith(GBUSH + " "):
+        tool = re.match(r"gbush_cert ([0-9a-f]+)", how).group(1)
+        return "gbush_cert %s %s %s (CPHF certificate, exact by theorem: %s%s)" % (
+            tool, date, machine, gb.THEOREM, "" if hashed else "; array not hashed")
+    tool = re.match(r"cphfcheck ([0-9a-f]+)", how).group(1)
     return "cphfcheck %s %s %s (CPHF certificate, exact%s)" % (tool, date, machine, "" if hashed else "; array not hashed")
 
 

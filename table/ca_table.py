@@ -82,7 +82,7 @@ def check_method(r):
     st = r.get("verify_stamp") or ""
     if st.startswith("construction_cert "):
         return "construction certificate"
-    if st.startswith(("repcheck ", "repcheck_pp ", "cphfcheck ")):
+    if st.startswith(("repcheck ", "repcheck_pp ", "cphfcheck ", "gbush_cert ")):
         return "certificate + fusing" if "fused" in st else "certificate"
     return "direct"
 

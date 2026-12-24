@@ -206,6 +206,8 @@ jobs:
             run: python3 tools/cphf/tests/test_shards.py
           - name: CPHF families kept on Zenodo (tools/external_family.py)
             run: python3 tools/cphf/tests/test_external_family.py
+          - name: Generalized Bush families proved by theorem (tools/cphf/gbush_cert.py)
+            run: python3 tools/cphf/tests/test_gbush_cert.py
           - name: CPHF fast progression (quick)
             run: python3 tools/cphf/tests/test_fastprog.py --quick
           - name: CPHF read-back (tools/cphf/readback.py, table/cphf_families)

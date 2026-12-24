@@ -567,6 +567,84 @@ coordinates once for every q values of the last one) and writes it in blocks ins
 in 4.1 s (2.3 s for the expansion alone), about 4 ns per entry, so an array of 10^12 entries takes
 about an hour to hash (`HASH_NS_PER_ENTRY` in `../cphf_cert.py`).
 
+## Generalized Bush families (gbush_cert.py, since 2026-12-24)
+
+Some families are too wide for any exact mode of cphfcheck: the generalized Bush families of Shokri, Moura and
+Stevens reach 15,626 columns at strength 5 and 6,860 at strength 6, where checking every t-set would take
+centuries. `gbush_cert.py` proves such a family by the theorem instead. It rebuilds the family from its parameters
+with its own field arithmetic, checks every hypothesis exactly, and checks that the rebuilt family is, code for
+code, the stored one (the same family_sha256). Nothing is sampled. A row it proves is VERIFIED with the stamp
+`gbush_cert TOOL DATE MACHINE (CPHF certificate, exact by theorem: ...)`. It enters through an upgrade request
+(`tools/check_upgrades.py`, kind `family`): a family whose file names a generalized Bush family is planned as one
+job of `gbush_cert.py` instead of cphfcheck shards.
+
+    python3 tools/cphf/gbush_cert.py table/certificates/CPHF_9_2198_13_5.txt [FAMILY_SHA256]
+
+Source: K. Shokri, L. Moura and B. Stevens, Covering perfect hash families from a generalization of Bush's
+orthogonal array construction, arXiv:2612.15106 (2026), Construction 2.4 and Theorem 2.5. The proof below is
+written out in full and is what the checker relies on.
+
+### The family
+
+q is a prime power (one of the fields of cphfcheck.c, with its polynomials, so that the codes mean the same field
+elements to the expansion), n >= 1, t >= 2, g monic irreducible of degree n over GF(q), theta a root of g. Then
+GF(q^n) = GF(q)[x]/(g) with basis 1, theta, ..., theta^(n-1). For r in GF(q^n) with coordinates a_0, ..., a_(n-1)
+write chi_r(X) = a_0 + a_1 X + ... + a_(n-1) X^(n-1), a polynomial over GF(q) of degree at most n-1. Take m
+distinct alpha_1, ..., alpha_m in GF(q). Row i has in column r the vector
+
+    v_r(alpha_i) = (chi_(r^0)(alpha_i), chi_(r^1)(alpha_i), ..., chi_(r^(t-1))(alpha_i))   in GF(q)^t,
+
+and the "cphf" form adds one column with the vector e = (0, ..., 0, 1). The "scphf" form leaves it out; its vectors
+all have first coordinate 1 (r^0 = 1), so it expands by the affine rule smc-1-affine.
+
+### Theorem (Shokri, Moura and Stevens, Theorem 2.5)
+
+If m >= (n-1)(t-1) + 1, then for every t distinct columns some row holds t linearly independent vectors. So the
+family is a CPHF(m; q^n + 1, q, t), and without the last column a CPHF(m; q^n, q, t) whose vectors start with 1.
+
+### Proof
+
+Take distinct r_1, ..., r_t in GF(q^n). Let M(X) be the t x t matrix over GF(q)[X] with entry chi_(r_i^j)(X) in
+row i and column j (j = 0..t-1), and D(X) = det M(X).
+
+1. Degree. Column j = 0 is all ones (chi_1 = 1), and every other entry has degree at most n-1. Each term of the
+   determinant takes one entry from each column, so deg D <= (n-1)(t-1).
+2. D is not the zero polynomial. Evaluation at theta is a ring homomorphism GF(q)[X] -> GF(q^n), and
+   chi_s(theta) = s for every s in GF(q^n) (the coordinates of s in the basis 1, theta, ...). A determinant is a
+   polynomial in the entries, so D(theta) = det(r_i^j) = prod_(i<l) (r_l - r_i), a Vandermonde determinant, which is
+   not 0 because the r_i are distinct.
+3. A nonzero polynomial of degree at most (n-1)(t-1) has at most (n-1)(t-1) roots in GF(q). With m >= (n-1)(t-1)+1
+   distinct alpha_i, some alpha_i has D(alpha_i) != 0: in that row the t vectors v_(r_i)(alpha_i) are linearly
+   independent.
+
+A t-set that contains the last column e and t-1 columns r_1, ..., r_(t-1): expanding the determinant along e leaves
+the (t-1) x (t-1) matrix with entries chi_(r_i^j)(X), j = 0..t-2. The same three steps apply with degree at most
+(n-1)(t-2) and the Vandermonde determinant of r_1, ..., r_(t-1). This proves both forms.
+
+### What the checker verifies
+
+| check | what |
+|---|---|
+| field | GF(q) built here from the polynomial of cphfcheck.c, and every field axiom checked exhaustively (q <= 32) |
+| strength | t >= 2, n >= 1 |
+| g_shape, g_irreducible | g monic of degree n over GF(q), and no monic factor of degree 1 to n/2, by trial division by every such polynomial |
+| rows, enough_rows, rows_max | m distinct alpha in GF(q), m >= (n-1)(t-1)+1, m <= 64 |
+| columns | k = q^n + 1 (cphf) or q^n (scphf) |
+| family | the family rebuilt here has the stored family's family_sha256 |
+| row | that family_sha256 is the one of the table row being checked |
+
+The parameters are read from the first line of the family file, as `programs/gen.py` of
+`submissions/shokri-moura-stevens-2026-12-bush-cphf` writes it. That line is only a pointer. A wrong line can only
+make the rebuilt family differ and be refused, never make a wrong family pass.
+
+Tests (`tests/test_gbush_cert.py`): the field table is read from cphfcheck.c and compared. On 88 small families
+(q = 2..9, n = 1..3, t = 2..4) every family the checker certifies is a CPHF by `cphfcheck full`, the exact check of
+every t-set. With one row fewer than the theorem needs, the checker refuses, and cphfcheck finds uncovered t-sets in
+most of those families, so the bound is the one the proof uses. The checker also refuses a changed code, a dropped
+column, a reducible g, a repeated alpha, q = 6, a field cphfcheck does not have, a header naming no family, and a
+family_sha256 that is not the row's. Families written by `programs/gen.py`, an independent build of the same
+construction, are certified.
+
 ## Credits and bounds
 
 The CPHF method and the CPHF-to-CA construction are those of Sherwood,

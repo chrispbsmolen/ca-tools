@@ -30,7 +30,7 @@ row_identity <- function(tab) {
 ## "certificate", "certificate + fusing" or "construction certificate" (NA for other tiers); mirrors
 ## check_method() in ca_table.py
 check_method <- function(tab) {
-    cert <- grepl("^(repcheck(_pp)?|cphfcheck) ", tab$verify_stamp)
+    cert <- grepl("^(repcheck(_pp)?|cphfcheck|gbush_cert) ", tab$verify_stamp)
     con <- grepl("^construction_cert ", tab$verify_stamp)
     ifelse(tab$tier != "VERIFIED", NA_character_,
            ifelse(con, "construction certificate",

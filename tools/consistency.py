@@ -114,7 +114,7 @@ TIERS = {"CITED", "VERIFIED", "SCREENED", "FAILED_PENDING_RECHECK", "DISPUTED", 
 # never change (append-only). The free-text columns may be corrected in place.
 FROZEN = ["t", "v", "k", "N", "tier", "source_id", "source_detail", "snapshot_id", "array_sha256",
           "verify_stamp", "entered", "family_sha256"]
-CERT_STAMPS = ("repcheck ", "repcheck_pp ", "cphfcheck ")
+CERT_STAMPS = ("repcheck ", "repcheck_pp ", "cphfcheck ", "gbush_cert ")
 MAX_FILE_BYTES = 50 * 1024 * 1024        # one array or certificate file
 GZIP_ABOVE = int(os.environ.get("CA_GZIP_ABOVE", 1024 * 1024))  # a stored array above this size is gzip-compressed (check_submission.GZIP_ABOVE)
 MAX_STORE_BYTES = 800 * 1000 * 1000      # what table/arrays and table/certificates add to submissions/
@@ -309,7 +309,7 @@ def current_block(text):
 
 def hashless_ok(r):
     """A VERIFIED or SCREENED certificate row may leave array_sha256 empty (since 2026-11-02) when
-    its array has more than cphf_cert.ARRAY_HASH_MAX_ENTRIES entries: its stamp is a cphfcheck stamp
+    its array has more than cphf_cert.ARRAY_HASH_MAX_ENTRIES entries: its stamp is a cphfcheck (or gbush_cert) stamp
     saying "array not hashed" and its family_sha256 is listed in CERTIFICATES.csv (checked in
     check_certificates below)."""
     try:
@@ -317,7 +317,7 @@ def hashless_ok(r):
     except ValueError:
         return False
     return (r["tier"] in ("VERIFIED", "SCREENED") and big and not r["array_sha256"]
-            and r["verify_stamp"].startswith("cphfcheck ") and "array not hashed" in r["verify_stamp"]
+            and r["verify_stamp"].startswith(("cphfcheck ", "gbush_cert ")) and "array not hashed" in r["verify_stamp"]
             and bool(HEX64.match(r.get("family_sha256") or "")))
 
 

@@ -90,7 +90,8 @@ Current counts per tier are in `table/README.md`.
 - CITED: traceable to a dated snapshot or a publication. No array checked here.
 - VERIFIED: an explicit array was checked here exhaustively at strength t by a named verifier
   (caverify, ca_verify, external_array for deposits, cphfcheck and repcheck for covering
-  perfect hash family certificates, construction_cert for construction certificates). The row carries the
+  perfect hash family certificates, gbush_cert for the generalized Bush families of Shokri, Moura and
+  Stevens, proved by their theorem (tools/cphf/README.md), construction_cert for construction certificates). The row carries the
   array's SHA-256 (or, for a certificate, the family's) and the
   verifier's stamp. The array itself is not always stored in this repository: section 7 says, row by
   row, where it is.
