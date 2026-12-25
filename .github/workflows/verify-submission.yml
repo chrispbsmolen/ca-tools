@@ -16,6 +16,9 @@
 # file, verify-report.yml checks the changed paths itself from the API and
 # posts nothing of the report if anything outside submissions/<slug>/ changed.
 #
+# A pull request that changes only the notes (HOW.md) of a submission already in the table is not
+# checked again (tools/notes_only.py, since 2026-12-25).
+#
 # The check only reports. The table rows are added after merge, by
 # table-page.yml on main, which checks the submission again with the
 # trusted tools against the table at that moment.
@@ -56,6 +59,7 @@ env:
   PR: ${{ github.event.pull_request.number }}
   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   ASSOC: ${{ github.event.pull_request.author_association }}
+  AUTHOR: ${{ github.event.pull_request.user.login }}
   BASE_SHA: ${{ github.event.pull_request.base.sha }}
   GH_TOKEN: ${{ github.token }}
 
@@ -126,13 +130,24 @@ jobs:
             done
             slugs=$(echo $kept)
           fi
+          # Anybody's change of only the notes (HOW.md) of a submission already in the table: no array changed, so
+          # nothing is checked again and the comment says so (tools/notes_only.py, since 2026-12-25)
+          if [ "$ASSOC" != "OWNER" ] && [ -n "$slugs" ]; then
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | {filename, status} | tojson' > changed.jsonl
+            python3 base/tools/notes_only.py changed.jsonl $slugs --base base --author "$AUTHOR" --out comment.md > notes.txt
+            if [ -s notes.txt ]; then
+              echo "Only notes changed, not checked again: $(tr '\n' ' ' < notes.txt)"
+              echo "NOTES=1" >> "$GITHUB_ENV"
+              slugs=$(echo $slugs | tr ' ' '\n' | grep -v -x -F -f notes.txt | tr '\n' ' ' | sed 's/ $//' || true)
+            fi
+          fi
           echo "Submissions: $slugs"
           echo "SLUGS=$slugs" >> "$GITHUB_ENV"
           # Folder names starting smolen- are the maintainer's own: the site says he entered them.
           # So are the folders he entered for others (submissions/ENTERED_BY_MAINTAINER.txt, base copy).
           if [ "$ASSOC" != "OWNER" ]; then
             reserved=$(sed 's/#.*//' base/submissions/ENTERED_BY_MAINTAINER.txt 2>/dev/null | tr -s ' \t' '\n' | sed '/^$/d')
-            for s in $slugs; do
+            for s in $slugs $(cat notes.txt 2>/dev/null); do
               case "$s" in smolen-*) hit=1 ;; *) echo "$reserved" | grep -qx -- "$s" && hit=1 ;; esac
             done
             if [ -n "$hit" ]; then
@@ -157,7 +172,7 @@ jobs:
             status=0
             echo "Pull request by the maintainer that changes no submission directory: nothing to check." >> comment.md
           fi
-          [ -z "$SLUGS" ] && echo "No submission directories changed (submissions/example is not checked)." >> comment.md
+          [ -z "$SLUGS" ] && [ -z "$NOTES" ] && echo "No submission directories changed (submissions/example is not checked)." >> comment.md
           for slug in $SLUGS; do
             left=$(( TOTAL_BUDGET_MINUTES - ($(date +%s) - start) / 60 ))
             python3 base/tools/check_submission.py "pr/submissions/$slug" \

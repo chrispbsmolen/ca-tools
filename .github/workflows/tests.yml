@@ -106,6 +106,8 @@ jobs:
         run: python3 tools/tests_submission/test_second_check.py
       - name: What the report workflow may post on a pull request (tools/report_comment.py, verify-report.yml)
         run: python3 tools/tests_report/test_report_comment.py
+      - name: A pull request that changes only the notes of an entered submission (tools/notes_only.py)
+        run: python3 tools/tests_report/test_notes_only.py
       - name: builds_on in words fails the pull request check (DECISIONS H6)
         run: python3 tools/tests_submission/test_builds_on_words.py
       - name: Sitemap dates (each page dated by its last change, not by the build)

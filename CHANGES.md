@@ -8,6 +8,14 @@ least 30 days before its first use.
 
 
 
+## 2026-12-25: a correction of the notes of an entered submission no longer fails
+
+- A pull request that changes only the notes (`HOW.md`) of a submission already in the table was checked in full, and
+  its arrays failed as duplicates of themselves. Now the check passes and the comment says that no array changed. It
+  also says so when the pull request comes from another account than the submission. A pull request that adds, removes
+  or renames a file, or changes any other file, is checked in full as before.
+- `tools/notes_only.py`; test: `tools/tests_report/test_notes_only.py`.
+
 ## 2026-12-25: the bot's comment links the contributor sign-up for first-timers
 
 - The comment with the result of the check begins with the link to the contributor sign-up when the author has no
