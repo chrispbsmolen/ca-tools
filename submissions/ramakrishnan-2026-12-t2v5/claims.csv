@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+2,5,22,44,CA_44_2_22_5.txt,"Rebuilt exactly from the two starters in HOW.md: row (j,i), column c = s_j[(c - i) mod 22]; starters found by simulated annealing (cyc2.c, seed 2)","Two starter vectors of length 22 over Z_5 developed cyclically over Z_22 (all 22 rotations of each, no fixed columns, no constant rows), starters found by simulated annealing",group-ms2005;starter-lcdst2012,"Arun Kishore Ramakrishnan",
