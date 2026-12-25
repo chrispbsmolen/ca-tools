@@ -1,0 +1,41 @@
+# Joint Column-Extension and Focused Tabu/SA Row-Shrinking Cascade
+
+Construction: Sequential column extension from existing high-redundancy verified table arrays using parallel greedy initialization followed by a joint focused tabu search and simulated annealing row-shrinking cascade (keeping the base `N0 x k0` block fixed while jointly optimizing the new column entries on the base rows and all entries of the appended rows, cascading downward one row at a time whenever uncovered `t`-tuples reach 0).
+
+Built from: table/arrays/CA_144_2_153_8.txt (Matt Van Horn), table/arrays/CA_160_2_297_8.txt (Matt Van Horn), table/arrays/CA_126_2_30_9.txt (David Christie & Kristina Stefanitsis), table/arrays/CA_189_2_280_9.txt (Matt Van Horn), table/arrays/CA_184_3_64_4.txt (Piyush Kumar), table/arrays/CA_234_3_86_4.txt (Craig Vander Galien and Bai XunDi), table/arrays/CA_260_3_128_4.txt (Giovanni Arangio), table/arrays/CA_499_3_157_5.txt (Craig Vander Galien and Bai XunDi), table/arrays/CA_768_3_128_6.txt (C. J. Colbourn (CAs 0.24.4)), table/arrays/CA_1015_3_96_7.txt (Jack Yuan), table/arrays/CA_336_4_39_3.txt (Murdo Connochie).
+
+
+## Starting Table Arrays and Credits
+
+Every array in this submission starts from one of the following 11 verified arrays in `table/arrays/` (none withdrawn; all checked against `table/withdrawn_files.csv`):
+
+- `table/arrays/CA_144_2_153_8.txt` (`CA(144; 2, 153, 8)`, sha256 `acf6fb5ef237ccc6b0cf2cfc57398eeda6f248b542c0265d82eaac3604806db1`)
+  - Table construction / credit: Partitioned product with a block-constant group of extra columns from CA_88_2_16_8.txt and CA_64_2_9_8.txt (`builds_on`: `product-cmmssy2006;pca-ct2013;group-ms2005;starter-lcdst2012;oa-bose1938`; source: Deterministic recipe in HOW.md, in order A, B from table revision 9f3b76756780c5a4b08306a9e20809c6e59ae225. CA_88_2_16_8.txt, CA_64_2_9_8.txt)
+- `table/arrays/CA_160_2_297_8.txt` (`CA(160; 2, 297, 8)`, sha256 `360785250021a818fd3841c97fb4b8802078d261b240ac7ec3e499fc4fe524b3`)
+  - Table construction / credit: Partitioned product with a block-constant group of extra columns from CA_104_2_32_8.txt and CA_64_2_9_8.txt (`builds_on`: `product-cmmssy2006;pca-ct2013;group-ms2005;starter-lcdst2012;oa-bose1938`; source: Deterministic recipe in HOW.md, in order A, B from table revision 9f3b76756780c5a4b08306a9e20809c6e59ae225. CA_104_2_32_8.txt, CA_64_2_9_8.txt)
+- `table/arrays/CA_126_2_30_9.txt` (`CA(126; 2, 30, 9)`, sha256 `2e909f233ecb0af752133c1e88c34e0869cc04e6c84a64e18580e9fd5eb7cfc6`)
+  - Table construction / credit: Two columns added, one at a time, to CA(117; 2, 28, 9) of Yang Yu, built on an array of Giovanni Arangio, then removal of rows one at a time with repair by deterministic tabu search (`builds_on`: `group-ms2005;starter-lcdst2012;tabu-n2004;postop-nck2013`; source: HOW.md of this submission: from table/arrays/CA_117_2_28_9.txt, steps and settings listed there)
+- `table/arrays/CA_189_2_280_9.txt` (`CA(189; 2, 280, 9)`, sha256 `77df1629cf8ab4e3537b968640c86c49eedc39051634d08e4055945fb50b86fd`)
+  - Table construction / credit: Partitioned product with a block-constant group of extra columns from CA_117_2_27_9.txt and CA_81_2_10_9.txt (`builds_on`: `product-cmmssy2006;pca-ct2013;group-ms2005;starter-lcdst2012;oa-bose1938`; source: Deterministic recipe in HOW.md, in order A, B from table revision 9f3b76756780c5a4b08306a9e20809c6e59ae225. CA_117_2_27_9.txt, CA_81_2_10_9.txt)
+- `table/arrays/CA_184_3_64_4.txt` (`CA(184; 3, 64, 4)`, sha256 `155b9cfa6196ff4cb198ff6f360733ac338b16953a36fdf0eccb07677358a438`)
+  - Table construction / credit: Giovanni Arangio's additive-map construction with the maps restricted to orbits of a multiplicative subgroup of GF(64) of order 9 (46 maps, 4 rows each); orbit representatives found by tabu search (`builds_on`: `ck-cck1999;group-ms2005`; source: HOW.md of this submission: m = 6, GF(64) from x^6+x+1, beta = alpha^7, the zero map and the orbits of 5 listed maps)
+- `table/arrays/CA_234_3_86_4.txt` (`CA(234; 3, 86, 4)`, sha256 `a764b75d522d78535032e7f481a62d40415c1a452c8f8a5f0136353c68989ee6`)
+  - Table construction / credit: Column extension of CA(237; 3, 85, 4) by tabu search (Nurmela 2004), then row deletion with tabu repair (Nayeri, Colbourn and Konjevod 2013) (`builds_on`: `postop-nck2013;tabu-n2004;caex-tjaa2021;sa-cgmc2003;lfsr-sm2025;deposit-bai2026`; source: array file in this folder; column extension and row deletion with tabu repair from the table's CA(237; 3, 85, 4) (table/arrays/CA_237_3_85_4.txt, array_sha256 dde46452a3a02a66ec8840d36033dbc4d9d1c7360fe4a87418a82f148376f6ed); programs/ext.c, programs/ca_po.c (stochastic search, the file is its own record))
+- `table/arrays/CA_260_3_128_4.txt` (`CA(260; 3, 128, 4)`, sha256 `7c9cf363d97f73d13e43440d781eb2960a20f149e4d2d3b96687fdc355b71a2a`)
+  - Table construction / credit: Development of 65 starter rows under the additive group of GF(4) acting on the symbols; the starter rows are F_2-linear maps from F_2^7 to F_2^2 evaluated at all 128 points, chosen by a set-cover local search (`builds_on`: `group-ms2005;starter-lcdst2012`; source: HOW.md of this submission: program with the 65 map indices)
+- `table/arrays/CA_499_3_157_5.txt` (`CA(499; 3, 157, 5)`, sha256 `76ff2eec02f32ef3ac5d94dbefe50f1ce938d305542b1868a030be39da442162`)
+  - Table construction / credit: Post-optimisation of CA(516; 3, 157, 5): rows deleted one at a time, each followed by Nurmela-style tabu repair (Nayeri, Colbourn and Konjevod 2013; Nurmela 2004) (`builds_on`: `postop-nck2013;tabu-n2004;caex-tjaa2021;lfsr-sm2025;deposit-bai2026`; source: array file in this folder; row deletion with tabu repair from the table's CA(516; 3, 157, 5) (table/arrays/CA_516_3_157_5.txt, array_sha256 870b84fe0e25f775ab5f3ec6f0d2fa1fc341f010cc968080b9101b97062a1a3b); programs/cas_cpu.c (stochastic search, the file is its own record))
+- `table/arrays/CA_768_3_128_6.txt` (`CA(768; 3, 128, 6)`, sha256 `bcd4189aa0229c06139145ef2b8c066f339dfe8f52ddf2c499beaf0aaa73495e`)
+  - Table construction / credit: cyclotomy, Construction 4.1 type 4a at q = 127 (Colbourn 2010), as implemented in CAs (CYCLOTOMY), the route chosen by CAs::bestCA (`builds_on`: `cyclotomy-c2010`; source: CAs::bestCA(3, 128, 6, seed = 20260829) via CYCLOTOMY, CAs 0.24.4)
+- `table/arrays/CA_1015_3_96_7.txt` (`CA(1015; 3, 96, 7)`, sha256 `8b65ba60c7a97687864df7c29c0a4201f460ba6df1d480cc465eaf9c14642bc5`)
+  - Table construction / credit: From-scratch cyclic affine AG(2,7) GF(7^2)* CPHF (n=3, d=16, B=6) via affine_cphf_t3 (`builds_on`: `cphf-smc2006`; source: python3 programs/regen.py programs/records/CA_1015_3_96_7.rec.gz CA_1015_3_96_7.txt (see HOW.md); the array is also at https://github.com/JackYBT/improved-math-records/blob/6df0b33fb0c1bc0345549a9c9cbfd3756820d076/covering-arrays/t3_v7/t3_k96_v7.txt.gz)
+- `table/arrays/CA_336_4_39_3.txt` (`CA(336; 4, 39, 3)`, sha256 `8a8038b4056c586c46ecc58750647c34ec17d586744c4ffd42e7fd8c1ec007ec`)
+  - Table construction / credit: Zero-row-overhead column extension (k=38 -> 39, N=364 reduced to 336; 332 of 336 original rows unchanged on columns 0..37) with focused tabu, breakout-weighted tabu, and SA portfolio from Craig Vander Galien's CA(336; 4, 38, 3) (table/arrays/CA_336_4_38_3.txt). (`builds_on`: `group-ms2005;cyclotomy-c2010;caex-tjaa2021;postop-nck2013;tabu-n2004;sa-cgmc2003`; source: C++20 programs/ca_hunter_t4v3.cpp (4-thread ternary SubBits focused tabu, breakout-weighted tabu, and SA portfolio) from Craig Vander Galien's table/arrays/CA_336_4_38_3.txt; exact check over all C(39,4)=82251 column 4-sets.)
+
+## Program and Verification
+
+- Search program: custom C++20 multithreaded solver (`extend_ca.cpp`, compiled with `clang++ -O3 -march=native -std=c++20 -pthread`) implementing parallel multi-start greedy column extension followed by focused tabu/SA row-shrinking cascade over only the residual `C(k, t-1) * v^t` tuples involving the newly appended column.
+- Stochastic search: each `.txt` file in this folder is its own self-contained record.
+- Independent exact verification: every array passed both the official `ca_verify` checker (`ca_verify.c`) and a standalone machine-checked formal proof in Lean 4.37.1 Core (`0 sorry`, `0 admit`, `0 native_decide`, strictly standard axioms `[propext, Classical.choice, Quot.sound]`).
+
+AI tools used: yes
