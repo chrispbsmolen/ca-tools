@@ -226,6 +226,11 @@ the array files and these documents agree.
   frame rule (`CONVENTIONS.md`, section 4), one line per stair step, described
   below under "The frame file". Rebuilt by `../tools/build_frame.py` on every push to
   main and compared with a fresh build by `../tools/consistency.py`.
+- `second_checks.csv` (since 2026-12-25) - rows that entered on one exact
+  checker and passed the second one, `ca_crosscheck`, later: the array, the
+  size, the version of the checker, the number of column sets it checked,
+  the date and the GitHub Actions run. Rows entered since 2026-12-24 name
+  both checkers in their notes. Written by `../tools/second_check_rows.py`.
 - `above_rule_rows.csv` (since 2026-11-09) - edited by the maintainer: counted rows past the
   baseline's column range whose N is above a line of `derived.csv` at a width k' >= k, accepted
   knowingly (id, reason, decided_by, date). Such a row without a line here is reported as a

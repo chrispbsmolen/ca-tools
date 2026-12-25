@@ -26,6 +26,10 @@ def check(name, ok, detail=""):
     fails += not ok
 
 
+def rows_text(rows):
+    return [{k: str(x) for k, x in r.items()} for r in rows]
+
+
 def main():
     rng = random.Random(8)
     with tempfile.TemporaryDirectory() as d:
@@ -86,6 +90,21 @@ def main():
               rc == 1 and [r["outcome"] for r in got] == ["verified", "failed", "incomplete", "incomplete"], got)
         check("the verified row says what was checked", "ca_crosscheck" in got[0]["detail"] and "all" not in got[1]["outcome"]
               and "every one of the 6 column sets" in got[0]["detail"], got[0])
+        rec = ["--record", os.path.join(out, "results.csv"), "--date", "2026-12-25", "--run-id", "7"] + base
+        with open(os.path.join(td, "ca_table.csv"), "rb") as f:
+            before = f.read()
+        check("the verified row, and only that one, is recorded", sr.main(rec) == 0 and sr.main(rec) == 0
+              and [(x["array_sha256"], x["column_sets"], x["run"]) for x in sr.read_record(td)]
+              == [(got[0]["array_sha256"], "6", "7")], sr.read_record(td))
+        with open(os.path.join(td, "ca_table.csv"), "rb") as f:
+            check("the rows of the table are not changed", f.read() == before)
+        check("a recorded row is not taken again", len(sr.select(td, "2026-12-20")) == 3)
+        line = sr.read_record(td)[0]
+        check("a good record has no problems", sr.record_problems([line], rows_text(rows)) == [])
+        for what, bad in (("another size", [dict(line, N="8")]), ("too few column sets", [dict(line, column_sets="5")]),
+                          ("listed twice", [line, line]), ("another checker", [dict(line, checker="ca_verify 0123456789ab")])):
+            check("record refused: %s" % what, len(sr.record_problems(bad, rows_text(rows))) == 1)
+        os.remove(os.path.join(td, sr.RECORD))
         os.remove(os.path.join(tasks, "u0-x1.txt"))
         check("a missing shard: not verified", results()[1][0]["outcome"] == "incomplete")
         doc["entries"] = doc["entries"][:1]

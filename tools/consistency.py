@@ -552,6 +552,21 @@ def check_disputed(rows, man):
 SOURCE_CHECKS_FROM = "2026-11-30"
 
 
+def check_second_checks():
+    """table/second_checks.csv: the rows entered on one checker that ca_crosscheck passed later
+    (tools/second_check_rows.py --record). Each line names a VERIFIED row and all C(k, t) of its column sets."""
+    import second_check_rows
+    try:
+        lines = second_check_rows.read_record(os.path.dirname(TABLE))
+    except ValueError as e:
+        problem(str(e))
+        return
+    if lines:
+        with open(TABLE, newline="", encoding="utf-8") as f:
+            for p in second_check_rows.record_problems(lines, list(csv.DictReader(f))):
+                problem(p)
+
+
 def check_source_checks():
     """table/source_checks.csv (date,t,v,k,N,new,checked): every change of the earliest known source of a step
     logged in table/source_changes.csv from SOURCE_CHECKS_FROM on, where the credit moves from one source to
@@ -1833,6 +1848,7 @@ def main():
     check_disputed(rows, man)
     check_retracted(rows)
     check_source_checks()
+    check_second_checks()
     check_upgrades(rows)
     for p in correct_credit.check_log(rows, os.path.dirname(TABLE)):
         problem(p)

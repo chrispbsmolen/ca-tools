@@ -8,6 +8,15 @@ least 30 days before its first use.
 
 
 
+## 2026-12-25: the 36 deposit rows entered on one checker pass the second
+
+- `ca_crosscheck` checked every column set of the 36 deposit rows entered since 2026-12-20 on one checker, and found
+  no gap (Second check, run 51701416688).
+- `table/second_checks.csv` lists them, with the version of the checker, the date and the run. The rows themselves
+  are not changed. `tools/consistency.py --check` compares the file with the table.
+- `tools/second_check_rows.py --record` writes the file from the results of a run, and the workflow skips the rows
+  it lists.
+
 ## 2026-12-24: a second check for deposit rows entered on one checker
 
 - `.github/workflows/second-check.yml`, started by hand, checks the deposit rows entered since a given date with
