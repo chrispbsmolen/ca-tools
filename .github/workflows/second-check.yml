@@ -5,7 +5,7 @@
 # with the date from which rows are taken). Each task downloads an array, compares its sha256 with the row's, and
 # checks a shard of it with ca_crosscheck. The outcome is the run summary and the artifact second-check-results.
 #
-# It never writes to the repository. The run is red when a row fails, and also when some row could not be checked.
+# Every job checks out the commit the run was started on. It never writes to the repository. The run is red when a row fails, and also when some row could not be checked.
 
 name: Second check
 
@@ -29,7 +29,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
-      sha: ${{ steps.plan.outputs.sha }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -51,7 +50,6 @@ jobs:
           mkdir -p plan
           python3 tools/second_check_rows.py --plan plan/plan.json --since "$SINCE" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "${PIPESTATUS[0]}" = 0 ]
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           python3 -c 'import json; print("matrix=" + json.dumps(json.load(open("plan/plan.json"))["tasks"]))' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -72,7 +70,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -105,7 +102,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
