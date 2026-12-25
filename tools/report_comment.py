@@ -12,8 +12,10 @@ to the run. The report is then not even downloaded.
           skip       the maintainer's own pull request that changes no submission: no comment
           trusted    only submission folders changed: the report of the run may be posted
           untrusted  anything else, or a list that is not complete: the comment is in --out
-  report_comment.py report FILE --out comment.md
-        the report of a trusted run, cut to MAX_BYTES, in which no @name notifies anybody
+  report_comment.py report FILE --assoc ASSOC --out comment.md
+        the report of a trusted run, cut to MAX_BYTES, in which no @name notifies anybody. When ASSOC, GitHub's
+        author_association, says the author has no merged pull request here, the link to the contributor sign-up
+        comes first (since 2026-12-25; before, only the log of the Contact details check had it)
 
 Standard library only. Tests: tools/tests_report/test_report_comment.py.
 """
@@ -27,6 +29,11 @@ MAX_CHARS = 65000
 MAX_PATHS = 20
 INSIDE = re.compile(r"submissions/[^/]+/.")
 DOCUMENTS = ("submissions/README.md", "submissions/example/")
+# the contributor sign-up of tools/pr_contact.py, and the associations that get it (this workflow checks out this file only)
+SIGNUP = "https://docs.google.com/forms/d/e/1FAIpQLSdDRHzErA-mZHYkOq7RYRXo2Dp3WdFUqzsNWoMQBjatKS1fVA/viewform"
+NEW = {"FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"}
+WELCOME = ("**First submission here?** Please fill in the [contributor sign-up](%s) once, so the maintainer can reach you. "
+           "Your email stays private and is never published. If you have done this already, there is nothing to do.\n\n" % SIGNUP)
 PLAIN = re.compile(r"[A-Za-z0-9._/+-]{1,200}")
 
 
@@ -82,9 +89,9 @@ def quiet(text):
     return re.sub(r"(@|&#0*64;?|&#[xX]0*40;?|&commat;)(?=[A-Za-z0-9])", "@\u200b", text)
 
 
-def report(data):
+def report(data, assoc=""):
     text = data[:MAX_BYTES].decode("utf-8", errors="ignore")
-    return quiet(text)[:MAX_CHARS]
+    return (WELCOME if assoc in NEW else "") + quiet(text)[:MAX_CHARS - len(WELCOME)]
 
 
 def main(argv=None):
@@ -98,6 +105,7 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     r = sub.add_parser("report")
     r.add_argument("file")
+    r.add_argument("--assoc", default="")
     r.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "paths":
@@ -106,7 +114,7 @@ def main(argv=None):
         print(word)
     else:
         with open(a.file, "rb") as f:
-            text = report(f.read())
+            text = report(f.read(), a.assoc)
     if text is not None:
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(text)

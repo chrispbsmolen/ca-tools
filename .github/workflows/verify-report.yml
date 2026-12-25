@@ -12,6 +12,7 @@
 # submissions/<slug>/ the comment is a FAIL message with those paths and a link
 # to the run; its report is not downloaded and nothing of it is posted
 # (since 2026-12-24; before, it was posted under a note that it is not trusted).
+# A first-time contributor's comment begins with the link to the contributor sign-up (since 2026-12-25).
 
 name: Verify report
 
@@ -72,6 +73,7 @@ jobs:
                    --run-url "$RUN_URL" --out comment.md)
           echo "$word"
           echo "WORD=$word" >> "$GITHUB_ENV"
+          echo "ASSOC=$assoc" >> "$GITHUB_ENV"
 
       - name: Get the report (text only, and only of a pull request that changes nothing but submissions)
         if: env.WORD == 'trusted'
@@ -81,7 +83,7 @@ jobs:
                  && [ -f report/comment.md ] && [ "$(cat report/head_sha.txt 2>/dev/null)" = "$HEAD_SHA" ]; }; then
             echo "The check stopped before producing a report ($CONCLUSION); see $RUN_URL" > report/comment.md
           fi
-          python3 base/tools/report_comment.py report report/comment.md --out comment.md
+          python3 base/tools/report_comment.py report report/comment.md --assoc "$ASSOC" --out comment.md
 
       - name: Comment on the pull request
         if: env.WORD == 'trusted' || env.WORD == 'untrusted'

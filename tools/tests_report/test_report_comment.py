@@ -19,6 +19,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import pr_contact  # noqa: E402
 import report_comment as rc  # noqa: E402
 
 WORKFLOW = os.path.join(REPO, ".github", "workflows", "verify-report.yml")
@@ -165,6 +166,11 @@ def main():
           and "mail @ home" in t, t)
     check("a long report is cut", len(rc.report(b"@a" * 100000)) <= rc.MAX_CHARS)
     check("a cut inside a character is no error", rc.report(b"x" * (rc.MAX_BYTES - 1) + "\u00e9".encode()).endswith("x"))
+    check("a first-timer's report begins with the sign-up", rc.report(b"Result", "FIRST_TIME_CONTRIBUTOR").startswith(
+          "**First submission here?**") and rc.SIGNUP in rc.report(b"Result", "NONE"))
+    check("nobody else's does", all(rc.report(b"Result", x) == "Result" for x in ("CONTRIBUTOR", "OWNER", "MEMBER", "")))
+    check("and it still fits", len(rc.report(b"@a" * 100000, "NONE")) <= rc.MAX_CHARS)
+    check("the sign-up is the one of the Contact details check", rc.SIGNUP == pr_contact.SIGNUP and rc.NEW == pr_contact.NEW)
 
     # 2. the workflow's steps
     check("the steps of the workflow are found", len(steps()) == 4, len(steps()))
@@ -175,6 +181,10 @@ def main():
     posted, calls = run_workflow(state([sub]))
     check("a submission alone: its report is posted, @names broken", posted is not None and "Result: PASS" in posted
           and "@torvalds" not in posted and "torvalds" in posted, posted)
+    check("a contributor with a merged pull request: no sign-up", rc.SIGNUP not in posted, posted)
+    posted, _ = run_workflow(state([sub], assoc="FIRST_TIME_CONTRIBUTOR"))
+    check("a first-timer: the sign-up, then the report", posted is not None and rc.SIGNUP in posted.split("Result: PASS")[0]
+          and "Result: PASS" in posted, posted)
     posted, _ = run_workflow(state([sub], count=4000))
     check("an incomplete list of files: nothing of the report", posted is not None and "VERIFIED" not in posted, posted)
     posted, _ = run_workflow(state([sub], head_now="b" * 40))

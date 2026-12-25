@@ -8,6 +8,13 @@ least 30 days before its first use.
 
 
 
+## 2026-12-25: the bot's comment links the contributor sign-up for first-timers
+
+- The comment with the result of the check begins with the link to the contributor sign-up when the author has no
+  merged pull request here. Before, the link was in the submission guide, the pull request template and the log of the
+  Contact details check, so someone whose checks passed might never see it.
+- Test: `tools/tests_report/test_report_comment.py`.
+
 ## 2026-12-25: the 36 deposit rows entered on one checker pass the second
 
 - `ca_crosscheck` checked every column set of the 36 deposit rows entered since 2026-12-20 on one checker, and found
