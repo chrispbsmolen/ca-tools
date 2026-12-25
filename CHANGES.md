@@ -8,6 +8,14 @@ least 30 days before its first use.
 
 
 
+## 2026-12-24: a second check for deposit rows entered on one checker
+
+- `.github/workflows/second-check.yml`, started by hand, checks the deposit rows entered since a given date with
+  `ca_crosscheck`, in shards (`tools/second_check_rows.py`). It downloads each array, compares its sha256 with the
+  row's, and reports which rows pass. The default date, 2026-12-20, takes the 36 rows named in the entries below.
+- It writes nothing to the table.
+- Test: `tools/tests_submission/test_second_check_rows.py`.
+
 ## 2026-12-24: a typing error in a claim's size no longer stops the check
 
 - After the change below, a claim with fewer columns than its strength (k below t), or another size no array can have,

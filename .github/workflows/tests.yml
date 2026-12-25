@@ -120,6 +120,8 @@ jobs:
         run: python3 tools/tests_submission/test_external_download.py
       - name: Deposit claims checked in shards (plan, shards, result, entry, waiting, refusals)
         run: python3 tools/tests_submission/test_deposit_shards.py
+      - name: Second check of deposit rows entered on one checker (tools/second_check_rows.py)
+        run: python3 tools/tests_submission/test_second_check_rows.py
       - name: Slow claims.csv arrays checked in shards after the merge (deferred, waiting, entry, refusals)
         run: python3 tools/tests_submission/test_claim_shards.py
       - name: Shards by column pairs and the memory-aware plan

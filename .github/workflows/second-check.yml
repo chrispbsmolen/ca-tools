@@ -1,0 +1,140 @@
+# Check deposit rows again with the second checker (tools/second_check_rows.py).
+#
+# Since 2026-12-24 an array enters the table only when both ca_verify and ca_crosscheck pass it. Rows of arrays kept
+# in a deposit that entered before that had one checker. The maintainer starts this workflow by hand ("Run workflow",
+# with the date from which rows are taken). Each task downloads an array, compares its sha256 with the row's, and
+# checks a shard of it with ca_crosscheck. The outcome is the run summary and the artifact second-check-results.
+#
+# It never writes to the repository. The run is red when a row fails, and also when some row could not be checked.
+
+name: Second check
+
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "rows entered since this date (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-20"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: second-check
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          # what the plan reads: the repository is 6.6 GB
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /*.c
+            /tools/
+            /table/*.csv
+            /table/*.py
+      - name: Plan the shards
+        id: plan
+        env:
+          SINCE: ${{ github.event.inputs.since }}
+        run: |
+          mkdir -p plan
+          python3 tools/second_check_rows.py --plan plan/plan.json --since "$SINCE" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${PIPESTATUS[0]}" = 0 ]
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 -c 'import json; print("matrix=" + json.dumps(json.load(open("plan/plan.json"))["tasks"]))' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: second-check-plan
+          path: plan/
+          retention-days: 7
+
+  run:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 6           # every task downloads from Zenodo
+      matrix:
+        task: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /*.c
+            /tools/
+            /table/*.csv
+            /table/*.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: second-check-plan
+          path: plan
+      - name: Run the shard
+        env:
+          TASK: ${{ matrix.task }}
+        run: timeout 335m python3 tools/second_check_rows.py --run plan/plan.json --task "$TASK" --out out --threads 4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: second-check-task-${{ matrix.task }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  collect:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /*.c
+            /tools/
+            /table/*.csv
+            /table/*.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: second-check-plan
+          path: plan
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: second-check-task-*
+          path: tasks
+          merge-multiple: true
+      - name: Combine the shards
+        run: |
+          rc=0
+          python3 tools/second_check_rows.py --results plan/plan.json --tasks tasks --out results > /dev/null || rc=$?
+          cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "RC=$rc" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: second-check-results
+          path: |
+            results/
+            tasks/
+          retention-days: 90
+      - name: Fail unless every row passes
+        run: '[ "$RC" = 0 ]'
