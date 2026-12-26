@@ -44,6 +44,8 @@ ID_RE = re.compile(r"^t\d+-v\d+-k\d+-\d+$")
 # table or repository, where the test then builds its own rows. They read no size, so they neither count as a
 # read nor make their callers one. (file relative to the repository, unit) -> what it copies.
 COPY_ONLY = {
+    ("tools/tests_submission/test_long_check.py", "empty_table"):
+        "the lists of table/ that the checks read, and the headers of the table, its manifests and derived files",
     ("tools/tests_submission/test_above_rule.py", "small_table"):
         "the support files of table/ into a synthetic table of two baseline rows",
     ("tools/tests_upgrade/test_upgrades.py", "make_repo"):

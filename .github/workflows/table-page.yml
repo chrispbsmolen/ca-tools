@@ -360,7 +360,7 @@ jobs:
                 msg="Merged, but the check of the arrays of \`$slug\` could not be finished on main at $stamp, so none was added yet. This says nothing against them. Report below."
               fi
               echo "::warning::external submission $slug: some arrays were left out; see the run summary"
-              { echo "# Arrays left out"; echo; echo "Checked on main at $stamp. The arrays marked LEFT OUT are not in the table: their check could not be finished here, which says nothing against them. Those marked PASS are in the table. Delete this file to check the ones left out again."; echo; echo '```'; tail -n 1000 "out/ext-$slug.txt"; echo '```'; } > "submissions/$slug/NOT_APPLIED.md"
+              { echo "# Arrays left out"; echo; echo "Checked on main at $stamp. The arrays marked LEFT OUT are not in the table: their check could not be finished here, which says nothing against them. Those marked PASS are in the table. One that was too large is checked next in parts over several runs (long-check.yml) and enters when it passes. For the others, delete this file to check them again."; echo; echo '```'; tail -n 1000 "out/ext-$slug.txt"; echo '```'; } > "submissions/$slug/NOT_APPLIED.md"
             else
               echo "::warning::external submission $slug did not pass on main and was not added; see the run summary"
               msg="Merged, but \`$slug\` did not pass when its deposit arrays were checked on main at $stamp, so nothing was added to the table. Report below."
@@ -486,7 +486,7 @@ jobs:
               msg="Merged: the exact check of \`$slug\` ran on main (certificate-check.yml) and its VERIFIED rows were entered at $stamp. Entries that stayed SCREENED, if any, are listed below."
             else
               if [ "$rc" = 3 ]; then
-                why="No entry passed the exact check in time (over the budget, or shards that did not finish), so every entry stays SCREENED."
+                why="No entry passed the exact check in time (over the budget, or shards that did not finish), so every entry stays SCREENED. An array over the budget is checked next in parts over several runs (long-check.yml), and enters as VERIFIED when it passes."
               else
                 echo "::warning::upgrade request $slug did not pass on main and was not added"
                 why="The request did not pass on main, so nothing was added to the table."
@@ -502,6 +502,53 @@ jobs:
             fi
           done
           rm -rf upres up_runs.txt c.md
+      - name: Add the arrays whose full check in parts has finished (long-check.yml)
+        env:
+          CA_TOOLS_MERGED: "1"   # judged at its pull request; an array since overtaken still enters (tools/check_submission.py)
+        run: |
+          : > applied_long.txt; : > settle.txt
+          python3 tools/long_check.py items > long_items.txt
+          [ -s long_items.txt ] || { echo "No array waits for a full check in parts."; exit 0; }
+          cc -O3 -pthread -o ca_verify ca_verify.c
+          cc -O3 -pthread -o ca_crosscheck tools/ca_crosscheck.c
+          stamp=$(git rev-parse --short HEAD)
+          mkdir -p out
+          while read -r sha slug index hours; do
+            d="longres/$sha"
+            got=$(python3 tools/long_check.py fetch "long-result-$sha" --repo "$GITHUB_REPOSITORY" --out "$d" < /dev/null) || got=none
+            [ "$got" = found ] || continue
+            if ! python3 tools/table_run.py may-start --minutes "$(( START_MINUTES + 30 ))"; then echo "$slug" >> deferred.txt; continue; fi
+            rc=0
+            if [ -f "submissions/$slug/upgrade.csv" ]; then
+              python3 tools/check_upgrades.py "submissions/$slug" --table-dir table \
+                --apply-result "$d" --apply --out "out/long-$sha" > "out/long-$sha.txt" 2>&1 < /dev/null || rc=$?
+            else
+              python3 tools/external_array.py "submissions/$slug" --table-dir table --ca-verify ./ca_verify --threads "$THREADS" \
+                --budget-minutes "$BUDGET_MINUTES" --exact-result "$d" --apply > "out/long-$sha.txt" 2>&1 < /dev/null || rc=$?
+            fi
+            case "$rc" in
+              0) echo "$slug" >> applied_long.txt; echo "$slug" >> settle.txt
+                 msg="The full check of an array of \`$slug\` has finished on main, in parts over several runs. Both checkers pass it, and it is in the table as VERIFIED since $stamp." ;;
+              1) echo "::error::the full check in parts of $sha ($slug) did not pass; see the run summary"
+                 python3 tools/long_check.py refuse "$sha" --why "out/long-$sha.txt" < /dev/null
+                 msg="The full check of an array of \`$slug\` in parts over several runs did not pass, so no VERIFIED row was added. Report below." ;;
+              *) echo "::warning::the result for $sha ($slug) could not be entered now (exit $rc); the next run tries again"; msg="" ;;
+            esac
+            { echo "## full check in parts: $slug, $sha"; echo '```'; tail -n 60 "out/long-$sha.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            [ -n "$msg" ] || continue
+            # the pull request of the submission; a request that this workflow queued (<slug>-exact) has none of its own
+            pr=""
+            for f in "submissions/$slug" "submissions/${slug%-exact}"; do
+              added=$(git log --diff-filter=A --format=%H -- "$f" < /dev/null | tail -n 1)
+              [ -n "$added" ] && pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$added/pulls" --jq '.[0].number' < /dev/null 2>/dev/null || true)
+              case "$pr" in ''|*[!0-9]*) pr="" ;; *) break ;; esac
+            done
+            if [ -n "$pr" ]; then
+              mkdir -p "$RUNNER_TEMP/comments"
+              { echo "$msg"; echo; echo '```'; tail -n 60 "out/long-$sha.txt" | head -c 50000; echo '```'; } > "$RUNNER_TEMP/comments/$pr.long-$sha.md"   # posted after the push
+            fi
+          done < long_items.txt
+          rm -rf longres
       - name: Add the rows of merged construction certificates not yet in the table
         env:
           CA_TOOLS_MERGED: "1"   # judged at its pull request; an array since overtaken still enters (tools/check_submission.py)
@@ -615,6 +662,10 @@ jobs:
         run: |
           git add README.md docs/index.html docs/derived.html table/wanted.csv table/lower_bounds.csv table/README.md table/ca_table.rda table/ca_table.csv table/MANIFEST.csv table/arrays table/derived.csv table/ca_frame.csv table/source_changes.csv table/ca_table.csv.gz table/certificates table/EXTERNAL.csv table/constant_rows.csv table/constructions table/priority.csv
           git add submissions/*/NOT_APPLIED.md 2>/dev/null || true
+          # a folder whose last array came from long-check.yml has nothing left to report
+          while read -r s; do
+            [ -n "$s" ] && [ -n "$(python3 tools/long_check.py settle "$s" < /dev/null)" ] && git rm -q --cached "submissions/$s/NOT_APPLIED.md"
+          done < <(sort -u settle.txt 2>/dev/null) || true
           while read -r s; do [ -n "$s" ] && git add "submissions/$s/upgrade.csv"; done < queued.txt
           if git diff --cached --quiet; then
             echo "Nothing changed."
@@ -623,7 +674,7 @@ jobs:
           # the commit is made by the workflow, so it carries the workflow's identity
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cat applied_cert.txt applied_up.txt applied_con.txt >> applied.txt 2>/dev/null || true
+          cat applied_cert.txt applied_up.txt applied_con.txt applied_long.txt >> applied.txt 2>/dev/null || true
           if [ -s applied.txt ]; then
             git commit -q -m "Add submissions $(tr '\n' ' ' < applied.txt)to the table (checked again on main); regenerate table page, counts and R data file"
           else
@@ -656,6 +707,11 @@ jobs:
             gh workflow run certificate-check.yml --repo "$GITHUB_REPOSITORY" --ref main -f slug="$s" \
               || echo "::warning::could not start certificate-check.yml for $s; start it by hand (Run workflow, slug $s)"
           done < queued.txt
+          # arrays over the budget of certificate-check.yml: their full check runs in parts (a run already going is not disturbed)
+          if [ -n "$(python3 tools/long_check.py items)" ]; then
+            gh workflow run long-check.yml --repo "$GITHUB_REPOSITORY" --ref main \
+              || echo "::warning::could not start long-check.yml; it starts by itself once a day"
+          fi
       - name: Tell the pull requests (only now that it is in the table)
         if: steps.commit.outputs.pushed != 'no'
         run: |

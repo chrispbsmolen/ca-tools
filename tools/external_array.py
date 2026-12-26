@@ -700,8 +700,15 @@ def main(argv=None):
         os.makedirs(a.keep, exist_ok=True)
     stamp = "external_array %s %s %s" % (cs.git_short_sha(), datetime.date.today().isoformat(),
                                          cs.machine_tag())
+    only = None
+    if a.exact_result:
+        with open(os.path.join(a.exact_result, "result.json"), encoding="utf-8") as f:
+            doc = json.load(f)["plan"]
+        only = {p["index"] for p in doc["entries"]} if doc.get("long") else None
     results, ok, waiting, faults, left = [], True, 0, 0, []
     for i, raw in enumerate(claims, 1):
+        if only is not None and i - 1 not in only:          # tools/long_check.py: a result for one claim
+            continue
         print("claim %d: %s" % (i, raw.get("location", "")[:100]), file=sys.stderr, flush=True)
         if (raw.get("sha256") or "").strip().lower() in mine:
             print("  IN THE TABLE already, entered from this submission", flush=True)

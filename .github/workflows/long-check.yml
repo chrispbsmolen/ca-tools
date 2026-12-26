@@ -1,0 +1,181 @@
+# The full check of arrays too large for one run of certificate-check.yml (tools/long_check.py).
+#
+# An array over the budget of certificate-check.yml (400 core-hours) is cut into parts of at most 2.5 hours by the
+# doubled estimate. Each run of this workflow takes one array and runs up to 60 of its parts, at most 10 at a time, so
+# that at least 10 of the 20 runners stay free for new submissions. What the parts printed is kept in the artifact
+# long-state-<sha>. The run then starts the next one, until every part is there; the combined verdict is saved as
+# long-result-<sha>, and table-page.yml, started at the end, decides it again from the parts and enters the row.
+#
+# table-page.yml starts this workflow when an array is left for it, and it also starts once a day, so that a chain that
+# broke goes on. With nothing to do it ends in a minute. A run in which no part finished does not start another: it
+# is red, and the daily start tries again. Every part runs at the commit the plan was made at, so all use the same
+# checkers. It never writes to the repository.
+
+name: Long check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * *"
+
+permissions:
+  contents: read
+  actions: write          # to start the next run and table-page.yml
+
+concurrency:
+  group: long-check
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  plan:
+    if: github.repository == 'chrispbsmolen/ca-tools' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      commit: ${{ steps.plan.outputs.commit }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /*.c
+            /tools/
+            /table/*.csv
+            /table/*.py
+            /submissions/*/NOT_APPLIED.md
+            /submissions/*/upgrade.csv
+            /submissions/*/external.csv
+      - name: Choose an array and the parts to run
+        id: plan
+        run: |
+          python3 tools/long_check.py items > items.txt
+          { echo "Arrays waiting for their full check (sha256, submission, claim, core-hours by the doubled estimate):"; echo '```'; cat items.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          sha=""
+          while read -r x slug index hours; do
+            got=$(python3 tools/long_check.py fetch "long-result-$x" --repo "$GITHUB_REPOSITORY" --out "seen/$x" < /dev/null)
+            if [ "$got" = found ]; then
+              echo "$x of $slug is checked; table-page.yml enters it" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            sha=$x; break
+          done < items.txt
+          [ -n "$sha" ] || { echo "Nothing to check." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          python3 tools/long_check.py fetch "long-state-$sha" --repo "$GITHUB_REPOSITORY" --out "long/$sha"
+          python3 tools/long_check.py plan "$sha" --state long | tee -a "$GITHUB_STEP_SUMMARY"
+          matrix=$(python3 tools/long_check.py batch "$sha" --state long)
+          commit=$(python3 -c 'import json, re, sys; c = json.load(open(sys.argv[1]))["commit"]; assert re.fullmatch("[0-9a-f]{40}", c); print(c)' "long/$sha/plan.json")
+          { echo "sha=$sha"; echo "commit=$commit"; echo "matrix=$matrix"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.plan.outputs.sha != ''
+        with:
+          name: long-work
+          path: long/
+          retention-days: 7
+
+  run:
+    needs: plan
+    if: needs.plan.outputs.sha != '' && needs.plan.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        task: ${{ fromJSON(needs.plan.outputs.matrix || '[]') }}
+    env:
+      SHA: ${{ needs.plan.outputs.sha }}
+      TASK: ${{ matrix.task }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /*.c
+            /tools/
+            /table/*.csv
+            /table/*.py
+            /table/arrays/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: long-work
+          path: long
+      - name: Run the part
+        # a part that does not finish leaves no output that counts; a later run takes it again
+        run: |
+          slug=$(python3 -c 'import json, re, sys; s = json.load(open(sys.argv[1]))["slug"]; assert re.fullmatch("[A-Za-z0-9._-]+", s); print(s)' "long/$SHA/plan.json")
+          timeout 340m python3 tools/check_upgrades.py "submissions/$slug" --run "long/$SHA/plan.json" \
+            --task "$TASK" --out out --threads 4 || echo "::warning::part $TASK did not finish; a later run takes it again"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: long-part-${{ matrix.task }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  collect:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SHA: ${{ needs.plan.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /*.c
+            /tools/
+            /table/*.csv
+            /table/*.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: long-work
+          path: long
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: long-part-*
+          path: parts
+          merge-multiple: true
+      - name: Keep the finished parts
+        id: keep
+        run: |
+          mkdir -p parts
+          read -r new left <<< "$(python3 tools/long_check.py collect "$SHA" --state long --new parts)"
+          echo "$new parts finished in this run, $left left." >> "$GITHUB_STEP_SUMMARY"
+          { echo "new=$new"; echo "left=$left"; } >> "$GITHUB_OUTPUT"
+          [ "$left" != 0 ] || python3 tools/long_check.py result "$SHA" --state long | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: long-state-${{ needs.plan.outputs.sha }}
+          path: long/${{ needs.plan.outputs.sha }}/
+          retention-days: 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.keep.outputs.left == '0'
+        with:
+          name: long-result-${{ needs.plan.outputs.sha }}
+          path: long/${{ needs.plan.outputs.sha }}/result/
+          retention-days: 90
+      - name: Go on
+        env:
+          NEW: ${{ steps.keep.outputs.new }}
+          LEFT: ${{ steps.keep.outputs.left }}
+        run: |
+          if [ "$LEFT" = 0 ]; then gh workflow run table-page.yml --repo "$GITHUB_REPOSITORY" --ref main; fi
+          if [ "$LEFT" != 0 ] && [ "$NEW" = 0 ]; then
+            echo "::error::no part finished in this run, so it does not start the next one; the daily start tries again"
+            exit 1
+          fi
+          gh workflow run long-check.yml --repo "$GITHUB_REPOSITORY" --ref main

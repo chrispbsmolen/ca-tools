@@ -1367,6 +1367,8 @@ def form_apply_result(sub, slug, a):
     for i, raw in enumerate(entries or []):
         if not ok:
             break
+        if res["plan"].get("long") and i not in plan:        # tools/long_check.py: a result for one entry
+            continue
         c = dict(kind=raw.get("kind", ""), sha=raw.get("sha256", ""), lines=[], reasons=[])
         try:
             e = resolve(raw, ctx, seen)

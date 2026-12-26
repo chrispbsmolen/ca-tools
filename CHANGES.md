@@ -8,6 +8,16 @@ least 30 days before its first use.
 
 
 
+## 2026-12-26: arrays too large for one run are checked in full in parts
+
+- An array whose exact check was over the budget of `certificate-check.yml` (400 core-hours by the doubled estimate) stayed
+  SCREENED, or out of the table when it was too large even to be screened. Now `long-check.yml` checks it in full with both
+  checkers, in parts of at most 2.5 hours over several runs. Finished parts are kept, and a part that breaks off is run
+  again on its own. When every part is there, `tools/ca_shard_merge.py` proves that every set of t columns was checked exactly
+  once, and the array enters as VERIFIED. At most 10 parts run at a time, so new submissions do not wait for them. The
+  limit is 6,000 core-hours per array.
+- `tools/long_check.py`; test: `tools/tests_submission/test_long_check.py`.
+
 ## 2026-12-26: an array whose check cannot be finished no longer holds back the rest of its deposit
 
 - An array kept in a deposit (`external.csv`) whose check could not be finished kept every array of its submission out of

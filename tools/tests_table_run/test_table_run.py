@@ -133,7 +133,8 @@ def main():
     check(y.count("gh pr comment") == 1 and y.index("gh pr comment") > y.index("git push"),
           "table-page.yml comments on a pull request only after the push")
     loops = len(re.findall(r"^          for slug in \$(?:slugs|pending); do$", y, re.M))
-    check(loops == 5 and y.count("table_run.py may-start") == loops, "each of its %d loops asks before it starts a submission" % loops)
+    loops += len(re.findall(r"^          while read -r sha slug index hours; do$", y, re.M))      # arrays from long-check.yml
+    check(loops == 6 and y.count("table_run.py may-start") == loops, "each of its %d loops asks before it starts a submission" % loops)
     check("queue: max" in y and "cancel-in-progress: true" not in y, "its runs queue, none is cancelled")
     print("\n%d passed, %d failed" % (RESULT[True], RESULT[False]))
     return 1 if RESULT[False] else 0
