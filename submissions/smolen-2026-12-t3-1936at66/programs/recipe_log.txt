@@ -1,0 +1,21 @@
+program sources
+523be153488dc7c5ca8d203d4f480b21ae7254d6ab433c8d43c505133ff095ef  submissions/smolen-2026-12-t3-1936at66/programs/search.c
+4c99d14c4ca86af900903b3b24c1b4b8fe0403f6b45961883ae9692f83aac690  submissions/smolen-2026-12-t3-1936at66/programs/build.c
+compiler: cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
++ cc -O2 -o search search.c
++ cc -O2 -o build build.c
++ ./search 11 0 1 2 4 7 classes.txt
+search: q=11 points=0,1,2,4,7 classes apart from a given class: 430 of 1330
+search: best = 16 classes (|K| = 6 with label 0, |V| = 10 with own labels), sets K visited = 433020, greedy-only steps = 0
+search: K = (0,0,0) (1,0,0) (2,0,0) (4,0,0) (5,0,0) (7,0,0)
+search: V = (3,0,0) (6,0,0) (8,0,0) (9,0,0) (10,0,0) (1,2,1) (4,6,3) (0,8,4) (7,10,5) (2,7,9)
+49e937981f56893bd6077d83beb3fb70a7a5b96f9cf53970541190f3be078bbc  classes.txt
++ ./build classes.txt CA_66_3_1936_2.txt
+build: classes with label 0: 6, classes with own labels: 10, words: 1936
+build: words equal to another word: 0, words that agree with one of two others in every coordinate: 0
+build: block P, column pairs or triples missing a required pattern: 0
+build: array written, 66 rows, 1936 columns
+build: sets of three columns: 1207512240, sets missing a triple: 0
+build: all tests passed
+b6b3d45745b3b012b3137d19c056fd3e80f1e5a7ba7c2518840162faacd1b63a  CA_66_3_1936_2.txt
+output in /tmp/tmp.q2fwNplHgP
