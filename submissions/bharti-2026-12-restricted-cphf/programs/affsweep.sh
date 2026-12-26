@@ -1,0 +1,10 @@
+#!/bin/bash
+# affsweep.sh <plan> <tag> <workers> <secs per column> <secs per kind> <seed>: runs aff.c on every line of the plan (affplan.mjs) at low priority. A family that reaches the table's number of columns Kt (match) or more (record) is checked
+# by check/famcheck; small arrays are also written out and checked by check/bitcheck. Good families: fam/F_T_q_m_pairs_K.txt, one result line each in out/<tag>/log.txt. End early: touch out/<tag>/stop.
+cd "$(dirname "$0")"; P=$1; tag=$2; W=$3; SC=$4; ST=$5; SD=$6; O=out/$tag; mkdir -p $O fam; rm -f $O/stop; rmdir $O/lock 2>/dev/null; [ -f $O/next ] || echo 0 > $O/next
+one() { local T q m p k0 kx Kt N nx Ke open; read -r T q m p k0 kx Kt N nx Ke open <<< "$1"; local n=${T}_${q}_${m}_${p//,/-}; local f=$O/F_$n.txt; [ $k0 -gt $((Kt+1)) ] && k0=$((Kt+1)); local r K c b= tag2=low; r=$(nice -n 15 ./aff $T $q $m $p $k0 $kx $SC $ST $SD $f 0.32 0.28 6 2>/dev/null | tail -1); K=$(grep -oE 'K=[0-9]+' <<< "$r" | cut -d= -f2); K=${K:-0}
+  if [ $K -ge $Kt ] && [ $K -gt 0 ]; then c=$(nice -n 15 ../check/famcheck $f $T $q $p | tail -1); if [ "${c:0:4}" != PASS ] || ! grep -q "N=$N\$" <<< "$c"; then tag2="PROBLEM ${c:0:90}"; else tag2=match; [ $K -gt $Kt ] && tag2=record; cp $f fam/F_${n}_$K.txt
+      if [ $((N*K)) -lt 3000000 ]; then ../check/famcheck $f $T $q $p $O/ca_$n.txt > /dev/null; b=" $(nice -n 15 ../check/bitcheck $O/ca_$n.txt $T $q | cut -c1-4)"; rm -f $O/ca_$n.txt; [ "$b" = " PASS" ] || tag2="PROBLEM bitcheck$b"; fi; fi; fi
+  echo "$(date +%H:%M) $tag2 T=$T q=$q m=$m pairs=$p K=$K table=$Kt N=$N next=$nx open=$open$b" >> $O/log.txt; }
+work() { local n l; while [ ! -f $O/stop ]; do while ! mkdir $O/lock 2>/dev/null; do sleep 0.3; done; n=$(($(cat $O/next)+1)); echo $n > $O/next; rmdir $O/lock; l=$(sed -n "${n}p" $P); [ -n "$l" ] || break; one "$l"; done; }
+for ((i=0;i<W;i++)); do work & sleep 1; done; wait; echo "end $(date +%H:%M): $(grep -c ' record ' $O/log.txt) records, $(grep -c ' match ' $O/log.txt) matches, $(grep -c PROBLEM $O/log.txt) problems of $(grep -c 'T=' $O/log.txt) kinds"
