@@ -15,6 +15,19 @@ WEB = "https://zenodo.org/records/1/files/"
 OVER = "- over_budget: over the budget of this request; the entry stays SCREENED\n"
 
 
+def empty_table(td):
+    """the lists of table/ that the checks read (references and the like), and the table itself without its rows"""
+    for f in os.listdir(os.path.join(REPO, "table")):
+        if f.endswith((".csv", ".py")):
+            shutil.copy(os.path.join(REPO, "table", f), td)
+    for f in ("ca_table.csv", "MANIFEST.csv", "EXTERNAL.csv", "derived.csv", "ca_frame.csv"):
+        path = os.path.join(td, f)
+        with open(path, encoding="utf-8", newline="") as fh:
+            header = fh.readline()
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(header)
+
+
 def main():
     fails = 0
 
@@ -27,13 +40,11 @@ def main():
     rng = random.Random(5)
     os.environ["CA_TOOLS_MERGED"] = "1"          # as in table-page.yml
     with tempfile.TemporaryDirectory(prefix="long-") as d:
-        root, files, state = os.path.join(d, "repo"), os.path.join(d, "files"), os.path.join(d, "long")
-        td, subs = os.path.join(root, "table"), os.path.join(root, "submissions")
+        place, files, state = os.path.join(d, "repo"), os.path.join(d, "files"), os.path.join(d, "long")
+        td, subs = os.path.join(place, "table"), os.path.join(place, "submissions")
         os.makedirs(td); os.makedirs(subs); os.makedirs(files)
-        for f in os.listdir(os.path.join(REPO, "table")):
-            if f.endswith((".csv", ".py")):
-                shutil.copy(os.path.join(REPO, "table", f), td)
-        git = lambda *a: subprocess.run(["git", "-C", root, "-c", "user.name=T", "-c", "user.email=t@example.org"] + list(a), check=True, stdout=subprocess.DEVNULL)
+        empty_table(td)
+        git = lambda *a: subprocess.run(["git", "-C", place, "-c", "user.name=T", "-c", "user.email=t@example.org"] + list(a), check=True, stdout=subprocess.DEVNULL)
         git("init", "-q"); git("add", "."); git("commit", "-q", "-m", "x")
         exe = os.path.join(d, "ca_verify")
         subprocess.check_call(["cc", "-O2", "-pthread", "-o", exe, os.path.join(REPO, "ca_verify.c")])
@@ -78,7 +89,7 @@ def main():
             return out
 
         def call(*a):
-            return ds.run([LONG] + list(a) + ["--root", root, "--state", state])
+            return ds.run([LONG] + list(a) + ["--root", place, "--state", state])
 
         def planned(x):
             """the plan, cut into two parts for the first checker and two for the second"""
@@ -93,7 +104,7 @@ def main():
         # --- an upgrade request with two arrays -------------------------------------------------------------
         a, b = ds.claim(files, "a.txt", wide()), ds.claim(files, "b.txt", wide(gap=True))
         up = screened("test-long", [a, b])
-        got = lc.items(root)
+        got = lc.items(place)
         check("both arrays of the request are found, each on its own", {(x["slug"], x["index"], x["sha"]) for x in got}
               == {("test-long-exact", 0, a["sha256"]), ("test-long-exact", 1, b["sha256"])}, got)
         xa, xb = (next(x for x in got if x["sha"] == c["sha256"]) for c in (a, b))
@@ -126,7 +137,7 @@ def main():
               and "credit: Test Person" in ver[0]["notes"], txt)
         check("the folder keeps its note while an array waits", call("settle", "test-long-exact")[1] == ""
               and os.path.exists(os.path.join(up, "NOT_APPLIED.md")))
-        check("the array entered is off the list", [x["sha"] for x in lc.items(root)] == [b["sha256"]])
+        check("the array entered is off the list", [x["sha"] for x in lc.items(place)] == [b["sha256"]])
 
         planned(xb); b12 = b["sha256"][:12]
         call("collect", b12, "--new", parts(xb))
@@ -138,14 +149,14 @@ def main():
         check("it does not enter", rc == 1 and open(os.path.join(td, "ca_table.csv")).read() == before, txt)
         open(os.path.join(d, "why.txt"), "w").write("a gap")
         rc, txt = call("refuse", b12, "--why", os.path.join(d, "why.txt"))
-        check("and is not checked again", rc == 0 and not lc.items(root)
+        check("and is not checked again", rc == 0 and not lc.items(place)
               and "did not pass: " + b12 in open(os.path.join(up, "NOT_APPLIED.md")).read(), txt)
 
         # --- a result that was changed ----------------------------------------------------------------------
         p = os.path.join(res, "tasks", "u0-s1.txt"); keep = open(p).read()
         os.remove(p)
         c = ds.claim(files, "c.txt", wide()); up2 = screened("test-long-2", [c])
-        xc = lc.items(root)[0]; planned(xc); c12 = c["sha256"][:12]
+        xc = lc.items(place)[0]; planned(xc); c12 = c["sha256"][:12]
         call("collect", c12, "--new", parts(xc)); call("result", c12)
         rc2 = os.path.join(state, c12, "result")
         os.remove(os.path.join(rc2, "tasks", "u0-x1.txt"))
@@ -153,14 +164,15 @@ def main():
         check("a result with a part missing is refused when it is entered", rc == 1 and "the shard outputs say incomplete" in txt, txt)
 
         # --- claims of a deposit left out as too large ------------------------------------------------------
-        e, f, g = (ds.claim(files, n, wide()) for n in ("e.txt", "f.txt", "g.txt"))
+        two = lambda: ds.oa9(rng) + ds.oa9(rng)          # 18 rows: a tie with the arrays above would not enter
+        e, f, g = (ds.claim(files, n, two()) for n in ("e.txt", "f.txt", "g.txt"))
         sub = os.path.join(subs, "test-left"); os.makedirs(sub)
         with open(os.path.join(sub, "external.csv"), "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=ds.ea.EXT_CLAIMS_HEADER, lineterminator="\n"); w.writeheader(); w.writerows([e, f, g])
         note = os.path.join(sub, "NOT_APPLIED.md")
         open(note, "w").write("claim 1: x\n  LEFT OUT download incomplete: 0 of 9 bytes\nclaim 2: y\nnote: builds_on: z\n"
                               "  LEFT OUT too large to screen here: 1 of 20 windows done in the time per array\nclaim 3: z\n  PASS verified\n")
-        want = [x for x in lc.items(root) if x["slug"] == "test-left"]
+        want = [x for x in lc.items(place) if x["slug"] == "test-left"]
         check("of a deposit, the claim left out as too large is taken, and no other", [(x["index"], x["sha"], x["kind"]) for x in want]
               == [(1, f["sha256"], "deposit")], want)
         planned(want[0]); f12 = f["sha256"][:12]
