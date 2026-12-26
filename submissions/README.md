@@ -489,7 +489,11 @@ array cannot be finished (the deposit does not deliver the file though
 asked several times, or the array is too large even to be screened in the
 time per array), that array is left out, the others are added, and
 `NOT_APPLIED.md` names it. This says nothing against the array; deleting
-the file checks only the arrays left out. A maintainer can
+the file checks only the arrays left out. One that was too large needs
+nothing more from you: like an array that entered as SCREENED because its
+full check was over the budget, it is checked in full in parts over
+several runs (`long-check.yml`), at most 10 machines at a time, and enters
+as VERIFIED when both checkers pass it. This can take days. A maintainer can
 also run the same command by hand on a larger machine before the merge
 (60 minutes per array by default). The table then names the exact array,
 where it is and how it was checked, without holding a copy, and the page
