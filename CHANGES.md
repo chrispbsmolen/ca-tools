@@ -22,6 +22,15 @@ least 30 days before its first use.
 - Tests: `tools/tests_submission/test_external_download.py`, `tools/tests_submission/test_deposit_shards.py`,
   `tools/tests_table_run/test_table_run.py`.
 
+## 2026-12-26: many small covering perfect hash families in one submission
+
+- `certificate-check.yml` gave every family two jobs, one for its exact check and one for the hash of its array. GitHub
+  runs at most 256 jobs at once from one list, so `bharti-2026-12-restricted-cphf`, with 133 families of a second or
+  less each, could not be checked, and 8 of them would have entered as SCREENED for want of jobs. Now up to 20 small
+  families share a job. Each is still checked on its own, with output files of its own, and the results are combined
+  as before.
+- Test: `tools/cphf/tests/test_certificates.py`.
+
 ## 2026-12-25: a correction of the notes of an entered submission no longer fails
 
 - A pull request that changes only the notes (`HOW.md`) of a submission already in the table was checked in full, and

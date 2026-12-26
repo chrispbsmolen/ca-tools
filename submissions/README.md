@@ -618,8 +618,8 @@ checked exactly on GitHub when that doubled estimate fits in at most 20
 shards of at most 5 hours each on 4 cores, which is 400 core-hours. The
 whole submission shares one budget of the same 400 core-hours and 250
 jobs, taken by its families in the order of `certificates.csv`. A small
-family takes only the time it needs, so a submission of many small
-families is checked in full. (Before 2026-11-02 each family used up a
+family takes only the time it needs, and up to 20 small families share
+a job, so a submission of many small families is checked in full. (Before 2026-11-02 each family used up a
 whole shard of 20, and families after the 20th were screened.)
 
 Within the budget the rows enter as VERIFIED. A family over the budget,
