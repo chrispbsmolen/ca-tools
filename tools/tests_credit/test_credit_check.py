@@ -91,16 +91,19 @@ def file_named_arrays():
     import builds_on as _bo
     assert _bo.named_arrays("from CA_175_2_3927_7.txt and CA(9; 2, 4, 3)") == [(9, 2, 4, 3), (175, 2, 3927, 7)]
     assert _bo.named_arrays("CA_12_2_11_2_ab12.txt.gz, CA_12_2_11_2.txt") == [(12, 2, 11, 2)]
-    # a file name with a hash part names one array: only that array's row is read, not every row of the size.
-    # The table holds two arrays CA(15; 2, 20, 3), one of the CA Extender data and one built here by tabu search.
+    # a file name with a hash part names one array: only that array's row is read, not every row of the size
+    # (two made-up arrays of one size, with different methods)
     assert _bo.named_hashes("CA_12_2_11_2_ab12.txt.gz, CA_12_2_11_2.txt") == {(12, 2, 11, 2): ["ab12"]}
-    assert _bo.named_hashes("CA(15; 2, 20, 3)") == {}
-    both = _bo.from_start("with a CA(15; 2, 20, 3)", refs, rows)
-    assert "caex-tjaa2021" in both and "tabu-n2004" in both, both
-    assert _bo.from_start("with the first 16 columns of CA_15_2_20_3_fd13075b.txt", refs, rows) == ["tabu-n2004"]
-    assert _bo.from_start("with CA_15_2_20_3_b480f9cf.txt", refs, rows) == ["caex-tjaa2021"]
+    assert _bo.named_hashes("CA(12; 2, 11, 2)") == {}
+    made_refs = {i: dict(id=i, reference=i, doi="", keywords=None) for i in ("method-one", "method-two")}
+    made = [dict(N="12", t="2", k="11", v="2", tier="VERIFIED", array_sha256=h + "0" * 56, builds_on=i)
+            for h, i in (("aaaa1111", "method-one"), ("bbbb2222", "method-two"))]
+    both = _bo.from_start("with a CA(12; 2, 11, 2)", made_refs, made)
+    assert both == ["method-one", "method-two"], both
+    assert _bo.from_start("with columns of CA_12_2_11_2_bbbb2222.txt", made_refs, made) == ["method-two"]
+    assert _bo.from_start("with CA_12_2_11_2_aaaa1111.txt", made_refs, made) == ["method-one"]
     # a hash part that no row has changes nothing
-    assert _bo.from_start("with CA_15_2_20_3_00000000.txt", refs, rows) == both
+    assert _bo.from_start("with CA_12_2_11_2_cccc3333.txt", made_refs, made) == both
 
 
 def submission_links():
