@@ -769,8 +769,13 @@ def form_plan_deposit(sub, slug, a):
     plan, failed = [], None
     pool = ck.Pool(a)
     pool.core_hours = float("inf")
+    with open(os.path.join(a.table_dir, "ca_table.csv"), newline="", encoding="utf-8") as f:
+        known = {r.get("array_sha256") for r in csv.DictReader(f)
+                 if "from submissions/%s/external.csv" % slug in (r.get("notes") or "").split("; ")}
     try:
         for i, raw in enumerate(deposit_claims(sub)):
+            if (raw.get("sha256") or "").strip().lower() in known:     # entered at an earlier try
+                continue
             try:
                 t, v, k, N = (int(raw[x]) for x in ("t", "v", "k", "N"))
             except (KeyError, ValueError):

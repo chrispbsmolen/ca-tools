@@ -482,9 +482,14 @@ sharded result is saved the submission waits; nothing is added and
 nothing is rejected. Only an array too large even for the shards (more
 than 20 shards of 5 hours on 4 threads) is screened as before, on the same deterministic column
 windows as the pull request check, and enters SCREENED; it is then queued
-for its exact check as for `claims.csv`. If a claim does not pass, nothing
+for its exact check as for `claims.csv`. If a claim fails, nothing
 is added and the folder gets a `NOT_APPLIED.md` with the report; deleting
-that file checks the submission again, shards included. A maintainer can
+that file checks the submission again, shards included. If the check of an
+array cannot be finished (the deposit does not deliver the file though
+asked several times, or the array is too large even to be screened in the
+time per array), that array is left out, the others are added, and
+`NOT_APPLIED.md` names it. This says nothing against the array; deleting
+the file checks only the arrays left out. A maintainer can
 also run the same command by hand on a larger machine before the merge
 (60 minutes per array by default). The table then names the exact array,
 where it is and how it was checked, without holding a copy, and the page

@@ -27,6 +27,81 @@ def server(root, ranges):
     return s
 
 
+def flaky(d, members):
+    """a server that fails some requests, or does not state the length of the file"""
+    data = open(os.path.join(d, "a.zip"), "rb").read(); fails = 0
+    def check(name, ok):
+        nonlocal fails
+        print("%s: %s" % (name, "PASS" if ok else "FAIL")); fails += not ok
+    class H(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        script, seen, ranges = [], [], True
+        def log_message(self, *a): pass
+        def do_GET(self):
+            act = H.script.pop(0) if H.script else "ok"; rg = self.headers.get("Range"); H.seen.append((act, rg))
+            self.close_connection = True
+            if isinstance(act, int):
+                self.send_response(act); self.send_header("Retry-After", "7"); self.send_header("Content-Length", "0"); self.end_headers(); return
+            a, b = 0, len(data) - 1
+            if rg and H.ranges:
+                x, y = rg.split("=")[1].split("-"); a, b = int(x), int(y) if y else b
+                if a >= len(data):
+                    self.send_response(416); self.send_header("Content-Range", "bytes */%d" % len(data)); self.send_header("Content-Length", "0"); self.end_headers(); return
+                self.send_response(206); self.send_header("Content-Range", "bytes %d-%d/%d" % (a, b, len(data)))
+            else:
+                self.send_response(200)
+            body = data[a:b + 1]
+            if act == "chunked":
+                self.send_header("Transfer-Encoding", "chunked"); self.end_headers()
+                self.wfile.write(b"%x\r\n" % len(body) + body + b"\r\n0\r\n\r\n"); return
+            if act == "chunked-cut":
+                self.send_header("Transfer-Encoding", "chunked"); self.end_headers()
+                self.wfile.write(b"%x\r\n" % len(body) + body[:len(body) // 2]); return
+            if act != "nolength":
+                self.send_header("Content-Length", str(len(body)))
+            self.send_header("Connection", "close"); self.end_headers()
+            self.wfile.write(body[:len(body) // 2] if act == "cut" else body)
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=s.serve_forever, daemon=True).start()
+    url = "http://127.0.0.1:%d/a.zip" % s.server_address[1]; path = os.path.join(d, "flaky.zip")
+    slept = []; real = ea.time.sleep; ea.time.sleep = slept.append
+    def whole(*script):
+        H.script, H.seen = list(script), []; del slept[:]; ea._waited[0] = 0
+        try:
+            ea.fetch_whole(url, path)
+        except ea.ExtError as e:
+            return e
+        return open(path, "rb").read() == data
+    try:
+        check("refused three times, then sent: whole, after waits, as long as the server asks",
+              whole(429, 503, 429) is True and slept == [7, 15, 30])
+        check("cut off half way: resumed where it stopped", whole("cut") is True and H.seen[1][1] == "bytes=%d-" % (len(data) // 2))
+        check("no length stated: the whole file is recognised", whole("nolength") is True and len(H.seen) == 2)
+        check("sent in chunks: whole at once", whole("chunked") is True and len(H.seen) == 1)
+        check("chunks cut off: resumed", whole("chunked-cut") is True and len(H.seen) == 2)
+        H.ranges = False
+        check("cut off by a server without ranges: from the start again", whole("cut") is True and H.seen[1][1] is not None)
+        H.ranges = True
+        e = whole(*[429] * 50)
+        check("refused every time: a fault of the download, not of the array, with the reason",
+              isinstance(e, ea.DownloadFault) and "HTTP 429" in str(e) and len(H.seen) == len(ea.WAITS) + 1)
+        e = whole(404)
+        check("no such file: a failed claim, not tried again", isinstance(e, ea.ExtError) and not isinstance(e, ea.LeftOut) and len(H.seen) == 1)
+        ea._ZIP_CACHE.clear(); ea._ZIP_SPARSE.clear(); H.script, H.seen = [429, "ok", 503, "cut"], []; ea._waited[0] = 0
+        wd = os.path.join(d, "wf"); os.makedirs(wd)
+        with open(ea.download(url + "::arrays/CA_2.txt", wd), "rb") as f:
+            ok = f.read() == members["arrays/CA_2.txt"]
+        check("a member by ranges, with refusals on the way: byte for byte, no whole download",
+              ok and all(r and not r.endswith("-") for _, r in H.seen))
+        whole(*[429] * 50); ea._waited[0] = ea.MAX_WAITED; n = len(slept)
+        H.script, H.seen = [429] * 50, []
+        try: ea.fetch_whole(url, path); ok = False
+        except ea.DownloadFault: ok = len(H.seen) == 1 and len(slept) == n
+        check("a run that has waited long enough waits no more", ok)
+    finally:
+        ea.time.sleep = real; ea._waited[0] = 0; ea._ZIP_CACHE.clear(); ea._ZIP_SPARSE.clear(); s.shutdown()
+    return fails
+
+
 def main():
     fails = 0
     with tempfile.TemporaryDirectory() as d:
@@ -56,6 +131,7 @@ def main():
                   % ("with" if ranges else "without", "PASS" if ok else "FAIL"))
             fails += not ok; s.shutdown()
             ea._ZIP_CACHE.clear(); ea._ZIP_SPARSE.clear()
+        fails += flaky(d, members)
         ok = os.path.getsize(os.path.join(d, "a.zip")) > 2 * (1 << 20)
         print("the archive is larger than the 1 MiB tail the range fetch reads first: %s" % ("PASS" if ok else "FAIL"))
         fails += not ok

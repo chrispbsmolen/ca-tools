@@ -4,7 +4,7 @@ check_upgrades.py (kind "deposit"), checked in shards, combined, and entered by 
 --exact-result. Without a result the submission waits (exit 4, nothing entered); a result whose outcome
 does not match its shard outputs is refused; an array shown not to be covering fails (exit 1). Every array is
 checked by ca_verify and by ca_crosscheck, in shards or in the table workflow, and enters only when both pass it."""
-import csv, json, os, random, re, shutil, subprocess, sys, tempfile
+import contextlib, csv, io, json, os, random, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOLS = os.path.dirname(HERE); REPO = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 import external_array as ea
@@ -77,6 +77,17 @@ def enter(sub, root, td, exe, res=None, budget=TINY):
 
 def rows_from(td, slug):
     return [r for r in csv.DictReader(open(os.path.join(td, "ca_table.csv"))) if "submissions/%s/external.csv" % slug in r["notes"]]
+
+
+def _too_large(path, exe):
+    with tempfile.TemporaryDirectory() as tmp:
+        for stop in (-1.0, 0.0):
+            try:
+                ea.screen_stream(path, 4, 2, 3, "ab" * 32, exe, 1, 2, 3, stop, tmp)
+                return False
+            except ea.LeftOut:
+                pass
+    return True
 
 
 def main():
@@ -212,6 +223,51 @@ def main():
         rc, txt, got = direct()
         check("both checkers agree: entered VERIFIED, and the row names both", rc == 0 and len(got) == 1
               and got[0]["tier"] == "VERIFIED" and "checked exactly by ca_verify and ca_crosscheck" in got[0]["notes"], txt)
+
+        # a claim whose check cannot be finished is left out and the others enter; a claim that fails keeps all out
+        def entry(sub, td=td):
+            rc, txt = run([os.path.join(TOOLS, "external_array.py"), sub, "--table-dir", td, "--ca-verify", exe, "--threads",
+                           "1", "--budget-minutes", "15", "--local-root", root, "--apply"])
+            return rc, txt, rows_from(td, os.path.basename(sub))
+        def empty():
+            with open(os.path.join(td, "ca_table.csv"), "w", newline="") as f:
+                csv.writer(f, lineterminator="\n").writerow(cs.TABLE_HEADER)
+        empty()
+        two = [claim(root, "h.txt", oa9(rng)), claim(root, "i.txt", oa9(rng) + [[0, 0, 0, 0]])]
+        two[1]["N"] = "10"
+        late = dict(two[1])
+        def left(ctx_claims, name, stub):
+            """external_array.main in this process, with the second download failing as the stub says"""
+            sub = make_sub(d, name, ctx_claims) if not os.path.isdir(os.path.join(d, "submissions", name)) else os.path.join(d, "submissions", name)
+            real = ea.download
+            ea.download = lambda loc, tmp, lr=None: stub(loc) or real(loc, tmp, lr)
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf):
+                    rc = ea.main([sub, "--table-dir", td, "--ca-verify", exe, "--threads", "1", "--budget-minutes", "15",
+                                  "--local-root", root, "--apply"])
+            finally:
+                ea.download = real
+            return rc, buf.getvalue(), rows_from(td, name)
+        def refuse(loc):
+            if loc.endswith("h.txt"): raise ea.DownloadFault("download incomplete: 0 of 9 bytes")
+        rc, txt, got = left(two, "test-deposit-left", refuse)
+        check("a download that never arrives: left out, the other array enters, exit 6", rc == 6 and len(got) == 1
+              and got[0]["array_sha256"] == late["sha256"] and "1 claim left out, which says nothing against the arrays: claim 1, CA(9; 2, 4, 3)" in txt, txt)
+        rc, txt = run([up, os.path.join(d, "submissions", "test-deposit-left"), "--plan", os.path.join(d, "left.json"),
+                       "--table-budget-minutes", TINY, "--local-root", root, "--table-dir", td])
+        check("checked again: only the array left out is planned", rc == 0
+              and [e["index"] for e in json.load(open(os.path.join(d, "left.json")))["entries"]] == [0], txt)
+        rc, txt, got = left(two, "test-deposit-left", refuse)
+        check("left out again: nothing new enters, exit 6", rc == 6 and len(got) == 1 and "Applied" not in txt, txt)
+        rc, txt, got = left(two, "test-deposit-left", lambda loc: None)
+        check("checked again and delivered: the array left out enters too, the other is passed over", rc == 0 and len(got) == 2
+              and "IN THE TABLE already" in txt, txt)
+        empty()
+        brk = oa9(rng); brk[0] = list(brk[1])
+        rc, txt, got = left(two[:1] + [claim(root, "j.txt", brk)], "test-deposit-left-bad", refuse)
+        check("one left out and one not covering: nothing enters, exit 1", rc == 1 and not got, txt)
+        check("too large to screen in the time: left out, not failed", _too_large(os.path.join(root, "h.txt"), exe))
         check("a second check too slow for the table workflow defers the claim",
               cs.predict_verify_seconds(288, 4, 2, 1000, 2) < cs.FULL_FRACTION * 900 and ea.deferred(288, 4, 2, 1000))
     # a claim whose numbers are no size of an array (a typing error) takes no checking time and is left to the check

@@ -8,6 +8,20 @@ least 30 days before its first use.
 
 
 
+## 2026-12-26: an array whose check cannot be finished no longer holds back the rest of its deposit
+
+- An array kept in a deposit (`external.csv`) whose check could not be finished kept every array of its submission out of
+  the table. This happened to `bharti-2026-12-repaired-codes-wide`: three files did not download completely and one
+  array was too large to screen in the time per array, so 17 arrays stayed out, though none had failed. Now such an array
+  is left out and named in `NOT_APPLIED.md`, and the arrays that passed enter. Deleting that file checks only the
+  arrays left out. An array that fails a check still keeps its whole submission out.
+- A download that fails is tried again up to seven times, after waits of 5 seconds to 5 minutes or as long as the
+  server asks. Before, it was tried six times without a wait. A complete file from a server that does not state its length is now
+  recognised as complete.
+- The folder named above is checked again with this change.
+- Tests: `tools/tests_submission/test_external_download.py`, `tools/tests_submission/test_deposit_shards.py`,
+  `tools/tests_table_run/test_table_run.py`.
+
 ## 2026-12-25: a correction of the notes of an entered submission no longer fails
 
 - A pull request that changes only the notes (`HOW.md`) of a submission already in the table was checked in full, and
