@@ -1,0 +1,162 @@
+== recipe run
+source 73df98458e1e4f7073b2e47464685a087e556a253b6b556107cc46b6317709ec programs/recipe.sh
+source 12ed00779e331b3a495a5688a902b789ff7fbadb2635ebfa2f8a29e8e4ab7a59 programs/starter3g.c
+source f097289978456a7bb37074c6918c01c6eef38cdfd473b831e7fa703b2ed7c93d programs/build_cyc.py
+source b6d13855bacfc62b94a1abede22d85d83b066fa476e3885de1f3355935f643cb programs/ck_double.py
+source 03db66d4f54c42cb0aa8c3c617a9ef9ed4035af31f0a31b977c1b71f65b276d1 programs/qdcov2.c
+source ebca22a2c2d50e86ae084174accc63b2d49679875a884efd674eb68150d20af4 programs/qd_develop.py
+source 58299edb2ecd657a541e4e30d3c14f29237d6a76e74785f5cd8b197627ce9d59 programs/symtabu.c
+input  fd13075ba34ec8dc33a01976f7059b7bc9798c5d119f110e287105e775a68b31 table/arrays/CA_15_2_20_3_fd13075b.txt
++ cc -O3 -o starter3g programs/starter3g.c
++ cc -O3 -o qdcov2 programs/qdcov2.c
++ cc -O3 -o symtabu programs/symtabu.c
+-- CA(45; 3, 14, 3)
++ starter3g 14 0 1 1
+01120200221010
+m=14 fixed=0 const=1 N=45 k=14: 28 starters (s0=0)
++ python3 programs/build_cyc.py 01120200221010 3 CA_45_3_14_3.txt
+output 13ec2671c8a1b9ce826dc1112b54bdfef58ae3586b1dd2b7473f116fa6da9aad CA_45_3_14_3.txt
+identical to CA_45_3_14_3.txt
+-- CA(51; 3, 16, 3)
++ starter3g 16 0 1 1
+0121101110200100
+m=16 fixed=0 const=1 N=51 k=16: 64 starters (s0=0)
++ python3 programs/build_cyc.py 0121101110200100 3 CA_51_3_16_3.txt
+output 4a840d364a24693e2c5d57c164fe2918ed2c89d3bea752dd819c165892f9222a CA_51_3_16_3.txt
+identical to CA_51_3_16_3.txt
+-- the same exhaustive search at the other lengths from 10 to 17 (no starter exists there)
++ starter3g 10 0 1 1
+m=10 fixed=0 const=1 N=33 k=10: 0 starters (s0=0)
++ starter3g 11 0 1 1
+m=11 fixed=0 const=1 N=36 k=11: 0 starters (s0=0)
++ starter3g 12 0 1 1
+m=12 fixed=0 const=1 N=39 k=12: 0 starters (s0=0)
++ starter3g 13 0 1 1
+m=13 fixed=0 const=1 N=42 k=13: 0 starters (s0=0)
++ starter3g 15 0 1 1
+m=15 fixed=0 const=1 N=48 k=15: 0 starters (s0=0)
++ starter3g 17 0 1 1
+m=17 fixed=0 const=1 N=54 k=17: 0 starters (s0=0)
+-- CA(81; 3, 32, 3)
++ python3 programs/ck_double.py CA_51_3_16_3.txt table/arrays/CA_15_2_20_3_fd13075b.txt 16 3 CA_81_3_32_3.txt
+output fcad33a9753ed15663dbc662b6fb251c4d528c66a53ed612a03c4254a54cf428 CA_81_3_32_3.txt
+identical to CA_81_3_32_3.txt
+-- CA(102; 2, 6, 10)
++ qdcov2 2,2,2 2 6 12 1 200000n matrix_102.txt
+G=2,2,2 g=8 u=2 k=6 m=12 seed=1: best=0 restarts=1 steps=163327 N=102 v=10
+FOUND
+matrix 984351c6a7e7b9de0bdb2e60f711db4bc5b2286fa6b73f9199ff474630cd12a7
+# group 2,2,2 ninf 2 k 6 m 12 (entries: group element index, -(x+1) = fixed symbol x)
+-1 -2 1 1 2 7 2 0 4 0 7 7
+3 0 -1 -2 1 7 3 4 6 6 2 0
+3 5 3 5 -1 -2 5 5 4 1 1 4
+4 5 6 1 1 1 -1 -2 5 2 3 2
+0 5 1 3 7 0 1 4 -1 -2 6 1
+2 6 6 3 6 4 7 1 4 6 -1 -2
++ python3 programs/qd_develop.py matrix_102.txt CA_102_2_6_10.txt
+output 313b4e2abb5bd5420ac8e2bce6e9bb876701d03690b6c1ab3ebdff8c5f2efcf0 CA_102_2_6_10.txt
+identical to CA_102_2_6_10.txt
+-- CA(109; 2, 7, 10)
++ qdcov2 3,3 1 7 12 1 5000000n matrix_109.txt
+G=3,3 g=9 u=1 k=7 m=12 seed=1: best=0 restarts=22 steps=4498859 N=109 v=10
+FOUND
+matrix e8b4d3e6bbbbdfd8be1aae89e3d7ea1cfbc176f0d42ffddd7ec4b1bd7a90cf7b
+# group 3,3 ninf 1 k 7 m 12 (entries: group element index, -(x+1) = fixed symbol x)
+-1 3 0 1 0 3 0 0 2 4 4 6
+6 -1 3 3 3 0 4 1 6 3 4 5
+7 4 -1 6 7 6 4 0 1 1 6 1
+3 6 7 -1 8 3 6 2 4 5 4 1
+2 2 5 0 -1 3 4 5 8 2 5 0
+8 1 8 3 3 -1 2 5 0 4 1 1
+5 0 4 0 8 8 -1 0 0 7 2 5
++ python3 programs/qd_develop.py matrix_109.txt CA_109_2_7_10.txt
+output 0cb423329e3a388185cf52587b6436290a28c9e71564273217efc81c79f2047c CA_109_2_7_10.txt
+identical to CA_109_2_7_10.txt
+-- CA(22; 2, 9, 4)
++ symtabu 2 4 9 9 4 1 100000n CA_22_2_9_4.txt
+g=2 v=4 k=9 R=9 F=4 seed=1: best=0 restarts=1 steps=536 N=22
+FOUND
+output 1c2f427bf82a3f0fc01d15810e61e8d8241c0b2c84fee637b0c966b50b601e0a CA_22_2_9_4.txt
+identical to CA_22_2_9_4.txt
+all six arrays rebuilt and identical
+== recipe run
+source 73df98458e1e4f7073b2e47464685a087e556a253b6b556107cc46b6317709ec programs/recipe.sh
+source 12ed00779e331b3a495a5688a902b789ff7fbadb2635ebfa2f8a29e8e4ab7a59 programs/starter3g.c
+source f097289978456a7bb37074c6918c01c6eef38cdfd473b831e7fa703b2ed7c93d programs/build_cyc.py
+source b6d13855bacfc62b94a1abede22d85d83b066fa476e3885de1f3355935f643cb programs/ck_double.py
+source 03db66d4f54c42cb0aa8c3c617a9ef9ed4035af31f0a31b977c1b71f65b276d1 programs/qdcov2.c
+source ebca22a2c2d50e86ae084174accc63b2d49679875a884efd674eb68150d20af4 programs/qd_develop.py
+source 58299edb2ecd657a541e4e30d3c14f29237d6a76e74785f5cd8b197627ce9d59 programs/symtabu.c
+input  fd13075ba34ec8dc33a01976f7059b7bc9798c5d119f110e287105e775a68b31 table/arrays/CA_15_2_20_3_fd13075b.txt
++ cc -O3 -o starter3g programs/starter3g.c
++ cc -O3 -o qdcov2 programs/qdcov2.c
++ cc -O3 -o symtabu programs/symtabu.c
+-- CA(45; 3, 14, 3)
++ starter3g 14 0 1 1
+01120200221010
+m=14 fixed=0 const=1 N=45 k=14: 28 starters (s0=0)
++ python3 programs/build_cyc.py 01120200221010 3 CA_45_3_14_3.txt
+output 13ec2671c8a1b9ce826dc1112b54bdfef58ae3586b1dd2b7473f116fa6da9aad CA_45_3_14_3.txt
+identical to CA_45_3_14_3.txt
+-- CA(51; 3, 16, 3)
++ starter3g 16 0 1 1
+0121101110200100
+m=16 fixed=0 const=1 N=51 k=16: 64 starters (s0=0)
++ python3 programs/build_cyc.py 0121101110200100 3 CA_51_3_16_3.txt
+output 4a840d364a24693e2c5d57c164fe2918ed2c89d3bea752dd819c165892f9222a CA_51_3_16_3.txt
+identical to CA_51_3_16_3.txt
+-- the same exhaustive search at the other lengths from 10 to 17 (no starter exists there)
++ starter3g 10 0 1 1
+m=10 fixed=0 const=1 N=33 k=10: 0 starters (s0=0)
++ starter3g 11 0 1 1
+m=11 fixed=0 const=1 N=36 k=11: 0 starters (s0=0)
++ starter3g 12 0 1 1
+m=12 fixed=0 const=1 N=39 k=12: 0 starters (s0=0)
++ starter3g 13 0 1 1
+m=13 fixed=0 const=1 N=42 k=13: 0 starters (s0=0)
++ starter3g 15 0 1 1
+m=15 fixed=0 const=1 N=48 k=15: 0 starters (s0=0)
++ starter3g 17 0 1 1
+m=17 fixed=0 const=1 N=54 k=17: 0 starters (s0=0)
+-- CA(81; 3, 32, 3)
++ python3 programs/ck_double.py CA_51_3_16_3.txt table/arrays/CA_15_2_20_3_fd13075b.txt 16 3 CA_81_3_32_3.txt
+output fcad33a9753ed15663dbc662b6fb251c4d528c66a53ed612a03c4254a54cf428 CA_81_3_32_3.txt
+identical to CA_81_3_32_3.txt
+-- CA(102; 2, 6, 10)
++ qdcov2 2,2,2 2 6 12 1 200000n matrix_102.txt
+G=2,2,2 g=8 u=2 k=6 m=12 seed=1: best=0 restarts=1 steps=163327 N=102 v=10
+FOUND
+matrix 984351c6a7e7b9de0bdb2e60f711db4bc5b2286fa6b73f9199ff474630cd12a7
+# group 2,2,2 ninf 2 k 6 m 12 (entries: group element index, -(x+1) = fixed symbol x)
+-1 -2 1 1 2 7 2 0 4 0 7 7
+3 0 -1 -2 1 7 3 4 6 6 2 0
+3 5 3 5 -1 -2 5 5 4 1 1 4
+4 5 6 1 1 1 -1 -2 5 2 3 2
+0 5 1 3 7 0 1 4 -1 -2 6 1
+2 6 6 3 6 4 7 1 4 6 -1 -2
++ python3 programs/qd_develop.py matrix_102.txt CA_102_2_6_10.txt
+output 313b4e2abb5bd5420ac8e2bce6e9bb876701d03690b6c1ab3ebdff8c5f2efcf0 CA_102_2_6_10.txt
+identical to CA_102_2_6_10.txt
+-- CA(109; 2, 7, 10)
++ qdcov2 3,3 1 7 12 1 5000000n matrix_109.txt
+G=3,3 g=9 u=1 k=7 m=12 seed=1: best=0 restarts=22 steps=4498859 N=109 v=10
+FOUND
+matrix e8b4d3e6bbbbdfd8be1aae89e3d7ea1cfbc176f0d42ffddd7ec4b1bd7a90cf7b
+# group 3,3 ninf 1 k 7 m 12 (entries: group element index, -(x+1) = fixed symbol x)
+-1 3 0 1 0 3 0 0 2 4 4 6
+6 -1 3 3 3 0 4 1 6 3 4 5
+7 4 -1 6 7 6 4 0 1 1 6 1
+3 6 7 -1 8 3 6 2 4 5 4 1
+2 2 5 0 -1 3 4 5 8 2 5 0
+8 1 8 3 3 -1 2 5 0 4 1 1
+5 0 4 0 8 8 -1 0 0 7 2 5
++ python3 programs/qd_develop.py matrix_109.txt CA_109_2_7_10.txt
+output 0cb423329e3a388185cf52587b6436290a28c9e71564273217efc81c79f2047c CA_109_2_7_10.txt
+identical to CA_109_2_7_10.txt
+-- CA(22; 2, 9, 4)
++ symtabu 2 4 9 9 4 1 100000n CA_22_2_9_4.txt
+g=2 v=4 k=9 R=9 F=4 seed=1: best=0 restarts=1 steps=536 N=22
+FOUND
+output 1c2f427bf82a3f0fc01d15810e61e8d8241c0b2c84fee637b0c966b50b601e0a CA_22_2_9_4.txt
+identical to CA_22_2_9_4.txt
+all six arrays rebuilt and identical
