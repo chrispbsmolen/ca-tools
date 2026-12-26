@@ -9377,8 +9377,8 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 5,8,15,65024,65528,34304,array_above_best
 5,8,18,65528,65528,34304,beat_best
 5,8,19,90112,90112,34304,beat_best
-5,8,22,94200,97280,36352,array_above_best
-5,8,23,97280,97280,36352,beat_best
+5,8,22,94200,94200,36352,beat_best
+5,8,23,94200,94200,36352,beat_best
 5,8,24,97280,97280,36352,beat_best
 5,8,26,98176,98176,36352,beat_best
 5,8,27,98288,98288,36352,beat_best
