@@ -8,6 +8,17 @@ least 30 days before its first use.
 
 
 
+## 2026-12-26: a starting array named by a file with its hash part is read as that one array
+
+- When a claim names its starting array by file name and the name carries a hash part
+  (`CA_15_2_20_3_fd13075b.txt`), the check adds the methods of that array's row only. Before, it added the methods of
+  every array of that size in the table. The table holds two arrays CA(15; 2, 20, 3), one from the CA Extender data and
+  one built by tabu search, so a claim built from the second was given `caex-tjaa2021` as well.
+- A name without a hash part, and `CA(N; t, k, v)`, are read as before. The Credit check reads names the same way.
+- `tools/builds_on.py` (`named_hashes`, `the_named`), `tools/credit_check.py`; test:
+  `tools/tests_credit/test_credit_check.py`.
+- Yin's 2003 paper on difference covering arrays is in `table/references.csv`, as `dca-y2003`.
+
 ## 2026-12-26: arrays too large for one run are checked in full in parts
 
 - An array whose exact check was over the budget of `certificate-check.yml` (400 core-hours by the doubled estimate) stayed

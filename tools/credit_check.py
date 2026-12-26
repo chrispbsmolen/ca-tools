@@ -280,10 +280,11 @@ class Checker:
 
         # starting arrays named in the text
         me = (raw.get("N"), raw.get("t"), raw.get("k"), raw.get("v"))
+        hashes = bo.named_hashes(text)
         for N, t, k, v in bo.named_arrays(text):
             if (str(N), str(t), str(k), str(v)) == me:
                 continue
-            rows = find_rows(self.rows, N, t, k, v)
+            rows = bo.the_named(find_rows(self.rows, N, t, k, v), hashes.get((N, t, k, v)))
             if not rows:
                 continue
             arr = "CA(%d; %d, %d, %d)" % (N, t, k, v)
@@ -326,8 +327,9 @@ class Checker:
         # the builders of the starting arrays the text names: naming them as such asks for no reference.
         # Names are looked for in source_detail too, so the starting arrays are as well (a submitter
         # may write "Root: CA_N_t_k_v.txt" there; pull requests #181 and #183 to #185)
+        allhashes = bo.named_hashes(alltext)
         builders = " ".join(row_credit(r) or "" for key in bo.named_arrays(alltext)
-                            for r in find_rows(self.rows, *key))
+                            for r in bo.the_named(find_rows(self.rows, *key), allhashes.get(key)))
         for kind, msg in flags:
             if kind in ("starting-array", "deposit-as-new"):
                 flagged.update(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)+", msg))
