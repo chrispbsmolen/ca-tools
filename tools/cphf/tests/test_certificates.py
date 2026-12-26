@@ -33,6 +33,7 @@ Works on a temporary copy of table/ (without arrays/), never on the repository's
 Prints PASS/FAIL per test; exit status 0 only if everything passed.
 """
 import contextlib
+import argparse
 import csv
 import io
 import json
@@ -398,6 +399,34 @@ def run_all(tmp):
     record("not a CPHF: the screen finds it", code == 1 and "not a CPHF" in rep, rep[-200:])
     code, out = cert([sub3, "--table-dir", tdir, "--threads", "2"])
     record("not a CPHF: local exact check fails", code == 1 and "not a CPHF" in out, out[-200:])
+
+    # small families share jobs: any number of them fits one workflow matrix, each still has its own output files
+    few = lambda n, **o: [dict(dict(index=i, exact=True, shards=1, hashed=True, small=True), **o) for i in range(n)]
+    tasks, groups = ck.tasks_of(few(133) + [dict(index=133, exact=True, shards=3, hashed=True, small=False)])
+    record("133 small families and a large one: 7 shared jobs and 4 of its own",
+           sorted(tasks) == sorted(["g%d" % i for i in range(7)] + ["c133-s0", "c133-s1", "c133-s2", "c133-hash"]), str(tasks))
+    record("every task of a small family is in one shared job", sorted(sum(groups.values(), []))
+           == sorted("c%d-%s" % (i, x) for i in range(133) for x in ("s0", "hash")), "")
+    record("a single small family has jobs of its own", ck.tasks_of(few(1)) == (["c0-s0", "c0-hash"], {}), "")
+    pool = ck.Pool(argparse.Namespace(max_shards=20, shard_hours=5, runner_threads=4))
+    p1 = dict(exact=True, shards=1, core_hours=1e-6, shard_hours=1e-6)
+    record("the 1000th small family is still checked exactly", all(pool.take(p1, True, True)["exact"] for _ in range(1000))
+           and pool.tasks == ck.MAX_TASKS - 50, str(pool.tasks))
+    record("a large array is not small, however quick its family", ck.small(p1, 1000, 100) and not ck.small(p1, 10 ** 6, 100)
+           and not ck.small(dict(p1, shards=2), 1000, 100) and not ck.small(dict(p1, exact=False), 1000, 100), "")
+    root = fresh(tmp); tdir = os.path.join(root, "table")
+    sub, sub2, sub3 = make_subs(root)
+    with open(os.path.join(sub, "certificates.csv")) as f:
+        first = f.read()
+    with open(os.path.join(sub3, "certificates.csv")) as f:
+        bad = f.read().split("\n", 1)[1]
+    shutil.copy(os.path.join(sub3, "bad.txt"), sub)
+    with open(os.path.join(sub, "certificates.csv"), "w") as f:
+        f.write(first.rstrip("\n") + "\n" + bad)
+    code, res, doc = sharded(root, sub)
+    rep = open(os.path.join(res, "report.md")).read()
+    record("two small families in one job: the good one passes, the bad one is found", doc["tasks"] == ["g0"] and code == 1
+           and rep.count("(PASS)") == 1 and "**2. bad.txt** (FAIL)" in rep and "not a CPHF" in rep, rep[-300:])
 
     # over the budget: SCREENED, later VERIFIED by an exact check elsewhere
     root = fresh(tmp); tdir = os.path.join(root, "table")

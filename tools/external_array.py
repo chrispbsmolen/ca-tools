@@ -18,9 +18,14 @@ ca_verify at strength t (in full under the budget, otherwise on the same
 deterministic column windows as check_submission.py; when ca_verify is
 stopped for memory, the exact count of check_submission.py takes over), runs the second exact check
 (tools/ca_crosscheck.c) on every array the full check passes, and compares N with the
-table. An array enters as VERIFIED only when both checkers pass it (since 2026-12-24). With --apply, and only when every claim passes, it appends the rows to
+table. An array enters as VERIFIED only when both checkers pass it (since 2026-12-24). With --apply, and only when no claim fails, it appends the rows to
 table/ca_table.csv (tier VERIFIED or SCREENED, source S7, notes naming the
 location) and to table/EXTERNAL.csv. The array itself is not copied.
+
+A claim whose check does not come to an end here (the deposit does not deliver the file though asked several
+times, the array is too large to screen in the time per array, a shard of its exact check did not finish) is
+left out, and the claims that passed enter without it (since 2026-12-26). A claim that fails still keeps the
+whole submission out. When the submission is checked again, the claims already entered from it are passed over.
 
 A claim whose full check by both checkers does not fit the table workflow's budget per array (deferred(): the
 predicted time above FULL_FRACTION of BUDGET_MINUTES on THREADS threads of table-page.yml) is not
@@ -39,8 +44,9 @@ Usage:
   external_array.py --fetch LOCATION SHA256 OUT   (download, canonicalize, verify the hash)
 --local-root (tests only) reads locations of the form local:<path> under DIR.
 
-Exit status: 0 passed (and applied with --apply), 1 a claim failed, 4 every other claim passed and
-at least one waits for its sharded exact check, 5 the second check of a claim could not run or did
+Exit status: 0 passed (and applied with --apply), 1 a claim failed, 4 no claim failed and
+at least one waits for its sharded exact check, 6 no claim failed or waits and at least one is left out (the
+others are applied with --apply), 5 the second check of a claim could not run or did
 not finish (nothing is applied, and it says nothing against the array).
 """
 import argparse
@@ -48,6 +54,7 @@ import atexit
 import csv
 import datetime
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -55,6 +62,7 @@ import shutil
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -78,6 +86,15 @@ LOCATION_RE = re.compile(r"^https://([A-Za-z0-9.-]+)/[^\s]+$")
 
 class ExtError(Exception):
     pass
+
+
+class LeftOut(ExtError):
+    """the check of this claim did not come to an end here, which says nothing against the array: the claim is left
+    out, and the claims that passed are entered without it"""
+
+
+class DownloadFault(LeftOut):
+    """the deposit did not deliver the file, though asked several times"""
 
 
 class Waiting(Exception):
@@ -173,6 +190,7 @@ def _zip_dir():
 
 
 UA = {"User-Agent": "ca-tools external_array"}
+GONE = (404, 410)           # the file is not there; any other failure of a request may pass
 
 
 def _get(url, start=None, end=None, timeout=120):
@@ -182,41 +200,102 @@ def _get(url, start=None, end=None, timeout=120):
     return urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout)
 
 
-def fetch_whole(url, path, tries=6):
+WAITS = (5, 15, 30, 60, 120, 240, 300)      # seconds between the tries of one request
+MAX_WAITED = 30 * 60                        # seconds one run waits between tries, all requests together
+_waited = [0]
+
+
+def _failed(e):
+    """one line on why a request failed"""
+    return "HTTP %d" % e.code if isinstance(e, urllib.error.HTTPError) else "%s: %s" % (type(e).__name__, e)
+
+
+def _pause(n, err=None):
+    """wait before try n + 2, as long as the server asks for (Retry-After, at most ten minutes) if that is longer.
+    False, without waiting, when no try is left or the run has waited enough."""
+    if n >= len(WAITS) or _waited[0] >= MAX_WAITED:
+        return False
+    wait, asked = WAITS[n], (getattr(err, "headers", None) or {}).get("Retry-After") or ""
+    if asked.isdigit():
+        wait = max(wait, min(int(asked), 600))
+    _waited[0] += wait
+    time.sleep(wait)
+    return True
+
+
+def fetch_whole(url, path):
     """the whole file, resumed with a Range request after a dropped connection and checked against the
-    length the server states"""
-    have, total = 0, None
+    length the server states. A server that states none answers a request past the end with it (HTTP 416),
+    and an answer in chunks says itself where it ends."""
+    have, total, why, n = 0, None, "", 0
     if os.path.exists(path):
         os.remove(path)
-    for _ in range(tries):
+    while True:
+        err = None
         try:
             with _get(url, have if have else None) as r, open(path, "ab") as f:
-                if total is None:
-                    cr = r.headers.get("Content-Range")
-                    total = int(cr.split("/")[1]) if cr else int(r.headers.get("Content-Length") or 0) or None
                 if have and r.status != 206:
-                    f.truncate(0); have = 0
+                    f.truncate(0); total = None
+                if total is None:
+                    cr = r.headers.get("Content-Range") or ""
+                    size = cr.split("/")[1] if "/" in cr else r.headers.get("Content-Length") or ""
+                    total = int(size) if size.isdigit() else None
                 shutil.copyfileobj(r, f, 1 << 20)
-        except (OSError, ValueError):
-            pass
+                f.flush()
+                if total is None and getattr(r, "chunked", False):
+                    total = os.path.getsize(path)
+            why = "the connection ended early"
+        except urllib.error.HTTPError as e:
+            err, why = e, _failed(e)
+            if e.code in GONE:
+                raise ExtError("the deposit does not have the file: HTTP %d for %s" % (e.code, url))
+            m = re.match(r"bytes \*/(\d+)$", e.headers.get("Content-Range") or "") if e.code == 416 else None
+            if m:
+                total = int(m.group(1))
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            err, why = e, _failed(e)
         have = os.path.getsize(path) if os.path.exists(path) else 0
-        if total is not None and have >= total:
+        if total is not None and have == total:
             return
-    raise ExtError("download incomplete: %d of %s bytes after %d tries" % (have, total, tries))
+        if total is not None and have > total:
+            os.remove(path); have, total = 0, None
+        if not _pause(n, err):
+            raise DownloadFault("download incomplete: %d of %s bytes after %d tries (%s)"
+                                % (have, "an unknown number of" if total is None else total, n + 1, why))
+        n += 1
 
 
-def _range(url, start, end, tries=4):
-    for _ in range(tries):
+def _ask_range(url, start, end):
+    """(answer, bytes) of a Range request, tried again after a failure that may pass; None when the server does
+    not answer ranges"""
+    n = 0
+    while True:
+        err = None
         try:
             with _get(url, start, end) as r:
                 if r.status != 206:
                     return None
                 data = r.read()
                 if len(data) == end - start + 1:
-                    return data
-        except (OSError, ValueError):
-            pass
-    return None
+                    return r, data
+            why = "the connection ended early"
+        except urllib.error.HTTPError as e:
+            err, why = e, _failed(e)
+            if e.code in GONE:
+                raise ExtError("the deposit does not have the file: HTTP %d for %s" % (e.code, url))
+            if e.code in (416, 501):
+                return None
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            err, why = e, _failed(e)
+        if not _pause(n, err):
+            raise DownloadFault("download incomplete: bytes %d to %d did not arrive in %d tries (%s)"
+                                % (start, end, n + 1, why))
+        n += 1
+
+
+def _range(url, start, end):
+    got = _ask_range(url, start, end)
+    return got and got[1]
 
 
 def fetch_member_sparse(url, member, path):
@@ -224,14 +303,11 @@ def fetch_member_sparse(url, member, path):
     length: the end of the archive (central directory), the member's local header and its data. Returns
     False when the server does not answer ranges, and the whole file is fetched instead."""
     import struct
-    try:
-        with _get(url, 0, 0) as r:
-            cr = r.headers.get("Content-Range")
-            if r.status != 206 or not cr:
-                return False
-            total = int(cr.split("/")[1])
-    except (OSError, ValueError):
+    got = _ask_range(url, 0, 0)
+    size = (got[0].headers.get("Content-Range") or "").split("/")[-1] if got else ""
+    if not size.isdigit():
         return False
+    total = int(size)
     tail_len = min(total, 1 << 20)
     tail = _range(url, total - tail_len, total - 1)
     if tail is None:
@@ -396,7 +472,7 @@ def screen_stream(canon, k, t, v, sha, ca_verify, threads, windows, width, stop_
     for wi, cols in enumerate(wins, 1):
         left = stop_at - time.monotonic()
         if left <= 0:
-            raise ExtError("screen did not finish: %d of %d windows done" % (wi - 1, len(wins)))
+            raise LeftOut("too large to screen here: %d of %d windows done in the time per array" % (wi - 1, len(wins)))
         with open(canon, "r", encoding="utf-8") as f, open(sub, "w", encoding="utf-8", newline="\n") as g:
             for line in f:
                 cells = line.split()
@@ -405,9 +481,10 @@ def screen_stream(canon, k, t, v, sha, ca_verify, threads, windows, width, stop_
         if r["outcome"] == "gaps":
             raise ExtError("NOT A COVERING ARRAY at strength %d: screen window %d of %d has gaps: %s"
                            % (t, wi, len(wins), r["summary"]))
+        if r["outcome"] == "timeout":
+            raise LeftOut("too large to screen here: %d of %d windows done in the time per array" % (wi - 1, len(wins)))
         if r["outcome"] != "verified":
-            raise ExtError("screen window %d of %d: %s" % (wi, len(wins),
-                           "ran out of budget" if r["outcome"] == "timeout" else r["stderr"] or r["summary"]))
+            raise ExtError("screen window %d of %d: %s" % (wi, len(wins), r["stderr"] or r["summary"]))
     return dict(windows=len(wins), width=width, seed=sha[:16])
 
 
@@ -437,7 +514,7 @@ def check_claim(raw, ctx, tmp):
         if exact[0] == "failed":
             raise ExtError(exact[1])
         if exact[0] == "incomplete":
-            raise ExtError("the sharded exact check did not complete (%s); start certificate-check.yml for this "
+            raise LeftOut("the sharded exact check did not complete (%s); start certificate-check.yml for this "
                            "submission again" % exact[1])
         if exact[0] == "verified":
             print("note: sharded exact check on main: " + exact[1], file=sys.stderr)
@@ -493,7 +570,7 @@ def check_claim(raw, ctx, tmp):
         elif r["outcome"] == "error":
             raise ExtError("ca_verify error: %s" % (r["stderr"] or r["summary"]))
         elif k <= ctx["window"]:
-            raise ExtError("full verification did not finish within the budget and the array is too narrow to screen")
+            raise LeftOut("full verification did not finish within the budget and the array is too narrow to screen")
         else:
             mode = "screen"
     if mode == "screen":
@@ -611,6 +688,8 @@ def main(argv=None):
             raw["builds_on_value"] = ";".join(bo.suggest(raw["construction"], refs))
     ext_path = os.path.join(a.table_dir, "EXTERNAL.csv")
     known = {r["array_sha256"] for r in table_rows if r.get("array_sha256")}
+    mine = {r["array_sha256"] for r in table_rows if r.get("array_sha256")
+            and "from submissions/%s/external.csv" % slug in (r.get("notes") or "").split("; ")}
     ctx = dict(table_rows=table_rows, known_sha=known, table_dir=a.table_dir, ca_verify=a.ca_verify, crosscheck=crosscheck,
                threads=a.threads,
                budget=a.budget_minutes * 60, threshold=a.screen_threshold, windows=a.windows,
@@ -621,9 +700,12 @@ def main(argv=None):
         os.makedirs(a.keep, exist_ok=True)
     stamp = "external_array %s %s %s" % (cs.git_short_sha(), datetime.date.today().isoformat(),
                                          cs.machine_tag())
-    results, ok, waiting, faults = [], True, 0, 0
+    results, ok, waiting, faults, left = [], True, 0, 0, []
     for i, raw in enumerate(claims, 1):
         print("claim %d: %s" % (i, raw.get("location", "")[:100]), file=sys.stderr, flush=True)
+        if (raw.get("sha256") or "").strip().lower() in mine:
+            print("  IN THE TABLE already, entered from this submission", flush=True)
+            continue
         with tempfile.TemporaryDirectory(prefix="caext-") as tmp:
             try:
                 res = check_claim(raw, ctx, tmp)
@@ -634,13 +716,16 @@ def main(argv=None):
             except SecondFault as e:
                 res = dict(passed=None, fault=True, reason=str(e))
                 faults += 1
+            except LeftOut as e:
+                res = dict(passed=None, left=True, reason=str(e))
+                left.append((i, raw))
             except (ExtError, ValueError, UnicodeDecodeError, OSError, zipfile.BadZipFile) as e:
                 res = dict(passed=False, reason=str(e))
                 ok = False
         res["raw"] = raw
         results.append(res)
         print("  %s" % ("PASS %s %s (previous best %s)" % (res["status"], res["comparison"], res["previous_best"])
-                        if res["passed"] else ("NOT CHECKED " if res.get("fault") else "WAITING ") + res["reason"] if res["passed"] is None
+                        if res["passed"] else ("NOT CHECKED " if res.get("fault") else "LEFT OUT " if res.get("left") else "WAITING ") + res["reason"] if res["passed"] is None
                         else "FAIL " + res["reason"]), flush=True)
     if not ok:
         print("Not every claim passed; nothing applied.")
@@ -652,7 +737,11 @@ def main(argv=None):
     if waiting:
         print("%d claim%s waiting for the sharded exact check; nothing applied yet." % (waiting, "" if waiting == 1 else "s"))
         return 4
-    if a.apply:
+    results = [r for r in results if r["passed"]]
+    if left:
+        print("%d claim%s left out, which says nothing against the arrays: %s." % (len(left), "" if len(left) == 1 else "s", ", ".join(
+            "claim %d, CA(%s; %s, %s, %s)" % (i, r.get("N"), r.get("t"), r.get("k"), r.get("v")) for i, r in left)))
+    if a.apply and results:
         today = datetime.date.today().isoformat()
         snap = slug                        # as check_submission.py without --pr
         trows, erows = [], []
@@ -692,9 +781,11 @@ def main(argv=None):
         with open(ext_path, "a", newline="", encoding="utf-8") as f:
             csv.writer(f, lineterminator="\n").writerows(erows)
         print("Applied %d rows to %s and %s." % (len(trows), table_path, ext_path))
+    elif results:
+        print("%s passed. Run again with --apply to enter them." % ("The other claims" if left else "Every claim"))
     else:
-        print("Every claim passed. Run again with --apply to enter them.")
-    return 0
+        print("Nothing to enter.")
+    return 6 if left else 0
 
 
 if __name__ == "__main__":

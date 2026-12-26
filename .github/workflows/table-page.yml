@@ -271,7 +271,9 @@ jobs:
         # "Arrays above 50 MiB"). The pull request check only says that they will be checked. Here, on
         # main (trusted tools, the pull request read as data), tools/external_array.py downloads each
         # array, compares its hash, verifies it in full with both checkers within BUDGET_MINUTES or screens it, compares it
-        # with the table and, only if every claim passes, enters the rows and table/EXTERNAL.csv. A
+        # with the table and, only if no claim fails, enters the rows and table/EXTERNAL.csv. An array whose
+        # check does not come to an end here (the deposit does not deliver it, or it is too large to screen) is
+        # left out and named in NOT_APPLIED.md, and the others enter; deleting that file checks those left out again. A
         # screened array is queued for its exact check by the next step, as for claims.csv. A claim
         # whose full check does not fit BUDGET_MINUTES (external_array.py, deferred) is checked exactly in
         # shards by certificate-check.yml instead; its result is passed with --exact-result and decided
@@ -286,7 +288,7 @@ jobs:
             slug=$(basename "$(dirname "$f")")
             case "$slug" in example|*[!A-Za-z0-9._-]*) continue ;; esac
             [ -f "submissions/$slug/NOT_APPLIED.md" ] && continue
-            if grep -qF "from submissions/$slug/external.csv" table/ca_table.csv; then continue; fi
+            [ "$(python3 tools/table_run.py external-left "$slug")" = 0 ] && continue
             slugs="$slugs $slug"
           done
           [ -n "$slugs" ] || { echo "Every merged external submission is in the table."; exit 0; }
@@ -349,6 +351,16 @@ jobs:
             if [ "$rc" = 0 ]; then
               echo "$slug" >> applied.txt
               msg="Merged and added to the table: \`$slug\` (arrays in a deposit, downloaded and checked again on main at $stamp)."
+            elif [ "$rc" = 6 ]; then
+              # some arrays could not be checked to the end (tools/external_array.py, LeftOut): the others are entered
+              if grep -q '^Applied ' "out/ext-$slug.txt"; then
+                echo "$slug" >> applied.txt
+                msg="Merged, and the arrays of \`$slug\` that passed are in the table (downloaded and checked again on main at $stamp). Some were left out because their check could not be finished here; this says nothing against them. Report below."
+              else
+                msg="Merged, but the check of the arrays of \`$slug\` could not be finished on main at $stamp, so none was added yet. This says nothing against them. Report below."
+              fi
+              echo "::warning::external submission $slug: some arrays were left out; see the run summary"
+              { echo "# Arrays left out"; echo; echo "Checked on main at $stamp. The arrays marked LEFT OUT are not in the table: their check could not be finished here, which says nothing against them. Those marked PASS are in the table. Delete this file to check the ones left out again."; echo; echo '```'; tail -n 1000 "out/ext-$slug.txt"; echo '```'; } > "submissions/$slug/NOT_APPLIED.md"
             else
               echo "::warning::external submission $slug did not pass on main and was not added; see the run summary"
               msg="Merged, but \`$slug\` did not pass when its deposit arrays were checked on main at $stamp, so nothing was added to the table. Report below."

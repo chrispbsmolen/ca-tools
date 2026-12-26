@@ -109,6 +109,23 @@ def main():
         check(got == ["certificates", "claims", "claims", ""],
               "a folder with certificates and claims: one after the other, then nothing (%s)" % got)
 
+    # a deposit counts as entered only when every array it names has entered from it
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "table")); os.makedirs(os.path.join(d, "submissions", "e"))
+        with open(os.path.join(d, "submissions", "e", "external.csv"), "w") as f:
+            f.write("N,sha256\n9,aa\n9,BB\n")
+        got = []
+        os.chdir(d)
+        for rows in ("", "aa,credit: X; from submissions/e/external.csv\n",
+                     "aa,credit: X; from submissions/e/external.csv\nbb,from submissions/e-2/external.csv\n",
+                     "aa,credit: X; from submissions/e/external.csv\nbb,from submissions/e/external.csv; more\n"):
+            with open(os.path.join("table", "ca_table.csv"), "w") as f:
+                f.write("array_sha256,notes\n" + rows)
+            got.append((tr.part("e"), len(tr.external_left("e"))))
+        os.chdir(ROOT)
+        check(got == [("external", 2), ("external", 1), ("external", 1), ("", 0)],
+              "a deposit is entered when all its arrays are; one left out is checked again (%s)" % got)
+
     y = open(os.path.join(ROOT, ".github", "workflows", "table-page.yml"), encoding="utf-8").read()
     site = open(os.path.join(ROOT, ".github", "workflows", "site.yml"), encoding="utf-8").read()
     check("gh workflow run site.yml" in y and "workflow_run" not in site,

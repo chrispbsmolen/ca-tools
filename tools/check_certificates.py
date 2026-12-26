@@ -564,26 +564,36 @@ def budget_args(a):
 
 
 MAX_TASKS = 250      # a workflow matrix takes at most 256 jobs; the rest is margin
+GROUP = 20           # small families checked by one job (small())
+
+
+def small(p, N, k):
+    """True for a family whose check takes a minute or so, the hash of its array included: GROUP of them share a job"""
+    return bool(p["exact"] and p["shards"] == 1 and p["core_hours"] <= 0.02 and N * k <= 2 * 10 ** 7)
 
 
 class Pool:
     """The budget of one submission, in core-hours of doubled estimate: a.max_shards shards of
     a.shard_hours hours on a.runner_threads threads (400 core-hours with the defaults), and at most
     MAX_TASKS matrix jobs. Each claim may use up to a.max_shards shards of its own; small claims take
-    only what they need, so many small families fit (until 2026-11-02 every claim used up a whole
+    only what they need, and GROUP of them share a job, so many small families fit (until 2026-11-02 every claim used up a whole
     shard of a pool of 20 shards, and the 21st family of a submission was screened however small)."""
     def __init__(self, a):
         self.core_hours = a.max_shards * a.shard_hours * a.runner_threads
         self.tasks = MAX_TASKS
+        self.small = 0
 
-    def take(self, p, hashed):
+    def take(self, p, hashed, small=False):
         second = p.get("second") or {}         # the second check of an array (tools/check_upgrades.py)
         need = p["shards"] + second.get("shards", 0) + (1 if hashed else 0)
+        if small:
+            need = 1 if self.small % GROUP == 0 else 0
         cost = p["core_hours"] + second.get("core_hours", 0)
         if not p["exact"] or cost > self.core_hours or need > self.tasks:
             return dict(p, exact=False, shards=0, shard_hours=None)
         self.core_hours -= cost
         self.tasks -= need
+        self.small += bool(small)
         return p
 
 
@@ -595,8 +605,9 @@ def make_plan(claims, sub, exe, ctx, tmp, a):
         c = prepare(raw, sub, exe, ctx, tmp)
         ctx["seen_family"].add(c["fam_sha"])
         est = estimate(c, exe, a.threads)
-        p = pool.take(cc.plan_claim(est, c["k"], c["t"], **budget_args(a)), c["hashed"])
-        plan.append(dict(index=i, file=c["fname"], t=c["t"], v=c["v"], k=c["k"], N=c["N"], n=c["n"],
+        p = cc.plan_claim(est, c["k"], c["t"], **budget_args(a))
+        p = pool.take(p, c["hashed"], small(p, c["N"], c["k"]))
+        plan.append(dict(index=i, small=small(p, c["N"], c["k"]), file=c["fname"], t=c["t"], v=c["v"], k=c["k"], N=c["N"], n=c["n"],
                          family_sha256=c["fam_sha"], file_sha256=c["file_sha"], affine=c["affine"], pairs=c["pairs"],
                          hashed=c["hashed"], method=p["method"], shards=p["shards"], exact=p["exact"],
                          core_hours=p["core_hours"], shard_hours=p["shard_hours"], estimate=est,
@@ -619,13 +630,21 @@ def plan_text(p, a):
 
 
 def tasks_of(plan):
-    out = []
+    """(tasks, groups): the jobs of the workflow matrix. A job g<i> does the tasks groups["g<i>"], those of up to
+    GROUP small families, and writes the output of each as if it had a job of its own."""
+    out, few = [], []
     for p in plan:
-        if p["exact"]:
-            out += ["c%d-s%d" % (p["index"], j) for j in range(p["shards"])]
+        own = ["c%d-s%d" % (p["index"], j) for j in range(p["shards"])] if p["exact"] else []
         if p["hashed"]:
-            out.append("c%d-hash" % p["index"])
-    return out
+            own.append("c%d-hash" % p["index"])
+        if p.get("small"):
+            few.append(own)
+        else:
+            out += own
+    groups = {"g%d" % (i // GROUP): sum(few[i:i + GROUP], []) for i in range(0, len(few), GROUP)}
+    if len(few) == 1:                   # nothing to share a job with
+        return out + few[0], {}
+    return out + list(groups), groups
 
 
 def main(argv=None):
@@ -739,7 +758,8 @@ def form_light(claims, sub, slug, exe, ctx, tmp, a):
             c.update(p)
             c["lines"] += describe(c)
             est = estimate(c, exe, a.runner_threads)
-            pl = pool.take(cc.plan_claim(est, c["k"], c["t"], **budget_args(a)), c["hashed"])
+            pl = cc.plan_claim(est, c["k"], c["t"], **budget_args(a))
+            pl = pool.take(pl, c["hashed"], small(pl, c["N"], c["k"]))
             ests = ", ".join("%s %.3g core-seconds" % (e["method"], e["core_seconds"])
                              for e in est["methods"].values())
             c["lines"].append("rows: %d progression, %d other, %d dead; %s" % (
@@ -772,11 +792,12 @@ def form_plan(claims, sub, slug, exe, ctx, tmp, a):
         failed = None
     except (CertError, ValueError, OSError) as e:
         plan, failed = [], str(e)
+    tasks, groups = tasks_of(plan)
     doc = dict(slug=slug, tool=tool_hash(), failed=failed,
                budget=dict(runner_threads=a.runner_threads, max_shards=a.max_shards,
                            shard_hours=a.shard_hours, safety=a.safety),
                claims=[{k2: v2 for k2, v2 in p.items() if k2 != "prepared"} for p in plan],
-               tasks=tasks_of(plan))
+               tasks=tasks, groups=groups)
     with open(a.plan, "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1); f.write("\n")
     for p in plan:
@@ -796,16 +817,25 @@ def load_plan(path, sub):
 
 def form_run(sub, exe, tmp, a):
     doc = load_plan(a.run, sub)
-    m = re.fullmatch(r"c(\d+)-(s(\d+)|hash)", a.task or "")
-    if not m or a.task not in doc["tasks"]:
+    if a.task not in doc["tasks"]:
         raise SystemExit("task %r is not in the plan" % a.task)
+    worst = 0
+    for task in doc.get("groups", {}).get(a.task, [a.task]):      # one that breaks does not stop the others
+        worst = max(worst, abs(run_task(doc, task, sub, exe, tmp, a)))
+    return worst
+
+
+def run_task(doc, task, sub, exe, tmp, a):
+    m = re.fullmatch(r"c(\d+)-(s(\d+)|hash)", task or "")
+    if not m:
+        raise SystemExit("task %r is not in the plan" % task)
     p = doc["claims"][int(m.group(1))]
     fam = os.path.join(sub, *p["file"].split("/"))
     if file_sha(fam) != p["file_sha256"]:
         raise SystemExit("the family file changed since the plan was made")
     os.makedirs(a.out, exist_ok=True)
     meta = ["# family_sha256: %s" % p["family_sha256"], "# tool: %s" % tool_hash(),
-            "# method: %s" % p["method"], "# t: %d" % p["t"], "# q: %d" % p["v"], "# task: %s" % a.task]
+            "# method: %s" % p["method"], "# t: %d" % p["t"], "# q: %d" % p["v"], "# task: %s" % task]
     if m.group(3) is not None:
         j = int(m.group(3))
         args = [fam, p["t"], p["v"]] + mode_args(p["method"], a.threads) + ["shard", j, p["shards"]]
@@ -821,10 +851,10 @@ def form_run(sub, exe, tmp, a):
             sha = array_hash(c, exe, tmp); code, body = 0, "array_sha256 %s\nruns %d\n" % (sha, p["N"])
         except CertError as e:
             code, body = 1, "# error: %s\n" % e
-    path = os.path.join(a.out, "%s.txt" % a.task)
+    path = os.path.join(a.out, "%s.txt" % task)
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(meta) + "\n" + body + "# exit: %d\n" % code)
-    print("%s: exit %d, written to %s" % (a.task, code, path))
+    print("%s: exit %d, written to %s" % (task, code, path))
     return 0 if code in (0, 1) else code
 
 
