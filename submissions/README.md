@@ -162,7 +162,10 @@ a method of your own. If you started from someone else's array or used
 their program, do not write `new` with a link to their submission or
 repository. Name the array you started from in your `construction` text,
 as `CA(N; t, k, v)` or by its file name (`CA_175_2_3927_7.txt`), and the
-check adds its methods and source. A `new` link into another submission
+check adds its methods and source. Where the table holds several arrays
+of that size, give the file name with its hash part
+(`CA_15_2_20_3_fd13075b.txt`), and only the methods of that array are
+added (since 2026-12-26). A `new` link into another submission
 folder of ca-tools whose credit names none of the people in your
 `credit` fails the claim (since 2026-11-30). Every `new` entry
 is confirmed by the maintainer before the merge. A `claims.csv` without the `builds_on`

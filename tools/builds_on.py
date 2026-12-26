@@ -128,7 +128,7 @@ def citation(rid, refs):
 
 CA_RE = re.compile(r"\bCA\(\s*(\d+)\s*;\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)")
 # an array named by its file, CA_N_t_k_v.txt (or with a hash part, or gzipped), in the same N, t, k, v order
-CA_FILE_RE = re.compile(r"\bCA_(\d+)_(\d+)_(\d+)_(\d+)(?:_[0-9a-f]+)?\.txt(?:\.gz)?\b")
+CA_FILE_RE = re.compile(r"\bCA_(\d+)_(\d+)_(\d+)_(\d+)(?:_([0-9a-f]+))?\.txt(?:\.gz)?\b")
 # a link into a submission folder of ca-tools or of a fork of it
 SUBMISSION_LINK_RE = re.compile(r"/ca-tools/(?:tree|blob)/[^/\s]+/submissions/([A-Za-z0-9._-]+)(?:/|$)")
 
@@ -137,10 +137,32 @@ def named_arrays(text):
     """(N, t, k, v) of every array the text names, as CA(N; t, k, v) or by its file name, in order, once each"""
     out = []
     for m in list(CA_RE.finditer(text or "")) + list(CA_FILE_RE.finditer(text or "")):
-        key = tuple(int(x) for x in m.groups())
+        key = tuple(int(x) for x in m.groups()[:4])
         if key not in out:
             out.append(key)
     return out
+
+
+def named_hashes(text):
+    """{(N, t, k, v): [hash parts]} for the arrays the text names by a file name that carries a hash part
+    (CA_N_t_k_v_<hash>.txt). Such a name points at one array, not at every array of that size."""
+    out = {}
+    for m in CA_FILE_RE.finditer(text or ""):
+        if m.group(5):
+            key = tuple(int(x) for x in m.groups()[:4])
+            if m.group(5) not in out.setdefault(key, []):
+                out[key].append(m.group(5))
+    return out
+
+
+def the_named(rows, hashes):
+    """rows (table rows of one size) narrowed to the arrays whose sha256 starts with one of hashes, when
+    the text gave a hash part and a row has it. Two arrays of the same size can rest on different methods,
+    and a file name with its hash part says which one was used (since 2026-12-26)."""
+    if not hashes:
+        return rows
+    hit = [r for r in rows if any((r.get("array_sha256") or "").startswith(h) for h in hashes)]
+    return hit or rows
 DOI_RE = re.compile(r"10\.\d{4,9}/[^\s,;()\"<>]+", re.I)
 
 
@@ -149,7 +171,8 @@ def from_start(text, refs, rows, me=None):
     (other than the claim itself, me = (N, t, k, v)), the ids its row builds on, the reference whose DOI
     its source names (its deposit or paper), and its author's own methods ('new <link>' or 'from <link>'
     there) as 'from <link>', or as the reference id when the link is the DOI of one. Sources (SOURCE_IDS)
-    are left out. Where the table holds an array of that size, a CITED row of the same size gives nothing:
+    are left out. A file name with a hash part (CA_N_t_k_v_<hash>.txt) names that one array, so only its
+    row is read when the table holds several arrays of the size (the_named). Where the table holds an array of that size, a CITED row of the same size gives nothing:
     the array on file is not assumed to be the one that reached the cited size (CONVENTIONS section 9)."""
     if not rows:
         return []
@@ -158,6 +181,7 @@ def from_start(text, refs, rows, me=None):
         if r.get("doi"):
             by_doi[r["doi"].lower().rstrip(".")] = rid
     out = []
+    hashes = named_hashes(text)
     for key in named_arrays(text):
         if me and key == tuple(int(x) for x in me):
             continue
@@ -169,6 +193,7 @@ def from_start(text, refs, rows, me=None):
                     same.append(r)
             except (KeyError, ValueError):
                 continue
+        same = the_named(same, hashes.get(key))
         for r in [x for x in same if x.get("tier") != "CITED"] or same:
             for x in (r.get("builds_on") or "").split(";"):
                 x = x.strip()
