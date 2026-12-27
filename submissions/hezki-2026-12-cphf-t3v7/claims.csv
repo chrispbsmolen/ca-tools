@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+3,7,114,1027,CA_1027_3_114_7.txt,"HOW.md of this submission: Singer subgroup, row multipliers and 6 starter columns","CPHF(3; 114, 7, 3) over PG(2, 7), cyclic under the subgroup of order 19 of a Singer cycle with row multipliers 1, 4, 10, from 6 starter columns found by tabu search, expanded to 3 x 342 rows and one zero row",cphf-smc2006;pcphf-c2026;tabu-n2004,Hezki (חזקי),submitted by email
