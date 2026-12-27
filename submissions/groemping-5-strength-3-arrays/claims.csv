@@ -1,0 +1,6 @@
+"t","v","k","N","file","source_detail","construction","builds_on","credit","notes"
+3,3,14,45,"CA_45_3_14_3.txt","starter from https://github.com/RuffledZest/covering-arrays/blob/main/arrays/cyclic_starter_A_n14.json","CAs::groupshiftCA","CMMSSY (2006)","RuffledZest","was earlier than the current table entry"
+3,3,16,51,"CA_51_3_16_3.txt","starter from https://github.com/RuffledZest/covering-arrays/blob/main/arrays/cyclic_starter_A_n16.json","CAs::groupshiftCA","CMMSSY (2006)","RuffledZest","was earlier than the current table entry"
+3,3,22,66,"CA_51_3_16_3.txt","starter from https://github.com/RuffledZest/covering-arrays/blob/main/arrays/cyclic_starter_A_n16.json","CAs::groupshiftCA","CMMSSY (2006)","RuffledZest","number in the table, but so far no array"
+3,22,44,19888,"CA_19888_3_44_22.txt","construction by Jayden Ling, psl-pairs-t3-v6-v16-2026-12","CAs::jlCA","Chateauneuf, Colbourn and Kreher (1999) and Chateauneuf and Kreher (2002)","Jayden Ling (submitted up to v=16)",""
+3,24,48,25968,"CA_25968_3_48_24.txt","construction by Jayden Ling, psl-pairs-t3-v6-v16-2026-12","CAs::jlCA","Chateauneuf, Colbourn and Kreher (1999) and Chateauneuf and Kreher (2002)","Jayden Ling (submitted up to v=16)",""
