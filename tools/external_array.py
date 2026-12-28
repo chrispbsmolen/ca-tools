@@ -24,7 +24,8 @@ location) and to table/EXTERNAL.csv. The array itself is not copied.
 
 A claim whose check does not come to an end here (the deposit does not deliver the file though asked several
 times, the array is too large to screen in the time per array, a shard of its exact check did not finish) is
-left out, and the claims that passed enter without it (since 2026-12-26). A claim that fails still keeps the
+left out, and the claims that passed enter without it (since 2026-12-26). So is a tie with an array that was
+submitted earlier (since 2026-12-28). A claim that fails still keeps the
 whole submission out. When the submission is checked again, the claims already entered from it are passed over.
 
 A claim whose full check by both checkers does not fit the table workflow's budget per array (deferred(): the
@@ -91,6 +92,10 @@ class ExtError(Exception):
 class LeftOut(ExtError):
     """the check of this claim did not come to an end here, which says nothing against the array: the claim is left
     out, and the claims that passed are entered without it"""
+
+
+class LaterTie(LeftOut):
+    """a tie with an array that was submitted earlier"""
 
 
 class DownloadFault(LeftOut):
@@ -531,8 +536,9 @@ def check_claim(raw, ctx, tmp):
     prev, prev_row = cs.best_known(ctx["table_rows"], t, v, k, ctx["table_dir"])
     if cs.REQUIRE_IMPROVEMENT and prev is not None and N > prev:
         raise ExtError(cs.NOT_IMPROVEMENT % (N, prev, cs.previous_text(dict(previous_best=prev, previous_row=prev_row))))
-    if prev is not None and N == prev and cs.tie_problem(ctx["table_rows"], t, v, k, N):
-        raise ExtError(cs.tie_problem(ctx["table_rows"], t, v, k, N))
+    why = cs.tie_problem(ctx["table_rows"], t, v, k, N, ctx["table_dir"]) if prev is not None and N == prev else None
+    if why:
+        raise (LaterTie if cs.MERGED else ExtError)(why)
     comparison = ("exceeds_table" if prev is None or N < prev else
                   "equals_best" if N == prev else "above_table")
     budget = ctx["budget"]

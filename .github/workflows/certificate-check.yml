@@ -93,6 +93,9 @@ env:
   TABLE_THREADS: "2"
   TABLE_BUDGET_MINUTES: "15"
   GH_TOKEN: ${{ github.token }}
+  # a merged submission is checked exactly also when others have overtaken or tied it since its pull request was
+  # checked; the table workflow compares it with the table (tools/check_submission.py)
+  CA_TOOLS_MERGED: plan
 
 jobs:
   plan:

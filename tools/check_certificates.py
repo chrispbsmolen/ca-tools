@@ -89,6 +89,10 @@ SCREEN_WINDOWS, SCREEN_WIDTH, SCREEN_SAMPLES = 20, 30, 10 ** 6
 LIGHT_WINDOWS, LIGHT_SAMPLES = 5, 10 ** 5
 
 
+class LaterTie(CertError):
+    """on main, a tie with an array that was submitted earlier: it stays out, the others enter without it"""
+
+
 def build(tmp):
     exe = os.path.join(tmp, "cphfcheck")
     # -march=native first: the AVX2 key pass of mode fastprog where the machine has it (same results,
@@ -327,8 +331,10 @@ def prepare(raw, sub, exe, ctx, tmp):
     prev, prev_row = cs.best_known(ctx["table_rows"], t, v, k, ctx["table_dir"])
     if cs.REQUIRE_IMPROVEMENT and prev is not None and N > prev and not ("screened" in known):
         raise CertError(cs.NOT_IMPROVEMENT % (N, prev, cs.previous_text(dict(previous_best=prev, previous_row=prev_row))))
-    if prev is not None and N == prev and not ("screened" in known) and cs.tie_problem(ctx["table_rows"], t, v, k, N):
-        raise CertError(cs.tie_problem(ctx["table_rows"], t, v, k, N))
+    if prev is not None and N == prev and not ("screened" in known):
+        why = cs.tie_problem(ctx["table_rows"], t, v, k, N, ctx["table_dir"])
+        if why:
+            raise (LaterTie if cs.MERGED else CertError)(why)
     c.update(t=t, v=v, k=k, N=N, n=n, fam=fam, fname=fname, fam_sha=fsha, file_sha=file_sha(fam), location=location,
              method=method, affine=affine, pairs=pairs, expansion=cc.expansion_id(affine, pairs),
              hashed=cc.array_is_hashed(N, k), prev=prev, prev_row=prev_row,
@@ -978,7 +984,7 @@ def form_apply_result(claims, sub, slug, exe, ctx, tmp, a, today):
     """Check a result folder again on the current table, and enter it (with --apply)."""
     rdir = a.apply_result
     res = json.load(open(os.path.join(rdir, "result.json"), encoding="utf-8"))
-    rep, ok, results = [], bool(res.get("passed")), []
+    rep, ok, results, tied = [], bool(res.get("passed")), [], []
     if res.get("slug") != slug:
         raise SystemExit("the result is for %s" % res.get("slug"))
     if not res.get("passed"):
@@ -1009,10 +1015,15 @@ def form_apply_result(claims, sub, slug, exe, ctx, tmp, a, today):
             c["lines"] = describe(c) + ["%s: %s" % (c["tier"], c["check"])]
             c["passed"] = True
             results.append(c)
+        except LaterTie as e:
+            c["reasons"].append(str(e)); tied.append(c)
+            continue
         except (CertError, ValueError, OSError) as e:
             ok = False; c["passed"] = False; c["reasons"].append(str(e))
         rep.append(c)
-    text = report(slug, "Checked again on main against the table at this moment.", rep, ok)
+    if tied and not rep:                 # nothing but ties that came later: the submission fails with the reason
+        ok, rep, tied = False, [dict(c, passed=False) for c in tied], []
+    text = report(slug, "Checked again on main against the table at this moment.", rep, ok) + cs.later_ties_text(tied)
     if ok and a.apply:
         n = write_rows(results, slug, ctx, today)
         text += "\nApplied: %d rows appended to `table/ca_table.csv` and listed in `table/certificates/CERTIFICATES.csv`.\n" % n

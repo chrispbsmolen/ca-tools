@@ -269,8 +269,10 @@ def check_claim(cl, ctx, tmp):
         cl["previous_best"], cl["previous_row"] = prev, prow
         if cs.REQUIRE_IMPROVEMENT and prev is not None and N > prev:
             raise ConError(cs.NOT_IMPROVEMENT % (N, prev, cs.previous_text(cl)))
-        if prev is not None and N == prev and cs.tie_problem(ctx["rows"], t, v, k, N):
-            raise ConError(cs.tie_problem(ctx["rows"], t, v, k, N))
+        why = cs.tie_problem(ctx["rows"], t, v, k, N, ctx["table_dir"]) if prev is not None and N == prev else None
+        if why:
+            cl["later_tie"] = cs.MERGED
+            raise ConError(why)
         cl["comparison"] = ("exceeds_table" if prev is None or N < prev else "equals_best" if N == prev else "above_table")
         cl["lines"].append("table: %s; %s" % (cl["comparison"], cs.previous_text(cl)))
         # storage
@@ -562,6 +564,7 @@ def main(argv=None):
                 break
             ctx["claims_left"] = len(claims) - i
             check_claim(cl, ctx, tmp)
+        claims, tied = cs.without_later_ties(claims)
         ok = bool(claims) and not problems and all(c.get("passed") for c in claims)
         waiting = [c["line"] for c in claims if c.get("waiting")]
         applied = None
@@ -573,7 +576,7 @@ def main(argv=None):
             except (ConError, OSError) as e:
                 problems.append(str(e))
                 ok = False
-        text = report(ctx, claims, ok, problems)
+        text = report(ctx, claims, ok, problems) + cs.later_ties_text(tied)
         if applied:
             text += ("\nApplied: %d rows appended to `table/ca_table.csv`, %d arrays added to `table/arrays/`, the "
                      "certificates stored in `table/constructions/%s/`.\n" % (applied[0], applied[1], slug))

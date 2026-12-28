@@ -88,6 +88,17 @@ def test_file_checks():
     check(priority.problems([], ["slug", "date"]) != [], "a wrong header is refused")
 
 
+def test_submitted():
+    j = {"user": {"login": "Owner"}, "body": "Two arrays.\r\n\r\nReceived by email 2026-12-26T20:18Z\r\n"}
+    check(priority.emailed(j, "owner") == "2026-12-26T20:18:00Z", "the maintainer's pull request says when the email came")
+    check(priority.emailed(dict(j, user={"login": "other"}), "owner") == "", "in anybody else's the line means nothing")
+    check(priority.emailed(dict(j, body="it was Received by email 2026-12-26T20:18Z"), "owner") == "",
+          "only a line of its own counts")
+    e = priority.email_for("https://github.com/owner/r/pull/9", lambda x: j)
+    check(e == ("2026-12-26T20:18:00Z", "email", "email to the maintainer with the arrays, 2026-12-26 20:18 UTC"),
+          "the line for priority.csv")
+
+
 def test_row_dates_and_same_array():
     with tempfile.TemporaryDirectory() as root:
         table = tree(root, ["s-1"])
@@ -315,7 +326,7 @@ def test_paper_dates():
 
 
 def main():
-    for fn in (test_slugs_in, test_file_checks, test_row_dates_and_same_array, test_line_limited_to_arrays, test_limited_line_and_families, test_tie_order_uses_priority, test_paper_dates,
+    for fn in (test_slugs_in, test_submitted, test_file_checks, test_row_dates_and_same_array, test_line_limited_to_arrays, test_limited_line_and_families, test_tie_order_uses_priority, test_paper_dates,
                test_first_reached_apart_from_headline, test_derived_lines_empty, test_record):
         fn()
     print("%d passed, %d failed" % (RESULTS["pass"], RESULTS["fail"]))

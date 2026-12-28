@@ -213,6 +213,7 @@ jobs:
             done < cl_runs.txt
             exact=""
             [ -n "$found" ] && exact="--exact-result $found"
+            export CA_TOOLS_SUBMITTED; CA_TOOLS_SUBMITTED=$(python3 tools/priority.py submitted "$slug" < /dev/null || true)   # a tie goes to whoever submitted first
             rc=0
             python3 tools/check_submission.py "submissions/$slug" \
                  --table-dir table --ca-verify ./ca_verify --threads "$THREADS" \
@@ -333,6 +334,7 @@ jobs:
             pr=""
             [ -n "$added" ] && pr=$(python3 tools/priority.py pr-of "$added" 2>/dev/null || true)
             case "$pr" in ''|*[!0-9]*) pr="" ;; esac
+            export CA_TOOLS_SUBMITTED; CA_TOOLS_SUBMITTED=$(python3 tools/priority.py submitted "$slug" < /dev/null || true)   # a tie goes to whoever submitted first
             rc=0
             python3 tools/external_array.py "submissions/$slug" \
                  --table-dir table --ca-verify ./ca_verify --threads "$THREADS" \
@@ -355,12 +357,12 @@ jobs:
               # some arrays could not be checked to the end (tools/external_array.py, LeftOut): the others are entered
               if grep -q '^Applied ' "out/ext-$slug.txt"; then
                 echo "$slug" >> applied.txt
-                msg="Merged, and the arrays of \`$slug\` that passed are in the table (downloaded and checked again on main at $stamp). Some were left out because their check could not be finished here; this says nothing against them. Report below."
+                msg="Merged, and the arrays of \`$slug\` that passed are in the table (downloaded and checked again on main at $stamp). Some were left out: their check could not be finished here, or they tie an array that was submitted earlier. The report below says which."
               else
-                msg="Merged, but the check of the arrays of \`$slug\` could not be finished on main at $stamp, so none was added yet. This says nothing against them. Report below."
+                msg="Merged, but none of the arrays of \`$slug\` was added on main at $stamp: their check could not be finished here, or they tie an array that was submitted earlier. The report below says which."
               fi
               echo "::warning::external submission $slug: some arrays were left out; see the run summary"
-              { echo "# Arrays left out"; echo; echo "Checked on main at $stamp. The arrays marked LEFT OUT are not in the table: their check could not be finished here, which says nothing against them. Those marked PASS are in the table. One that was too large is checked next in parts over several runs (long-check.yml) and enters when it passes. For the others, delete this file to check them again."; echo; echo '```'; tail -n 1000 "out/ext-$slug.txt"; echo '```'; } > "submissions/$slug/NOT_APPLIED.md"
+              { echo "# Arrays left out"; echo; echo "Checked on main at $stamp. The arrays marked LEFT OUT are not in the table: their check could not be finished here, or they tie an array that was submitted earlier, which says nothing against them. Those marked PASS are in the table. One that was too large is checked next in parts over several runs (long-check.yml) and enters when it passes. For the others, delete this file to check them again."; echo; echo '```'; tail -n 1000 "out/ext-$slug.txt"; echo '```'; } > "submissions/$slug/NOT_APPLIED.md"
             else
               echo "::warning::external submission $slug did not pass on main and was not added; see the run summary"
               msg="Merged, but \`$slug\` did not pass when its deposit arrays were checked on main at $stamp, so nothing was added to the table. Report below."
@@ -423,6 +425,7 @@ jobs:
             pr=""
             [ -n "$added" ] && pr=$(python3 tools/priority.py pr-of "$added" 2>/dev/null || true)
             case "$pr" in ''|*[!0-9]*) pr="" ;; esac
+            export CA_TOOLS_SUBMITTED; CA_TOOLS_SUBMITTED=$(python3 tools/priority.py submitted "$slug" < /dev/null || true)   # a tie goes to whoever submitted first
             if python3 tools/check_certificates.py "submissions/$slug" --table-dir table \
                  --apply-result "$found" --apply --out "out/cert-$slug" > /dev/null; then
               echo "$slug" >> applied_cert.txt
@@ -518,6 +521,7 @@ jobs:
             got=$(python3 tools/long_check.py fetch "long-result-$sha" --repo "$GITHUB_REPOSITORY" --out "$d" < /dev/null) || got=none
             [ "$got" = found ] || continue
             if ! python3 tools/table_run.py may-start --minutes "$(( START_MINUTES + 30 ))"; then echo "$slug" >> deferred.txt; continue; fi
+            export CA_TOOLS_SUBMITTED; CA_TOOLS_SUBMITTED=$(python3 tools/priority.py submitted "$slug" < /dev/null || true)   # a tie goes to whoever submitted first
             rc=0
             if [ -f "submissions/$slug/upgrade.csv" ]; then
               python3 tools/check_upgrades.py "submissions/$slug" --table-dir table \
@@ -586,6 +590,7 @@ jobs:
               "give-up "*) echo "::error::construction submission $slug: ${k#give-up }"; echo "$slug" >> intake_errors.txt; continue ;;
               *) { echo "## construction submission $slug: waiting"; echo "${k#wait }"; } >> "$GITHUB_STEP_SUMMARY"; continue ;;
             esac
+            export CA_TOOLS_SUBMITTED; CA_TOOLS_SUBMITTED=$(python3 tools/priority.py submitted "$slug" < /dev/null || true)   # a tie goes to whoever submitted first
             rc=0
             # the check stops itself when the run's time is used up (exit 3); timeout is the backstop for a
             # single certificate that runs past it

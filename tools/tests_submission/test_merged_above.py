@@ -8,7 +8,9 @@ Cases, on a small synthetic table (tools/tests_submission/test_above_rule.py's s
 the table's 12 at k = 10, fails without CA_TOOLS_MERGED and passes with it as above_table; the same array with a
 row changed so that a triple is missing fails with CA_TOOLS_MERGED; a tie where the table holds no array enters with
 CA_TOOLS_MERGED, and a tie with an array the table already holds still fails (a tie goes to whoever submitted
-first).
+first). By CA_TOOLS_SUBMITTED, the time the pull request was opened or the email came, a tie enters when it was
+submitted before the array the table holds, before and after the merge, and one submitted later stays out; on main it
+does not hold back the submission's other arrays.
 
 Usage: test_merged_above.py   (prints PASS/FAIL lines and a summary; exit 1 on a failure)
 """
@@ -38,7 +40,7 @@ def check(cond, what):
     return cond
 
 
-def submit(W, TD, cav, name, arrays, merged):
+def submit(W, TD, cav, name, arrays, merged, submitted=None):
     """runs tools/check_submission.py as a program (the variable is read when it is imported); returns
     (rc, summary)"""
     S = os.path.join(W, name)
@@ -56,6 +58,9 @@ def submit(W, TD, cav, name, arrays, merged):
     env = dict(os.environ)
     env.pop("CA_TOOLS_TEST_ALLOW_ABOVE", None)
     env.pop("CA_TOOLS_MERGED", None)
+    env.pop("CA_TOOLS_SUBMITTED", None)
+    if submitted:
+        env["CA_TOOLS_SUBMITTED"] = submitted
     if merged:
         env["CA_TOOLS_MERGED"] = "1"
     rc = subprocess.run([sys.executable, os.path.join(REPO, "tools", "check_submission.py"), S, "--table-dir", TD,
@@ -110,6 +115,32 @@ def main():
         check(rc != 0 and not sm["passed"] and any("ties an array the table already holds" in r
                                                    for r in sm["claims"][0]["reasons"]),
               "on main: a tie with an array the table already holds still fails (whoever submitted first)")
+
+        # by the time of submission: the table's array is from a pull request opened on 12-19 at 12:00
+        os.makedirs(os.path.join(W, "submissions", "earlier"))
+        with open(os.path.join(TD2, "ca_table.csv"), encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        rows[-1]["notes"] = "submission earlier"
+        with open(os.path.join(TD2, "ca_table.csv"), "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, cs.TABLE_HEADER, lineterminator="\r\n")
+            w.writeheader()
+            w.writerows(rows)
+        with open(os.path.join(TD2, "priority.csv"), "w", encoding="utf-8") as f:
+            f.write("slug,date,basis,evidence,arrays\nearlier,2026-12-19T12:00:00Z,pull_request,https://x/pull/1,\n")
+        for merged in (False, True):
+            where = "on main" if merged else "on the pull request"
+            rc, sm = submit(W, TD2, cav, "first%d" % merged, [(3, 2, 4, 8, T)], merged, "2026-12-19T11:59:00Z")
+            check(rc == 0 and sm["passed"] and sm["claims"][0]["comparison"] == "equals_best",
+                  where + ": a tie submitted before the array the table holds enters")
+            rc, sm = submit(W, TD2, cav, "later%d" % merged, [(3, 2, 4, 8, T)], merged, "2026-12-19T12:01:00Z")
+            check(rc != 0 and not sm["passed"], where + ": a tie submitted after it stays out")
+        rc, sm = submit(W, TD2, cav, "mixed", [(3, 2, 4, 8, T), (3, 2, 8, 40, B)], True, "2026-12-19T12:01:00Z")
+        rep = open(os.path.join(W, "mixed-out", "report.md"), encoding="utf-8").read()
+        check(rc == 0 and sm["passed"] and [c["file"] for c in sm["claims"]] == ["a1.txt"]
+              and "ties that were submitted later" in rep and "a0.txt" in rep,
+              "on main: a later tie is left out and named, and the other array enters")
+        rc, sm = submit(W, TD2, cav, "mixedbad", [(3, 2, 4, 8, T), (3, 2, 8, 40, bad)], True, "2026-12-19T12:01:00Z")
+        check(rc != 0 and not sm["passed"], "on main: a wrong array beside a later tie still fails")
     print("%d passed, %d failed" % (RESULTS["pass"], RESULTS["fail"]))
     return 1 if RESULTS["fail"] else 0
 

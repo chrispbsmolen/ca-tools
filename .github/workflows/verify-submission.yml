@@ -173,6 +173,8 @@ jobs:
             echo "Pull request by the maintainer that changes no submission directory: nothing to check." >> comment.md
           fi
           [ -z "$SLUGS" ] && [ -z "$NOTES" ] && echo "No submission directories changed (submissions/example is not checked)." >> comment.md
+          # when it was submitted: this pull request opened, or the arrays emailed (a tie goes to whoever submitted first)
+          export CA_TOOLS_SUBMITTED; CA_TOOLS_SUBMITTED=$(python3 base/tools/priority.py submitted-pr || true)
           for slug in $SLUGS; do
             left=$(( TOTAL_BUDGET_MINUTES - ($(date +%s) - start) / 60 ))
             python3 base/tools/check_submission.py "pr/submissions/$slug" \

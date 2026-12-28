@@ -59,6 +59,7 @@ sys.path.insert(0, os.path.join(REPO, "table"))
 from ca_table import counted  # noqa: E402  (the one definition of the counted rows)
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import builds_on  # noqa: E402  (references.csv and the builds_on field)
+import priority  # noqa: E402  (when a submission was made)
 import provenance  # noqa: E402  (HOW.md, named constructions, no withdrawn bases)
 
 CLAIMS_HEADER = ["t", "v", "k", "N", "file", "source_detail", "construction",
@@ -852,28 +853,51 @@ def best_known(rows, t, v, k, table_dir=None):
 
 
 def array_held(rows, t, v, k, N):
-    """A row whose array the table already holds (VERIFIED or SCREENED, its file not removed) at the same t and v,
-    k' >= k and the same N, or None. A tie with the best known size enters only where no such array exists."""
+    """The first row of arrays_held, or None"""
+    for r in arrays_held(rows, t, v, k, N):
+        return r
+    return None
+
+
+def arrays_held(rows, t, v, k, N):
+    """The rows whose array the table already holds (VERIFIED or SCREENED, its file not removed) at the same t and
+    v, k' >= k and the same N. A tie with the best known size enters where no such array exists, or where each one
+    was submitted later."""
     for r in rows:
         if r.get("tier") not in ("VERIFIED", "SCREENED") or "not stored" in r.get("notes", ""):
             continue
         if int(r["t"]) == t and int(r["v"]) == v and int(r["k"]) >= k and int(float(r["N"])) == N:
-            return r
-    return None
+            yield r
 
 
 TIES_HELD = ("not an improvement: N = %d ties an array the table already holds (CA(%s; %s, %s, %s), %s, %s). A tie "
-             "enters only where the best known size has no array in the table yet (submissions/README.md)")
+             "goes to whoever submitted first, and enters only where the best known size has no array in the table "
+             "yet or that array was submitted later (submissions/README.md)")
 
 
-def tie_problem(rows, t, v, k, N):
-    """The reason a tie with the best known size does not enter, or None. A tie goes to whoever submitted first,
-    so this holds on main too (CA_TOOLS_MERGED); only the tests turn it off"""
+class LaterTie(ClaimError):
+    """On main, a tie with an array that was submitted earlier: it stays out, and the submission's other arrays
+    enter without it"""
+
+
+def tie_problem(rows, t, v, k, N, table_dir=None):
+    """The reason a tie with the best known size does not enter, or None. A tie goes to whoever submitted first:
+    whoever opened the pull request or sent the email first, not whoever entered the table first (2026-12-28).
+    CA_TOOLS_SUBMITTED is when the submission checked here was made (tools/priority.py submitted, submitted-pr);
+    without it the array the table holds counts as the first. This holds on main too (CA_TOOLS_MERGED); only the
+    tests turn it off"""
     if not REQUIRE_IMPROVEMENT and not MERGED:       # the tests' switch (in process or by the variable)
         return None
-    r = array_held(rows, t, v, k, N)
-    if not r:
+    if os.environ.get("CA_TOOLS_MERGED") == "plan":  # certificate-check.yml: the table workflow decides ties
         return None
+    held = list(arrays_held(rows, t, v, k, N))
+    mine = os.environ.get("CA_TOOLS_SUBMITTED", "")
+    if held and table_dir and priority.DATE_RE.match(mine):
+        dates = dict(zip(map(id, rows), priority.row_dates(rows, table_dir)))
+        held = [r for r in held if not dates[id(r)] or dates[id(r)] <= mine]
+    if not held:
+        return None
+    r = held[0]
     return TIES_HELD % (N, r["N"], r["t"], r["k"], r["v"], r["tier"],
                         (r.get("snapshot_id") or r.get("source_detail") or r.get("source_id", ""))[:80])
 
@@ -886,8 +910,11 @@ def tie_problem(rows, t, v, k, N):
 # checks it again on main (CA_TOOLS_MERGED=1, set only on the steps of table-page.yml that enter merged
 # submissions), an array that has since fallen behind arrays entered in the meantime still enters: the lookups
 # give the smaller size as best, and the row is marked above table best. A wrong array still fails, and so does a
-# tie with an array the table already holds: a tie goes to whoever submitted first (2026-12-23).
-MERGED = os.environ.get("CA_TOOLS_MERGED") == "1"
+# tie with an array the table already holds: a tie goes to whoever submitted first (2026-12-23), by the time the pull
+# request was opened or the email came (tie_problem). On main a tie that came later stays out without holding back the
+# submission's other arrays (LaterTie). CA_TOOLS_MERGED=plan is for certificate-check.yml, which checks merged
+# families exactly before the table workflow compares them with the table.
+MERGED = os.environ.get("CA_TOOLS_MERGED") in ("1", "plan")
 REQUIRE_IMPROVEMENT = os.environ.get("CA_TOOLS_TEST_ALLOW_ABOVE") != "1" and not MERGED
 
 NOT_IMPROVEMENT = ("not an improvement: N = %d is above the best known size %d (%s). The table takes an array "
@@ -1677,9 +1704,9 @@ def check_claim(cl, ctx, deadline):
             cl["comparison"] = "exceeds_table"
         elif N == prev:
             cl["comparison"] = "equals_best"
-            why = tie_problem(ctx["table_rows"], t, v, k, N)
+            why = tie_problem(ctx["table_rows"], t, v, k, N, ctx["table_dir"])
             if why:
-                raise ClaimError(why)
+                raise (LaterTie if MERGED else ClaimError)(why)
         else:
             cl["comparison"] = "above_table"
             if REQUIRE_IMPROVEMENT:
@@ -1698,6 +1725,9 @@ def check_claim(cl, ctx, deadline):
         else:
             verify_array(cl, ctx, deadline, rows, text, sha, t, v, k, N)
         cl["passed"] = True
+    except LaterTie as e:
+        cl["later_tie"] = True
+        cl["reasons"].append(str(e))
     except ClaimError as e:
         cl["reasons"].append(str(e))
     except (UnicodeDecodeError, ValueError) as e:
@@ -1971,6 +2001,20 @@ def append_text(path, text, eol):
 
 def md_cell(s):
     return str(s).replace("|", "\\|").replace("\n", " ")
+
+
+def without_later_ties(claims):
+    """(the claims that count, those left out as ties that came later). When every claim is such a tie none is left
+    out, and the submission fails with the reason."""
+    tied = [c for c in claims if c.get("later_tie")]
+    return ([c for c in claims if not c.get("later_tie")], tied) if len(tied) < len(claims) else (claims, [])
+
+
+def later_ties_text(tied):
+    if not tied:
+        return ""
+    return "\n### Left out: ties that were submitted later\n\n" + "".join(
+        "- %s: %s\n" % (md_cell(c["raw"].get("file") or ""), md_cell("; ".join(c["reasons"]))) for c in tied) + "\n"
 
 
 def render_report(claims, ctx, all_pass, elapsed):
@@ -2469,13 +2513,14 @@ def main(argv=None):
                                  cl["comparison"] or "", "; ".join(cl["reasons"])),
               file=sys.stderr, flush=True)
 
+    claims, tied = without_later_ties(claims)
     all_pass = bool(claims) and not problems and all(c["passed"] for c in claims)
     frame_effect(claims, ctx)
     rows = None
     if all_pass:
         rows = build_rows(claims, ctx)
     elapsed = time.monotonic() - start
-    report = render_report(claims, ctx, all_pass, elapsed)
+    report = render_report(claims, ctx, all_pass, elapsed) + later_ties_text(tied)
     if claims:
         report = report.replace("### Details", credit_section(sub, slug, ctx,
                                 online=not a.credit_offline, claims=claims) + "### Details", 1)

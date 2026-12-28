@@ -387,7 +387,10 @@ enter. If other arrays entered in the meantime and an array is now
 behind them, it still enters, with its row marked above table best, and
 the table's best known size stays the smaller one. An array that fails
 its exact check still does not enter, and neither does a tie with an
-array the table already holds: a tie goes to whoever submitted first.
+array the table already holds that was submitted earlier: a tie goes to
+whoever submitted first, by the time the pull request was opened or the
+email arrived. Such a tie does not hold back the other arrays of the
+submission.
 
 ## Size limits
 

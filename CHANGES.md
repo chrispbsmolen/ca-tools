@@ -8,6 +8,19 @@ least 30 days before its first use.
 
 
 
+## 2026-12-28: a tie goes to whoever submitted first
+
+- When two arrays have the same size, the one submitted first counts as first: the day and time its pull request was
+  opened or its email arrived (CONVENTIONS.md, section 9). The check of a submission used to give the tie to the array
+  that entered the table first.
+- On main, a tie that was submitted later stays out and no longer holds back the other arrays of its submission.
+- Dates corrected in `table/priority.csv`. 13 submissions with large arrays had the date of a second pull request, not of
+  their own. 22 submissions that came by email now have the time of the email. No size changes in the table.
+- A certificate that others have overtaken since its pull request was checked is still checked exactly and enters.
+- `tools/check_submission.py`, `tools/priority.py`, `tools/external_array.py`, `tools/check_certificates.py`,
+  `tools/check_constructions.py`; tests: `tools/tests_submission/test_merged_above.py`,
+  `tools/tests_frame/test_priority.py`.
+
 ## 2026-12-28: a submission with files above 1 MiB takes one step
 
 - The maintainer's label `deposit` now accepts the whole submission. When every check is green, the workflow puts the

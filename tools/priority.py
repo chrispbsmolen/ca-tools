@@ -22,8 +22,13 @@ array it checks.
 
 Usage on main (table-page.yml): python3 tools/priority.py record [--table-dir table]
 adds a pull_request or pushed line for every submission named by a row that has neither yet. It reads git
-history and asks GitHub (gh api) for the pull request and its opening time.
+history and asks GitHub (gh api) for the pull request and its opening time, and adds an email line when the
+maintainer's pull request says "Received by email 2026-12-26T20:18:14Z" on a line of its own.
+  priority.py submitted SLUG    when a submission on main was made: pull request opened, or emailed
+  priority.py submitted-pr      the same for the pull request of the running workflow
+Both feed CA_TOOLS_SUBMITTED, by which a tie goes to whoever submitted first (tools/check_submission.py).
 """
+import contextlib
 import csv
 import io
 import json
@@ -219,6 +224,10 @@ def row_dates(rows, table_dir, known=None):
                 if bo and all(b in paper for b in bo):
                     ds.append(max(paper[b] for b in bo))
         ds = [d for d in ds if d]
+        # the day a row was entered has no time and would stand for the start of that day, before a submission made
+        # on it; the submission's own time is the date then
+        if len(ds) > 1 and r.get("entered") and min(ds[1:])[:10] == r["entered"]:
+            ds = ds[1:]
         out.append(min(ds) if ds else "")
     best = {}
     for r, d in zip(rows, out):
@@ -315,6 +324,42 @@ def evidence_for(repo, slug, gh=gh_json):
     return (utc(git(repo, "log", "-1", "--format=%cI", sha)), "pushed", "commit %s" % sha[:12])
 
 
+EMAILED_RE = re.compile(r"^Received by email (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?Z)\s*$", re.M)
+
+
+def emailed(js, owner):
+    """when the arrays of a pull request came by email: the line "Received by email 2026-12-26T20:18:14Z" in the
+    text of a pull request the maintainer opened. In anybody else's pull request the line means nothing."""
+    if not isinstance(js, dict) or ((js.get("user") or {}).get("login") or "").lower() != (owner or "").lower():
+        return ""
+    m = EMAILED_RE.search((js.get("body") or "").replace("\r\n", "\n"))
+    if not m:
+        return ""
+    return m.group(1) if len(m.group(1)) == 20 else m.group(1)[:-1] + ":00Z"
+
+
+def email_for(evidence, gh=gh_json):
+    """the email line that belongs to a pull_request line, or None"""
+    m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/pull/(\d+)$", evidence)
+    if not m:
+        return None
+    d = emailed(gh("repos/%s/%s/pulls/%s" % m.groups()), m.group(1))
+    return (d, "email", "email to the maintainer with the arrays, %s UTC" % d[:16].replace("T", " ")) if d else None
+
+
+def submitted(table_dir, slug, gh=gh_json):
+    """when a submission was made: the day and time its pull request was opened or its arrays came by email,
+    whichever is earlier, or an earlier date on record; "" when it is not known"""
+    ds = [d for s, d in submission_dates(table_dir).items() if s == slug]
+    e = evidence_for(os.path.dirname(os.path.abspath(table_dir)), slug, gh)
+    if e:
+        ds.append(e[0])
+        m = email_for(e[2], gh) if e[1] == "pull_request" else None
+        if m:
+            ds.append(m[0])
+    return min(ds) if ds else ""
+
+
 def record(table_dir, gh=gh_json):
     """append a pull_request or pushed line for every submission named by a row that has none"""
     repo = os.path.dirname(os.path.abspath(table_dir))
@@ -335,6 +380,9 @@ def record(table_dir, gh=gh_json):
             print("priority: no commit adds %s; left out" % s, file=sys.stderr)
             continue
         added.append({"slug": s, "date": e[0], "basis": e[1], "evidence": e[2], "arrays": ""})
+        m = email_for(e[2], gh) if e[1] == "pull_request" else None
+        if m and not any(d["slug"] == s and d["basis"] == "email" for d in lines):
+            added.append({"slug": s, "date": m[0], "basis": m[1], "evidence": m[2], "arrays": ""})
     if not added and os.path.exists(path(table_dir)):
         return 0
     lines.extend(added)
@@ -364,6 +412,18 @@ def main(argv=None):
         n = pr_of(os.path.dirname(os.path.abspath(table_dir)), argv[1], gh_json)
         if n:
             print(n)
+        return 0
+    if argv and argv[0] == "submitted":  # when a submission on main was made (CA_TOOLS_SUBMITTED), or nothing
+        # first the dates of what this run entered before it, which a tie is compared with
+        with contextlib.redirect_stdout(sys.stderr):
+            record(table_dir)
+        print(submitted(table_dir, argv[1]))
+        return 0
+    if argv and argv[0] == "submitted-pr":  # the same for a pull request: its JSON is the event's (GITHUB_EVENT_PATH)
+        with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+            ev = json.load(f)
+        js = ev["pull_request"]
+        print(min(d for d in (utc(js["created_at"]), emailed(js, ev["repository"]["owner"]["login"])) if d))
         return 0
     if argv and argv[0] == "check":
         p = check_file(table_dir)
