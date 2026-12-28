@@ -54,7 +54,10 @@ def groups_of(rid):
 def sort_key(r):
     """Surname of the first author, then year, then id."""
     first = re.split(r", | and ", r["reference"])[0]
-    surname = re.sub(r"^((?:[A-Z][\w.]*\.-?)+ )+", "", first)
+    words = first.split(" ")
+    while len(words) > 1 and words[0].endswith("."):       # the initials
+        words.pop(0)
+    surname = " ".join(words)
     year = re.search(r"(\d{4})$", r["id"])
     return (surname.lower(), year.group(1) if year else "", r["id"])
 
