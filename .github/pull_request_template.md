@@ -8,6 +8,11 @@ Name:
 Affiliation: 
 ORCID: 
 
+<!-- Files over 1 MB are kept in a Zenodo record, which is permanent. Who posts it? Write "table" and the table
+     posts it with you as the creator. Write "own" and you have 3 days to post it yourself and list your record
+     here. After 3 days the table posts it. No files over 1 MB? Leave it empty. -->
+Zenodo (table or own): 
+
 <!-- What does this pull request add? The arrays, how they were built and what they improve.
      No need to state that you followed the rules or to paste local check results: the checks verify
      the arrays and post their own report. -->

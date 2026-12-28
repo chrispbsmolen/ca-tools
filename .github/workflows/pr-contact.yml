@@ -7,6 +7,9 @@
 # again whenever the description is edited, without re-running the array checks. The
 # maintainer's own pull requests are exempt; his details are in CITATION.cff.
 #
+# A pull request with files above 1 MiB must also say who posts them on Zenodo, the table or the submitter (since
+# 2026-12-28). Pull requests opened before that got a comment instead and are not asked.
+#
 # The pull request text is passed through an environment variable and read as data only;
 # the tool comes from the base branch as it is when the run starts.
 
@@ -37,15 +40,25 @@ jobs:
             /table/*.csv
             /submissions/*.txt
 
-      - name: Name and affiliation in the pull request text, and no email address
+      - name: Name, affiliation and the Zenodo answer in the pull request text, and no email address
         env:
           BODY: ${{ github.event.pull_request.body }}
           ASSOC: ${{ github.event.pull_request.author_association }}
+          CREATED: ${{ github.event.pull_request.created_at }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$ASSOC" = "OWNER" ]; then
             echo "Pull request by the maintainer: exempt." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           printf '%s' "$BODY" > body.md
-          python3 tools/pr_contact.py body.md "$ASSOC" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf 'success: opened before the question\n' > large.txt
+          if [[ "$CREATED" > "2026-12-29" ]]; then
+            for i in 1 2 3; do
+              python3 tools/array_lock.py --repo "$GITHUB_REPOSITORY" --sha "$SHA" --dry-run > large.txt && break
+              sleep 10
+            done
+          fi
+          python3 tools/pr_contact.py body.md "$ASSOC" --large large.txt | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"

@@ -8,6 +8,15 @@ least 30 days before its first use.
 
 
 
+## 2026-12-28: a submission with files above 1 MiB says who posts them on Zenodo
+
+- The pull request form has a new line, `Zenodo (table or own):`. With `table`, the table posts the files with the
+  submitter as the creator. With `own`, the submitter has 3 days from opening the pull request to post them and list
+  them in `external.csv`. After 3 days the table posts them.
+- The check "Contact details" fails until it is answered. It is asked only when there are files above 1 MiB. It
+  replaces the comment that asked the same. Pull requests opened before 2026-12-29 are not asked.
+- `tools/pr_contact.py`, `.github/workflows/pr-contact.yml`; test: `tools/tests_contact/test_pr_contact.py`.
+
 ## 2026-12-28: an easier start for submissions
 
 - The example submission is now `submissions/_example/`, so it is at the top of the folder. Its `HOW.md` has an empty line

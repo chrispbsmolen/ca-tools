@@ -3,7 +3,7 @@
 complete details pass, in plain and bold Markdown, for one person or several. No email address may appear in the
 pull request text (it is public): any address fails, except the table's own contact address and the template's own
 comments. A first-time contributor is shown the contributor sign-up link; nobody is asked for an email in the text."""
-import contextlib, io, os, sys
+import contextlib, io, os, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 import pr_contact as pc
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -34,6 +34,29 @@ for first in (True, False):
     for name, text, want in cases:
         check("%s pull request, %s %s" % ("first" if first else "later", name, "passes" if want else "fails"),
               (not pc.problems(text, first)) == want)
+
+# files above 1 MiB: who posts them on Zenodo
+big = ["submissions/x/CA_1.txt"]
+base = "Name: Jane Smith\nAffiliation: MIT\n"
+for line, ok in (("Zenodo (table or own): table", True), ("Zenodo: Table", True), ("**Zenodo (table or own):** the table", True),
+                 ("Zenodo: the table's", True), ("Zenodo (table or own): ", False), ("", False), ("Zenodo: yes", False),
+                 ("Zenodo: own", True), ("Zenodo (table or own): my own", True), ("Zenodo: table or own", False)):
+    check("large files, %r %s" % (line, "passes" if ok else "fails"), (pc.zenodo_problem(base + line, big) is None) == ok)
+    check("no large files, %r is not asked" % line, pc.zenodo_problem(base + line, []) is None)
+check("the question names the 3 days", "3 days" in pc.zenodo_problem(base, big))
+check("the empty template is asked when there are large files", "Say who posts it" in pc.zenodo_problem(TEMPLATE, big))
+with tempfile.TemporaryDirectory() as d:
+    p = os.path.join(d, "large.txt")
+    for text, want in (("success: no new array file above 1 MiB\n", []),
+                       ("pending: 1 file above 1 MiB goes to Zenodo\n       2.0 MiB  submissions/x/CA_1.txt\n", big)):
+        open(p, "w").write(text)
+        check("the sizes are read (%s)" % text.split(":")[0], pc.large_files(p) == want)
+    open(p, "w").write("")
+    try:
+        pc.large_files(p); stopped = False
+    except SystemExit:
+        stopped = True
+    check("sizes that could not be read stop the check", stopped)
 
 check("the template has no Email line", "\nEmail:" not in TEMPLATE)
 check("the template links the sign-up form", pc.SIGNUP in TEMPLATE)

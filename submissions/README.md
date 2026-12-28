@@ -55,6 +55,10 @@ a rule the check enforces or a reason a pull request is sent back.
 - Fill in `Name:` and `Affiliation:` in the pull request text, for a
   real person, and no email address. On your first pull request, fill
   in the contributor sign-up once (rule 5).
+- If you have files over 1 MiB, say on the line `Zenodo (table or own):`
+  who posts them on Zenodo. Write `table` and the table posts them with
+  you as the creator. Write `own` and you have 3 days to post them
+  yourself. After that the table posts them.
 - Add one folder, `submissions/<slug>/`, with `claims.csv`, the array
   files and `HOW.md`, and change nothing else (rule 7).
 - In `HOW.md`, name every starting array or ingredient and who made
@@ -452,11 +456,13 @@ builder and checked like every other array. This lets the table keep
 growing without reaching GitHub's size limits for a repository, and
 gives the work a permanent record. A pull request that brings such a
 file gets the yellow status `array size` (pending, not a failure), which
-holds the merge, and one comment that gives you two ways forward. You
-can put the files in a Zenodo record of your own and list them in
-`external.csv` (below), and the record stays yours. Or you can do
-nothing, and the table deposits them. If you have not chosen within 3
-days of that comment, the table's deposit is used. Then, once the
+holds the merge, and you say who posts it on Zenodo, on the line
+`Zenodo (table or own):` of the pull request text. The check "Contact
+details" fails until you do (since 2026-12-28). With `own`, you have 3
+days from opening the pull request to put the files in a Zenodo record
+of your own, list them in `external.csv` (below) and remove them here.
+After 3 days the table posts them. With `table`, the table posts them
+without waiting. Then, once the
 maintainer accepts the submission by putting the label `deposit` on the
 pull request and every other check is green, the workflow Zenodo deposit
 (`tools/zenodo_deposit.py`, started when a check finishes or by the
