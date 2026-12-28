@@ -47,6 +47,9 @@ NOTE_PATTERNS = (
 )
 PR_MERGE_RE = re.compile(r"^Merge pull request #(\d+) ")
 PR_SQUASH_RE = re.compile(r"\(#(\d+)\)$")
+# a pull request that continued another one with its large arrays on Zenodo (until 2026-12-28): the submission is as old
+# as the one it continued
+PR_CONTINUED_RE = re.compile(r"^Move the .* above 1 MiB of pull request #(\d+) to Zenodo record ")
 
 
 def path(table_dir):
@@ -273,6 +276,10 @@ def first_commit(repo, slug):
 def pr_of(repo, sha, gh):
     """the pull request that brought commit sha to main: GitHub's link, else the first merge or squash
     commit on main after it whose subject names a pull request"""
+    subject = git(repo, "log", "-1", "--format=%s", sha)
+    m = PR_CONTINUED_RE.match(subject)
+    if m:
+        return int(m.group(1))
     repo_name = os.environ.get("GITHUB_REPOSITORY", "")
     if repo_name:
         js = gh("repos/%s/commits/%s/pulls" % (repo_name, sha))
@@ -280,7 +287,7 @@ def pr_of(repo, sha, gh):
             for p in js:
                 if p.get("merged_at") and p.get("base", {}).get("ref") == "main":
                     return int(p["number"])
-    m = PR_SQUASH_RE.search(git(repo, "log", "-1", "--format=%s", sha))
+    m = PR_SQUASH_RE.search(subject)
     if m:
         return int(m.group(1))
     merges = git(repo, "log", "--merges", "--ancestry-path", "--reverse", "--format=%H %s", "%s..HEAD" % sha)
@@ -352,6 +359,11 @@ def main(argv=None):
     if argv and argv[0] == "record":
         n = record(table_dir)
         print("priority: %d line%s added" % (n, "" if n == 1 else "s"))
+        return 0
+    if argv and argv[0] == "pr-of":     # the pull request that brought a commit to main, or nothing
+        n = pr_of(os.path.dirname(os.path.abspath(table_dir)), argv[1], gh_json)
+        if n:
+            print(n)
         return 0
     if argv and argv[0] == "check":
         p = check_file(table_dir)

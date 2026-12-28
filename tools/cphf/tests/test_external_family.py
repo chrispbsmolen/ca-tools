@@ -198,6 +198,8 @@ class Zenodo:
                 self.reply(404)
 
             def do_GET(self):
+                if self.path.startswith("/api/deposit/depositions?"):
+                    return self.reply(200, raw=b"[]")     # no record of the pull request yet
                 name = self.path.rsplit("/", 1)[1]
                 if not (z.published and self.path.startswith("/records/77/files/") and name in z.files):
                     return self.reply(404)
@@ -276,7 +278,7 @@ def table_deposit(tmp):
         record("table deposit: published, downloaded again and checked", rc == 0 and rec["verified"] is True, rec)
         md = zen.meta["metadata"]
         record("table deposit: the record's creators are the credited authors and its title says hash families",
-               [c["name"] for c in md["creators"]] == ["Ana Lima, Ben Okafor"] and "hash families" in md["title"], md)
+               [c["name"] for c in md["creators"]] == ["Ana Lima", "Ben Okafor"] and "hash families" in md["title"], md)
         buf = io.StringIO()
         old = sys.stdout
         sys.stdout = buf

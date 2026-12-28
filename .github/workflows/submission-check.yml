@@ -96,7 +96,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 10        # of 20 machines: the rest stay free for new submissions
       matrix:
         slug: ${{ fromJSON(needs.find.outputs.slugs) }}
     steps:

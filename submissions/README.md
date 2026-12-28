@@ -429,12 +429,14 @@ pull request and every other check is green, the workflow Zenodo deposit
 (`tools/zenodo_deposit.py`, started when a check finishes or by the
 maintainer by hand) puts each of those arrays, in canonical
 form, into one Zenodo record with you as its creator, downloads it back
-and compares the hash. It then builds the branch `deposit/pr-N`, which
-is the same pull request with those arrays named in `external.csv`
-instead of `claims.csv`. The claims, their credit and your other files
-do not change. The maintainer opens the pull request from that branch,
-which names you, and closes yours with a link to it. After the merge the
-table checks the arrays from the record, as for any deposit, and
+and compares the hash. It then puts your submission in the repository,
+as a commit in your name, with those arrays named in `external.csv`
+instead of `claims.csv`, and closes your pull request with a comment
+that links to both. The claims, their credit and your other files do not
+change. The creators of the record are the names in the `credit` column,
+so that column should hold only names, and remarks belong in `notes`. A
+change you push after the label waits until the maintainer puts the
+label on again. After that the table checks the arrays from the record, as for any deposit, and
 `table/EXTERNAL.csv` lists them. A Zenodo record is permanent and has
 its own DOI.
 
@@ -669,8 +671,8 @@ file's bytes exactly as they are downloaded (`sha256sum FILE`, or
 file to the pull request as usual and do nothing more: once the
 maintainer accepts the submission, the workflow Zenodo deposit puts the
 file, byte for byte, into a Zenodo record with you as its creator,
-downloads it back, compares the hash, and builds the branch
-`deposit/pr-N` with the file named in `external_families.csv` instead.
+downloads it back, compares the hash, and puts the submission in the
+repository with the file named in `external_families.csv` instead.
 The claim in `certificates.csv` and its credit do not change. Every check
 reads such a family from its record: the pull request check, the exact
 check and its shards, and the entry, each downloads the file and refuses

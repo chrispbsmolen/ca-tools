@@ -24,6 +24,13 @@ goes into the record, and tools/external_array.py checks it from there after the
         claims.csv to external.csv (location https://zenodo.org/records/ID/files/CA_x.zip::CA_x.txt). Its parent is
         the merge base of the head and main, so no commit holding the large files reaches this repository.
         Prints the commit and writes DIR/comment.md for the pull request.
+  land   --out DIR --pr N --repo OWNER/NAME
+        Puts the same change on main as one commit on top of the newest main, authored by the submitter, with the title
+        of the pull request, and starts the checks that follow a merge. The maintainer's label is the approval, so it
+        goes ahead only when the label is newer than the last push to the pull request, the pull request is open and
+        still at the commit that was checked, and it does nothing but add new submission folders. The commit gets the
+        status "array size" first, as every commit for main does. Writes DIR/landed.md. Exit status 3, with the reason,
+        when the maintainer has to merge the branch deposit/pr-N by hand instead.
 
   selftest [--base URL]
         Checks the token and the Zenodo API without publishing anything: creates a draft, uploads a 1.5 MiB test
@@ -44,6 +51,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -58,11 +66,16 @@ EXT_HEADER = ea.EXT_CLAIMS_HEADER   # the header of submissions/<slug>/external.
 SUB_FILE = re.compile(r"^submissions/([A-Za-z0-9][A-Za-z0-9._-]*)/([^/]+)$")
 DEFAULT_BASE = "https://zenodo.org"
 FINE = ("success", "skipped", "neutral")
+BOT = ("github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com")
 ZIP_DATE = (2026, 1, 1, 0, 0, 0)
 
 
 class DepositError(Exception):
     pass
+
+
+class ByHand(DepositError):
+    """nothing is wrong with the record, but the maintainer has to merge the branch himself"""
 
 
 def git(*args, data=None, env=None, text=True):
@@ -126,6 +139,29 @@ def label_problem(pr):
     return None if LABEL in names else "the maintainer has not put the label %r on the pull request" % LABEL
 
 
+def label_is_current(events, runs):
+    """whether the label was put on after the last push to the pull request, so that it approves what is there now.
+    Every push starts the workflow Consistency, whose start GitHub records; the dates of commits can be anything."""
+    put = [e["created_at"] for e in events if e.get("event") == "labeled" and (e.get("label") or {}).get("name") == LABEL]
+    pushed = [r["created_at"] for r in runs if r.get("name") == "Consistency" and r.get("event") == "pull_request"]
+    return bool(put and pushed) and max(put) >= max(pushed)
+
+
+def label_events(repo, pr):
+    out, page = [], 1
+    while True:
+        got = gh_json("repos/%s/issues/%d/events?per_page=100&page=%d" % (repo, pr, page))
+        out += got
+        if len(got) < 100:
+            return out
+        page += 1
+
+
+def label_current(repo, pr, head):
+    runs = gh_json("repos/%s/actions/runs?head_sha=%s&per_page=100" % (repo, head)).get("workflow_runs", [])
+    return label_is_current(label_events(repo, pr), runs)
+
+
 def cmd_gate(a):
     pr = gh_json("repos/%s/pulls/%d" % (a.repo, a.pr))
     if pr["state"] != "open":
@@ -133,6 +169,9 @@ def cmd_gate(a):
     if a.need_label and label_problem(pr):
         raise DepositError(label_problem(pr))
     head = pr["head"]["sha"]
+    if a.need_label and not label_current(a.repo, a.pr, head):
+        raise DepositError("the pull request changed after the label %r was put on; take it off and put it on again"
+                           % LABEL)
     runs = gh_json("repos/%s/commits/%s/check-runs?per_page=100" % (a.repo, head))
     if runs.get("total_count", 0) > len(runs.get("check_runs", [])):
         raise DepositError("more check runs than one page; look at the pull request by hand")
@@ -155,7 +194,28 @@ def zip_canonical(canon, member, path):
         shutil.copyfileobj(src, dst, 1 << 20)
 
 
-def plan(head, main, out):
+NAME = re.compile(r"^[^\W\d_][^\d_()\[\]{}<>=:;,/\\@#*|\"]*$")
+
+
+def creators(credits):
+    """the names in the credit of the claims, in order, for the creators of the record. A credit is one name, or names
+    joined by a comma or "and". Anything else (a remark, a role, a size) would stand in the public record as a person's
+    name, so it stops here and the maintainer gives the names (Run workflow, creators)."""
+    out, bad = [], []
+    for c in credits:
+        for n in re.split(r"\s*,\s*|\s+and\s+|\s*;\s*", (c or "").strip()):
+            if not NAME.match(n) or len(n.split()) > 5 or len(n) > 60:
+                if c not in bad:
+                    bad.append(c)
+            elif n not in out:
+                out.append(n)
+    if bad:
+        raise DepositError("nothing goes to Zenodo: the credit of these claims is not only names, and the record lists "
+                           "its creators from it: " + "; ".join("%r" % b for b in bad))
+    return out
+
+
+def plan(head, main, out, names=None):
     large = al.too_large(tree_of(head), tree_of(main))
     if not large:
         raise DepositError("the head brings no file above 1 MiB that main does not hold; nothing to move")
@@ -226,16 +286,17 @@ def plan(head, main, out):
         shutil.rmtree(tmp, True)
     if problems:
         raise DepositError("nothing goes to Zenodo:\n  " + "\n  ".join(problems))
+    who = creators([names] if names else [e["claim"].get("credit") for e in entries])
     mbase = git("merge-base", head, main).strip()
     with open(os.path.join(out, "plan.json"), "w") as f:
-        json.dump(dict(head=head, main=git("rev-parse", main).strip(), merge_base=mbase, entries=entries), f,
+        json.dump(dict(head=head, main=git("rev-parse", main).strip(), merge_base=mbase, creators=who, entries=entries), f,
                   indent=1)
     return entries
 
 
 def cmd_plan(a):
     os.makedirs(a.out, exist_ok=True)
-    for e in plan(a.head, a.main, a.out):
+    for e in plan(a.head, a.main, a.out, a.creators):
         print("%s  %s  %.1f MiB  sha256 %s" % (e["path"], e["zip"], e["bytes"] / al.LIMIT, e["sha256"][:16]))
 
 
@@ -259,11 +320,6 @@ def http(method, url, token, body=None, ctype="application/json", tries=4):
 
 
 def metadata(p, pr, repo):
-    names = []
-    for e in p["entries"]:
-        c = (e["claim"].get("credit") or "").strip()
-        if c and c not in names:
-            names.append(c)
     lines = "".join(("<li>covering perfect hash family %s, which gives CA(%s;%s,%s,%s)</li>" if e.get("kind") == "family"
                      else "<li>CA(%s;%s,%s,%s), %s</li>") % (
                         (e["member"], e["claim"]["N"], e["claim"]["t"], e["claim"]["k"], e["claim"]["v"])
@@ -274,9 +330,8 @@ def metadata(p, pr, repo):
     arrs = any(e.get("kind") != "family" for e in p["entries"])
     return {"metadata": {
         "upload_type": "dataset",
-        "title": ("Covering arrays of pull request #%d of %s" if arrs else
-                  "Covering perfect hash families of pull request #%d of %s") % (pr, repo),
-        "creators": [{"name": n} for n in names] or [{"name": repo.split("/")[0]}],
+        "title": title(p, pr, repo),
+        "creators": [{"name": n} for n in p["creators"]],
         "description": ("<p>Covering arrays submitted to the covering array table %s in "
                         "<a href=\"https://github.com/%s/pull/%d\">pull request #%d</a>, kept here because each file "
                         "is above 1 MiB. %s%sCredit for each is as given in the table.</p><ul>%s</ul>")
@@ -296,6 +351,12 @@ def metadata(p, pr, repo):
 
 def location(base, record, e):
     return "%s/records/%s/files/%s::%s" % (base.rstrip("/"), record, e["zip"], e["member"])
+
+
+def title(p, pr, repo):
+    arrs = any(e.get("kind") != "family" for e in p["entries"])
+    return ("Covering arrays of pull request #%d of %s" if arrs else
+            "Covering perfect hash families of pull request #%d of %s") % (pr, repo)
 
 
 def verify(p, base, record, tries=6, wait=20):
@@ -325,6 +386,15 @@ def verify(p, base, record, tries=6, wait=20):
     return bad
 
 
+def existing(base, token, name):
+    """the published records of this account with that title. A pull request gets one record; a run that published and
+    then stopped is finished with it."""
+    q = urllib.parse.urlencode(dict(q='title:"%s"' % name, status="published", size=25))
+    got = http("GET", "%s/api/deposit/depositions?%s" % (base, q), token)
+    return sorted(str(d.get("record_id") or d["id"]) for d in got
+                  if (d.get("title") or (d.get("metadata") or {}).get("title")) == name)
+
+
 def cmd_upload(a):
     p = json.load(open(os.path.join(a.out, "plan.json")))
     base = (a.base or DEFAULT_BASE).rstrip("/")
@@ -333,6 +403,10 @@ def cmd_upload(a):
         token = os.environ.get("ZENODO_TOKEN", "")
         if not token:
             raise DepositError("no ZENODO_TOKEN (the repository secret)")
+        have = existing(base, token, title(p, a.pr, a.repo))
+        if have:
+            raise DepositError("pull request #%d has a record already: %s/records/%s. To finish with it, run again with "
+                               "that record" % (a.pr, base, have[0]))
         dep = http("POST", base + "/api/deposit/depositions", token, b"{}")
         for e in p["entries"]:
             with open(os.path.join(a.out, e["zip"]), "rb") as f:
@@ -388,6 +462,7 @@ def cmd_selftest(a):
         raise DepositError("no ZENODO_TOKEN (the repository secret)")
     data = selftest_bytes()
     want = hashlib.sha256(data).hexdigest()
+    existing(base, token, "ca-tools selftest")   # the search that keeps a pull request to one record answers
     dep = http("POST", base + "/api/deposit/depositions", token, b"{}")
     dep_url = "%s/api/deposit/depositions/%s" % (base, dep["id"])
     problem = None
@@ -503,6 +578,128 @@ def cmd_branch(a):
     print(sha)
 
 
+# ---------------------------------------------------------------- land
+
+def new_folders(p, main):
+    """the submission folders the pull request adds; ByHand when it does anything else"""
+    paths = [x for x in git("diff", "--name-only", "--no-renames", "-z", p["merge_base"], p["head"]).split("\0") if x]
+    slugs = set()
+    for path in paths:
+        m = SUB_FILE.match(path)
+        if not m:
+            raise ByHand("the pull request also changes %s" % path)
+        slugs.add(m.group(1))
+    for s in sorted(slugs):
+        if git("ls-tree", main, "submissions/%s" % s).strip():
+            raise ByHand("submissions/%s is on main already" % s)
+    return sorted(slugs)
+
+
+def author_of(p, pr, owner):
+    """(name, email) for the commit on main: who opened the pull request, with GitHub's own no-reply address, as in a
+    squash merge. The maintainer's own pull requests (his arrays, and those that came by email) keep their author."""
+    name, email = git("log", "-1", "--format=%an%x00%ae", p["head"]).rstrip("\n").split("\x00")
+    u = pr["user"]
+    if u["login"].lower() == owner.lower():
+        return name, email
+    if not name.strip() or "[bot]" in name or name.strip().lower() in ("claude", "copilot", "codex", "root", "github"):
+        name = u["login"]
+    return name, "%d+%s@users.noreply.github.com" % (u["id"], u["login"])
+
+
+def land_commit(p, rec, main, slugs, message, author):
+    """one commit on main whose only change is the new folders, as in the commit of build_commit"""
+    fd, index = tempfile.mkstemp(prefix="zdep-land-")
+    os.close(fd)
+    os.remove(index)
+    env = dict(os.environ, GIT_INDEX_FILE=index)
+    src = build_commit(p, rec, "tree")
+    try:
+        git("read-tree", main, env=env)
+        for s in slugs:
+            git("read-tree", "--prefix=submissions/%s/" % s, "%s:submissions/%s" % (src, s), env=env)
+        tree = git("write-tree", env=env).strip()
+    finally:
+        if os.path.exists(index):
+            os.remove(index)
+    env = dict(os.environ, GIT_AUTHOR_NAME=author[0], GIT_AUTHOR_EMAIL=author[1],
+               GIT_COMMITTER_NAME=BOT[0], GIT_COMMITTER_EMAIL=BOT[1])
+    return git("commit-tree", tree, "-p", main, "-m", message, env=env).strip()
+
+
+def land_message(pr, rec):
+    line = re.sub(r"\s+", " ", "".join(ch if ch.isprintable() else " " for ch in pr["title"])).strip()
+    return "%s (#%d)\n\nArrays above 1 MiB: %s/records/%s\n" % (line, pr["number"], rec["base"], rec["record"])
+
+
+def table_page_busy(repo):
+    runs = gh_json("repos/%s/actions/workflows/table-page.yml/runs?branch=main&per_page=20" % repo)
+    return any(r["status"] != "completed" for r in runs.get("workflow_runs", []))
+
+
+def array_size_status(repo, sha):
+    if al.main(["--repo", repo, "--sha", sha, "--require-success"]):
+        raise DepositError("the commit for main has no status array size")
+
+
+def start(repo, workflow, *fields):
+    p = subprocess.run(["gh", "workflow", "run", workflow, "--repo", repo, "--ref", "main"] + list(fields),
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    if p.returncode:
+        print("::warning::could not start %s %s: %s" % (workflow, " ".join(fields), p.stdout.strip()[-200:]))
+
+
+def cmd_land(a):
+    p = json.load(open(os.path.join(a.out, "plan.json")))
+    rec = json.load(open(os.path.join(a.out, "record.json")))
+    if not rec.get("verified"):
+        raise DepositError("record %s is not checked" % rec["record"])
+
+    def still_approved():
+        pr = gh_json("repos/%s/pulls/%d" % (a.repo, a.pr))
+        if pr["state"] != "open" or pr["head"]["sha"] != p["head"]:
+            raise ByHand("the pull request was closed or changed while its files went to Zenodo")
+        if label_problem(pr) or not label_current(a.repo, a.pr, p["head"]):
+            raise ByHand("the label %r is not on it, or is older than its last push" % LABEL)
+        return pr
+
+    still_approved()
+    # a push to main while Table page adds arrays makes that run start over, so this waits for it
+    end = time.time() + 60 * a.wait
+    while table_page_busy(a.repo) and time.time() < end:
+        time.sleep(60)
+    temp = "deposit/land-%d" % a.pr
+    for i in range(5):
+        pr = still_approved()
+        git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
+        main = git("rev-parse", "refs/remotes/origin/main").strip()
+        slugs = new_folders(p, main)
+        sha = land_commit(p, rec, main, slugs, land_message(pr, rec), author_of(p, pr, a.repo.split("/")[0]))
+        git("push", "-q", "-f", "origin", "%s:refs/heads/%s" % (sha, temp))
+        try:
+            array_size_status(a.repo, sha)
+            git("push", "-q", "origin", "%s:refs/heads/main" % sha)
+            break
+        except DepositError:
+            now = git("ls-remote", "origin", "refs/heads/main").split("\t")[0]
+            if now == main:
+                raise       # main has not moved: it refused the commit
+        finally:
+            git("push", "-q", "origin", ":refs/heads/%s" % temp)
+    else:
+        raise ByHand("main moved five times while the commit was made")
+    with open(os.path.join(a.out, "landed.md"), "w") as f:
+        f.write("This is accepted. Its files above 1 MiB are in the Zenodo record %s/records/%s, each checked against the "
+                "file submitted here, and the submission is in the repository as %s. The arrays appear in the table after "
+                "one more check, and a comment here will say so.\n" % (rec["base"], rec["record"], sha))
+    print("on main: %s (%s)" % (sha, ", ".join(slugs)))
+    # a push made with the workflow's own token starts nothing, so what a merge starts is started here
+    for s in slugs:
+        start(a.repo, "submission-check.yml", "-f", "slug=" + s)
+        start(a.repo, "certificate-check.yml", "-f", "slug=" + s)
+    start(a.repo, "table-page.yml")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -514,6 +711,7 @@ def main(argv=None):
     p.add_argument("--head", required=True)
     p.add_argument("--main", default="origin/main")
     p.add_argument("--out", required=True)
+    p.add_argument("--creators", help="the creators of the record, when the credit of the claims is not only names")
     u = sub.add_parser("upload")
     u.add_argument("--out", required=True)
     u.add_argument("--pr", type=int, required=True)
@@ -526,11 +724,19 @@ def main(argv=None):
     b.add_argument("--repo", required=True)
     b.add_argument("--branch", required=True)
     b.add_argument("--author", required=True)
+    n = sub.add_parser("land")
+    n.add_argument("--out", required=True)
+    n.add_argument("--pr", type=int, required=True)
+    n.add_argument("--repo", required=True)
+    n.add_argument("--wait", type=int, default=90, help="minutes to wait for a run of Table page to finish")
     t = sub.add_parser("selftest")
     t.add_argument("--base")
     a = ap.parse_args(argv)
     try:
-        dict(gate=cmd_gate, plan=cmd_plan, upload=cmd_upload, branch=cmd_branch, selftest=cmd_selftest)[a.cmd](a)
+        dict(gate=cmd_gate, plan=cmd_plan, upload=cmd_upload, branch=cmd_branch, land=cmd_land, selftest=cmd_selftest)[a.cmd](a)
+    except ByHand as e:
+        print("by hand: %s" % e, file=sys.stderr)
+        return 3
     except DepositError as e:
         print("zenodo_deposit: %s" % e, file=sys.stderr)
         return 1

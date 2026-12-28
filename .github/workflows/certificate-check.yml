@@ -15,7 +15,7 @@
 #            budget is planned for a screen instead.
 #   run      one job per task: shard i of m of a family ("cphfcheck ... shard i m"), or the
 #            array hash of a family (expanded and hashed as a stream; skipped above 10^12
-#            entries). At most 20 jobs run at once.
+#            entries). At most 10 jobs run at once.
 #   collect  combines the shards of each family (tools/cphf_cert.py checks that shards 0..m-1
 #            are each there once, that every index of the outer loop is in exactly one shard
 #            and that the counts add up to the binomial totals of an unsharded run), screens
@@ -179,7 +179,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 10        # of 20 machines: the rest stay free for new submissions
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:

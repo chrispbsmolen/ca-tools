@@ -8,6 +8,22 @@ least 30 days before its first use.
 
 
 
+## 2026-12-28: a submission with files above 1 MiB takes one step
+
+- The maintainer's label `deposit` now accepts the whole submission. When every check is green, the workflow puts the
+  files above 1 MiB in a Zenodo record, puts the submission in the repository as one commit in the submitter's name, and
+  closes the pull request. Before, it made a branch, and a second pull request from it went through every check again.
+- It goes ahead only for a pull request that adds new submission folders and nothing else, and only when the label is
+  newer than the last push. Any other pull request is merged by the maintainer as before.
+- The creators of the record are the names in the `credit` column. A credit that is not only names stops the workflow
+  before anything is published.
+- One pull request gets one record, however the workflow was started.
+- A submission whose files go to Zenodo is dated by the submitter's own pull request (`table/priority.csv`). Before, the
+  date was that of the second pull request.
+- The checks after a merge use at most 10 machines at a time, and the long checks 5, so new pull requests do not wait.
+- `tools/zenodo_deposit.py`, `tools/priority.py`; tests: `tools/tests_array_lock/test_zenodo_deposit.py`,
+  `tools/tests_frame/test_priority.py`.
+
 ## 2026-12-26: a starting array named by a file with its hash part is read as that one array
 
 - When a claim names its starting array by file name and the name carries a hash part

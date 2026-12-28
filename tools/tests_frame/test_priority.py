@@ -212,7 +212,15 @@ def test_record():
         open(os.path.join(root, "submissions", "pushed-one", "claims.csv"), "w").write("x\n")
         git(root, "add", "-A")
         git(root, "commit", "-q", "-m", "own", env={"GIT_COMMITTER_DATE": "2026-11-05T08:30:00-06:00"})
-        rows += [sub_row(3, 4, 20, 50, "2026-11-04", "via-pr", "a" * 64),
+        for slug, subject in (("landed", "Two arrays (#9)"),
+                              ("continued", "Move the arrays above 1 MiB of pull request #8 to Zenodo record 55 (#10)")):
+            os.makedirs(os.path.join(root, "submissions", slug))
+            open(os.path.join(root, "submissions", slug, "external.csv"), "w").write("x\n")
+            git(root, "add", "-A")
+            git(root, "commit", "-q", "-m", subject, env={"GIT_COMMITTER_DATE": "2026-11-06T08:30:00+00:00"})
+        rows += [sub_row(3, 4, 22, 56, "2026-11-06", "landed", "c" * 64),
+                 sub_row(3, 4, 23, 57, "2026-11-06", "continued", "d" * 64),
+                 sub_row(3, 4, 20, 50, "2026-11-04", "via-pr", "a" * 64),
                  sub_row(3, 4, 21, 55, "2026-11-05", "pushed-one", "b" * 64)]
         write_table(table, rows)
         calls = []
@@ -221,6 +229,9 @@ def test_record():
             calls.append(endpoint)
             if endpoint.endswith("/pulls/7"):
                 return {"number": 7, "created_at": "2026-11-02T11:00:00Z"}
+            for i in (8, 9, 10):
+                if endpoint.endswith("/pulls/%d" % i):
+                    return {"number": i, "created_at": "2026-11-0%dT00:00:00Z" % (i % 7)}
             return []
         old = os.environ.get("GITHUB_REPOSITORY")
         os.environ["GITHUB_REPOSITORY"] = "o/r"
@@ -233,10 +244,14 @@ def test_record():
             else:
                 os.environ["GITHUB_REPOSITORY"] = old
         got = {d["slug"]: d for d in priority.read(table)}
-    check(n == 2 and again == 0, "two submissions recorded once; a second run adds nothing")
+    check(n == 4 and again == 0, "four submissions recorded once; a second run adds nothing")
     check(got.get("via-pr", {}).get("date") == "2026-11-02T11:00:00Z" and got["via-pr"]["basis"] == "pull_request"
           and got["via-pr"]["evidence"] == "https://github.com/o/r/pull/7",
           "a merged pull request gives its opening time, found through the merge commit")
+    check(got.get("landed", {}).get("evidence") == "https://github.com/o/r/pull/9",
+          "a submission the Zenodo workflow put on main is dated by the pull request its subject names")
+    check(got.get("continued", {}).get("evidence") == "https://github.com/o/r/pull/8",
+          "a pull request that moved another one's arrays to Zenodo gives the date of the one it continued")
     check(got.get("pushed-one", {}).get("date") == "2026-11-05T14:30:00Z" and got["pushed-one"]["basis"] == "pushed",
           "a submission pushed to main gives its commit time in UTC")
     check(priority.problems(list(got.values()), priority.HEADER) == [], "the written file passes its own checks")

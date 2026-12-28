@@ -86,7 +86,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 5         # beside certificate-check.yml (10), so that some of the 20 machines stay free
       matrix:
         task: ${{ fromJSON(needs.plan.outputs.matrix || '[]') }}
     env:

@@ -178,7 +178,7 @@ jobs:
             # the pull request that added this submission (not the one that started the run)
             added=$(git log --diff-filter=A --format=%H -n 1 -- "submissions/$slug/claims.csv")
             pr=""
-            [ -n "$added" ] && pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$added/pulls" --jq '.[0].number' 2>/dev/null || true)
+            [ -n "$added" ] && pr=$(python3 tools/priority.py pr-of "$added" 2>/dev/null || true)
             case "$pr" in ''|*[!0-9]*) pr="" ;; esac
             left=$(( TOTAL_BUDGET_MINUTES - ($(date +%s) - start) / 60 ))
             if [ "$left" -lt "$BUDGET_MINUTES" ]; then
@@ -331,7 +331,7 @@ jobs:
             [ -n "$found" ] && exact="--exact-result $found"
             added=$(git log --diff-filter=A --format=%H -n 1 -- "submissions/$slug/external.csv")
             pr=""
-            [ -n "$added" ] && pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$added/pulls" --jq '.[0].number' 2>/dev/null || true)
+            [ -n "$added" ] && pr=$(python3 tools/priority.py pr-of "$added" 2>/dev/null || true)
             case "$pr" in ''|*[!0-9]*) pr="" ;; esac
             rc=0
             python3 tools/external_array.py "submissions/$slug" \
@@ -421,7 +421,7 @@ jobs:
             fi
             added=$(git log --diff-filter=A --format=%H -n 1 -- "submissions/$slug/certificates.csv")
             pr=""
-            [ -n "$added" ] && pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$added/pulls" --jq '.[0].number' 2>/dev/null || true)
+            [ -n "$added" ] && pr=$(python3 tools/priority.py pr-of "$added" 2>/dev/null || true)
             case "$pr" in ''|*[!0-9]*) pr="" ;; esac
             if python3 tools/check_certificates.py "submissions/$slug" --table-dir table \
                  --apply-result "$found" --apply --out "out/cert-$slug" > /dev/null; then
@@ -476,7 +476,7 @@ jobs:
             fi
             added=$(git log --diff-filter=A --format=%H -n 1 -- "submissions/$slug/upgrade.csv")
             pr=""
-            [ -n "$added" ] && pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$added/pulls" --jq '.[0].number' 2>/dev/null || true)
+            [ -n "$added" ] && pr=$(python3 tools/priority.py pr-of "$added" 2>/dev/null || true)
             case "$pr" in ''|*[!0-9]*) pr="" ;; esac
             rc=0
             python3 tools/check_upgrades.py "submissions/$slug" --table-dir table \
@@ -540,7 +540,7 @@ jobs:
             pr=""
             for f in "submissions/$slug" "submissions/${slug%-exact}"; do
               added=$(git log --diff-filter=A --format=%H -- "$f" < /dev/null | tail -n 1)
-              [ -n "$added" ] && pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$added/pulls" --jq '.[0].number' < /dev/null 2>/dev/null || true)
+              [ -n "$added" ] && pr=$(python3 tools/priority.py pr-of "$added" < /dev/null 2>/dev/null || true)
               case "$pr" in ''|*[!0-9]*) pr="" ;; *) break ;; esac
             done
             if [ -n "$pr" ]; then
@@ -578,7 +578,7 @@ jobs:
             fi
             added=$(git log --diff-filter=A --format=%H -n 1 -- "submissions/$slug/constructions.csv")
             pr=""
-            [ -n "$added" ] && pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$added/pulls" --jq '.[0].number' 2>/dev/null || true)
+            [ -n "$added" ] && pr=$(python3 tools/priority.py pr-of "$added" 2>/dev/null || true)
             case "$pr" in ''|*[!0-9]*) pr="" ;; esac
             k=$(python3 tools/intake.py find "$slug" --part constructions --dest kept --start)
             case "$k" in

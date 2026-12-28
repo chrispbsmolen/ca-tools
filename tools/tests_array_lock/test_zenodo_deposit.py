@@ -74,6 +74,7 @@ class Zenodo:
     def __init__(self):
         self.files, self.meta, self.published, self.calls, self.spoil = {}, None, False, [], False
         self.deleted, self.spoil_draft = False, False
+        self.listed = []     # the account's published records, as the search returns them
         z = self
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -119,6 +120,9 @@ class Zenodo:
                 self.reply(404)
 
             def do_GET(self):
+                if self.path.startswith("/api/deposit/depositions?"):
+                    z.calls.append(("GET", self.path, self.headers.get("Authorization")))
+                    return self.reply(200, raw=json.dumps(z.listed).encode())
                 name = self.path.rsplit("/", 1)[1]
                 if self.path.startswith("/bucket/77/") and name in z.files and not z.deleted:
                     data = z.files[name]
@@ -213,6 +217,28 @@ try:
     except zd.DepositError as x:
         check("nothing to move" in str(x), "a head with nothing large")
 
+    # ---- the creators of the record: only names
+    check(p["creators"] == ["Ana Lima", "Ben Okafor"], "the creators are the credited builders")
+    check(zd.creators(["Ana Lima, T. N. Sitjar and 김동현", "Ana Lima", "Mary O'Neil-Smith"])
+          == ["Ana Lima", "T. N. Sitjar", "김동현", "Mary O'Neil-Smith"], "names joined by a comma or and, each once")
+    for c in ("Ana Lima (submitted up to v=16)", "", "Ana Lima; earlier entry 'Cyclic (Colbourn)' unavailable",
+              "found by a long search on the machine of Ana Lima"):
+        try:
+            zd.creators([c])
+            check(False, "no creator from the credit %r" % c)
+        except zd.DepositError as x:
+            check("not only names" in str(x), "no creator from the credit %r" % c)
+    refused({"submissions/lima-1/claims.csv": claims.replace("Ben Okafor", "Ben Okafor (up to v=16)")},
+            "not only names", "a credit with a remark stops before anything is published")
+    sh("git", "checkout", "-q", "pr", cwd=repo)
+    hr = commit_files(repo, {"submissions/lima-1/claims.csv": claims.replace("Ben Okafor", "Ben Okafor (x)")}, "r")
+    sh("git", "reset", "-q", "--hard", "HEAD~1", cwd=repo)
+    sh("git", "checkout", "-q", "main", cwd=repo)
+    o = tempfile.mkdtemp(dir=work)
+    zd.plan(hr, "main", o, "Ana Lima, Ben Okafor")
+    check(json.load(open(os.path.join(o, "plan.json")))["creators"] == ["Ana Lima", "Ben Okafor"],
+          "the maintainer can give the names")
+
     # ---- upload
     zen = Zenodo()
     os.environ.pop("ZENODO_TOKEN", None)
@@ -220,6 +246,10 @@ try:
     check(rc == 1 and not zen.calls, "no token, no call")
     os.environ["ZENODO_TOKEN"] = "tok"
     zd.verify.__defaults__ = (2, 0)
+    zen.listed = [{"id": 70, "record_id": 70, "title": "Covering arrays of pull request #5 of o/ca-tools"}]
+    rc = zd.main(["upload", "--out", out, "--pr", "5", "--repo", "o/ca-tools", "--base", zen.url])
+    check(rc == 1 and not [c for c in zen.calls if c[0] != "GET"], "a pull request with a record gets no second one")
+    zen.listed = [{"id": 71, "title": "Covering arrays of pull request #55 of o/ca-tools"}]
     rc = zd.main(["upload", "--out", out, "--pr", "5", "--repo", "o/ca-tools", "--base", zen.url])
     rec = json.load(open(os.path.join(out, "record.json")))
     check(rc == 0 and rec == {"base": zen.url, "record": "77", "verified": True}, "published and checked")
@@ -279,6 +309,96 @@ try:
     check(msg.startswith("Move the arrays above 1 MiB of pull request #5 to Zenodo record 77")
           and not re.search(r"^[A-Za-z-]+-By:", msg, re.M), "the commit message names the record and has no trailer")
 
+    # ---- land
+    L = {"name": "deposit"}
+    ev = [{"event": "labeled", "label": L, "created_at": "2026-12-28T02:00:00Z"}]
+    run = [{"name": "Consistency", "event": "pull_request", "created_at": "2026-12-28T01:00:00Z"},
+           {"name": "New method review", "event": "pull_request", "created_at": "2026-12-28T02:00:03Z"}]
+    late = [dict(run[0], created_at="2026-12-28T02:30:00Z")]
+    check(zd.label_is_current(ev, run), "a label put on after the last push approves it")
+    check(not zd.label_is_current(ev, run + late), "a push after the label is not approved by it")
+    check(zd.label_is_current(ev + [dict(ev[0], created_at="2026-12-28T03:00:00Z")], run + late), "the label put on again is")
+    check(not zd.label_is_current([dict(ev[0], label={"name": "other"})], run) and not zd.label_is_current(ev, []),
+          "another label, or no known push, approves nothing")
+
+    remote = os.path.join(work, "remote.git")
+    sh("git", "init", "-q", "--bare", "-b", "main", remote, cwd=work)
+    sh("git", "remote", "add", "origin", remote, cwd=repo)
+    sh("git", "push", "-q", "origin", "main", cwd=repo)
+    gh_pr = {"number": 5, "state": "open", "title": "Two arrays\nby search", "labels": [L], "head": {"sha": head},
+             "user": {"login": "lima", "id": 42}}
+    state = dict(busy=[True, False], events=ev, started=[], statuses=[], race=None)
+
+    def fake_gh(path, *a):
+        if "/issues/" in path:
+            return state["events"]
+        if "table-page.yml" in path:
+            return {"workflow_runs": [{"status": "in_progress" if state["busy"].pop(0) else "completed"}]}
+        return {"workflow_runs": run} if "/actions/runs" in path else gh_pr
+
+    def fake_status(r, sha):
+        state["statuses"].append(sha)
+        if state["race"]:       # somebody merges between the commit and the push
+            sh("git", "push", "-q", "origin", state["race"] + ":refs/heads/main", cwd=repo)
+            state["race"] = None
+
+    real = zd.gh_json, zd.array_size_status, zd.start, zd.time.sleep
+    zd.gh_json, zd.array_size_status, zd.time.sleep = fake_gh, fake_status, lambda s: None
+    zd.start = lambda r, w, *f: state["started"].append((w,) + f)
+    land = ["land", "--out", out, "--pr", "5", "--repo", "o/ca-tools"]
+
+    def on_main():
+        return sh("git", "rev-parse", "refs/heads/main", cwd=remote)
+
+    gh_pr["head"] = {"sha": main0}
+    state["busy"] = [False]
+    check(zd.main(land) == 3 and on_main() == main1, "a pull request that changed meanwhile is left to the maintainer")
+    gh_pr["head"] = {"sha": head}
+    gh_pr["state"] = "closed"
+    check(zd.main(land) == 3 and on_main() == main1, "so is a closed one")
+    gh_pr["state"] = "open"
+    state["events"] = [dict(ev[0], created_at="2026-12-28T00:30:00Z")]
+    check(zd.main(land) == 3 and on_main() == main1, "and one whose label is older than its last push")
+    state["events"] = ev
+
+    main2 = commit_files(repo, {"README.md": "table, merged meanwhile\n"}, "another merge")
+    state.update(busy=[True, False], race=main2)
+    check(zd.main(land) == 0, "land goes ahead")
+    m = on_main()
+    check(sh("git", "rev-parse", m + "^", cwd=remote) == main2 and len(state["statuses"]) == 2,
+          "main moved meanwhile, so the commit was made again on the newest main")
+    check(sh("git", "diff", "--name-only", main2, m, cwd=remote).split("\n")
+          == ["submissions/lima-1/" + f for f in ("HOW.md", "claims.csv", "external.csv", "small.txt")],
+          "it adds the submission folder without the large files and changes nothing else")
+    check(sh("git", "rev-parse", m + ":submissions/lima-1", cwd=remote) == sh("git", "rev-parse", c + ":submissions/lima-1",
+                                                                              cwd=repo), "the folder is that of the branch")
+    check(sh("git", "log", "-1", "--format=%an <%ae>|%cn|%s", m, cwd=remote)
+          == "Ana Lima <42+lima@users.noreply.github.com>|github-actions[bot]|Two arrays by search (#5)",
+          "in the submitter's name with GitHub's no-reply address, the title and the number of the pull request")
+    check(not re.search(r"^[A-Za-z-]+-by:", sh("git", "log", "-1", "--format=%B", m, cwd=remote), re.M | re.I),
+          "no trailer")
+    check(sh("git", "for-each-ref", "--format=%(refname)", cwd=remote) == "refs/heads/main", "no branch is left over")
+    check([x[0] for x in state["started"]] == ["submission-check.yml", "certificate-check.yml", "table-page.yml"]
+          and state["started"][0][2] == "slug=lima-1", "the checks that follow a merge are started")
+    check(m in open(os.path.join(out, "landed.md")).read(), "the closing comment names the commit")
+    state["busy"] = [False]
+    check(zd.main(land) == 3 and on_main() == m, "a folder that is on main already is left to the maintainer")
+    p3 = dict(p, head=commit_files(repo, {"tools/x.py": "1\n"}, "x"), merge_base=main2)
+    try:
+        zd.new_folders(p3, main2)
+        check(False, "a change outside submissions/ is left to the maintainer")
+    except zd.ByHand as x:
+        check("tools/x.py" in str(x), "a change outside submissions/ is left to the maintainer")
+    sh("git", "reset", "-q", "--hard", main1, cwd=repo)
+    check(zd.author_of(p, gh_pr, "Lima") == ("Ana Lima", "ana@example.org"), "the owner's own pull request keeps its author")
+
+    def refuse(r, sha):
+        raise zd.DepositError("the commit for main has no status array size")
+    sh("git", "push", "-q", "-f", "origin", main2 + ":refs/heads/main", cwd=repo)
+    zd.array_size_status, state["busy"] = refuse, [False]
+    check(zd.main(land) == 1 and on_main() == main2, "without the status array size nothing reaches main")
+    zd.gh_json, zd.array_size_status, zd.start, zd.time.sleep = real
+
     # every claim moved: claims.csv goes, external.csv is enough
     p2 = dict(p, entries=[dict(e, claim=dict(e["claim"])) for e in p["entries"]])
     sh("git", "checkout", "-q", "pr", cwd=repo)
@@ -300,7 +420,7 @@ try:
     rc = zd.main(["selftest", "--base", zt.url])
     check(rc == 0 and zt.deleted and not zt.published and zd.SELFTEST_NAME in zt.files
           and len(zt.files[zd.SELFTEST_NAME]) == 3 * 2 ** 19, "selftest uploads 1.5 MiB to a draft, reads it back, deletes it")
-    check(all(c[2] == "Bearer tok" for c in zt.calls) and not any("publish" in c[1] for c in zt.calls),
+    check(all(c[2] == "Bearer tok" for c in zt.calls) and not any("actions/publish" in c[1] for c in zt.calls),
           "selftest sends the token on every call and never publishes")
     zt2 = Zenodo()
     zt2.spoil_draft = True
