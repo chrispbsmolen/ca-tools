@@ -142,7 +142,7 @@ def main():
     d = lambda fl, n=None, assoc="NONE": rc.decide(lines(*fl), len(fl) if n is None else n, assoc, RUN)  # noqa: E731
     check("only a submission folder: trusted", d([sub])[0] == "trusted")
     for bad in ("README.md", ".github/workflows/verify-submission.yml", "submissions/README.md",
-                "submissions/example/claims.csv", "submissions/loose.txt", "table/ca_table.csv"):
+                "submissions/example/claims.csv", "submissions/_example/claims.csv", "submissions/loose.txt", "table/ca_table.csv"):
         w, t = d([sub, bad])
         check("outside: " + bad, w == "untrusted" and "`%s`" % bad in t and "FAIL" in t and RUN in t, (w, t))
     w, t = d([sub, (".github/workflows/site.yml", "submissions/doe-2026/site.yml")])

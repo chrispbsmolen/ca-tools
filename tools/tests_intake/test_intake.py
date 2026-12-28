@@ -229,7 +229,7 @@ def oa_rows():
 
 def make_sub(T, slug, rows):
     d = os.path.join(T, "subs", slug)
-    ex = os.path.join(ROOT, "submissions", "example")
+    ex = os.path.join(ROOT, "submissions", "_example")
     os.makedirs(d)
     for n in ("HOW.md", "claims.csv"):
         shutil.copyfile(os.path.join(ex, n), os.path.join(d, n))

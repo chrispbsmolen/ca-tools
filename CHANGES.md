@@ -8,6 +8,17 @@ least 30 days before its first use.
 
 
 
+## 2026-12-28: an easier start for submissions
+
+- The example submission is now `submissions/_example/`, so it is at the top of the folder. Its `HOW.md` has an empty line
+  between the required lines, so GitHub shows each on a line of its own.
+- `table/REFERENCES.md` lists the works of `table/references.csv` as a page to read, grouped by method and sorted by
+  author. It is made by `tools/references_page.py`, and the consistency check fails when the two differ.
+- `submissions/README.md` says in a short table what goes in the last five columns of `claims.csv`, and how to credit an
+  array built with somebody else's construction.
+- With thanks to Ulrike Grömping, who suggested these improvements.
+- No rule for a submission changes. Test: `tools/tests_credit/test_references_page.py`.
+
 ## 2026-12-28: new column check in table/ca_frame.csv, first used no earlier than 2027-01-27
 
 - `table/ca_frame.csv` will gain one column, `check`, added at the end. The existing columns keep their names, order

@@ -106,8 +106,8 @@ jobs:
           # documentation, not a submission.
           bad=$(grep -v -E '^submissions/[^/]+/' changed.txt || true)
           bad=$(echo "$bad" | sed '/^$/d')
-          if grep -q -E '^submissions/(README\.md|example/)' changed.txt; then
-            bad="$bad"$'\n'"$(grep -E '^submissions/(README\.md|example/)' changed.txt)"
+          if grep -q -E '^submissions/(README\.md|_?example/)' changed.txt; then
+            bad="$bad"$'\n'"$(grep -E '^submissions/(README\.md|_?example/)' changed.txt)"
           fi
           if [ -n "$bad" ]; then
             { echo "## Covering array submission check"; echo
@@ -115,7 +115,7 @@ jobs:
               echo; echo "$bad" | sed 's/^/- `/; s/$/`/'; } >> comment.md
             echo "OUTSIDE=1" >> "$GITHUB_ENV"
           fi
-          slugs=$(sed -n 's#^submissions/\([^/]*\)/.*#\1#p' changed.txt | grep -v '^example$' | sort -u |
+          slugs=$(sed -n 's#^submissions/\([^/]*\)/.*#\1#p' changed.txt | grep -vE '^_?example$' | sort -u |
                   while read -r s; do [ -d "pr/submissions/$s" ] && echo "$s"; done | tr '\n' ' ' | sed 's/ $//')
           # The maintainer's edits to a submission already entered in the table (a path in its HOW.md,
           # say) are not a new submission: checking it again would only report its arrays as duplicates.
@@ -172,7 +172,7 @@ jobs:
             status=0
             echo "Pull request by the maintainer that changes no submission directory: nothing to check." >> comment.md
           fi
-          [ -z "$SLUGS" ] && [ -z "$NOTES" ] && echo "No submission directories changed (submissions/example is not checked)." >> comment.md
+          [ -z "$SLUGS" ] && [ -z "$NOTES" ] && echo "No submission directories changed (submissions/_example is not checked)." >> comment.md
           # when it was submitted: this pull request opened, or the arrays emailed (a tie goes to whoever submitted first)
           export CA_TOOLS_SUBMITTED; CA_TOOLS_SUBMITTED=$(python3 base/tools/priority.py submitted-pr || true)
           for slug in $SLUGS; do

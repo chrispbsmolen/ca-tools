@@ -28,7 +28,7 @@ MAX_BYTES = 60000        # GitHub takes a comment of at most 65,536 characters
 MAX_CHARS = 65000
 MAX_PATHS = 20
 INSIDE = re.compile(r"submissions/[^/]+/.")
-DOCUMENTS = ("submissions/README.md", "submissions/example/")
+DOCUMENTS = ("submissions/README.md", "submissions/_example/", "submissions/example/")
 # the contributor sign-up of tools/pr_contact.py, and the associations that get it (this workflow checks out this file only)
 SIGNUP = "https://docs.google.com/forms/d/e/1FAIpQLSdDRHzErA-mZHYkOq7RYRXo2Dp3WdFUqzsNWoMQBjatKS1fVA/viewform"
 NEW = {"FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"}

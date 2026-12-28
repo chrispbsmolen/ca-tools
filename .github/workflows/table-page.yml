@@ -156,7 +156,7 @@ jobs:
           for f in submissions/*/claims.csv; do
             [ -f "$f" ] || continue
             slug=$(basename "$(dirname "$f")")
-            case "$slug" in example|*[!A-Za-z0-9._-]*) continue ;; esac
+            case "$slug" in example|_example|*[!A-Za-z0-9._-]*) continue ;; esac
             [ -f "submissions/$slug/NOT_APPLIED.md" ] && continue
             if grep -qE "submission ${slug//./\\.}([;,\"])" table/ca_table.csv; then continue; fi
             slugs="$slugs $slug"
@@ -287,7 +287,7 @@ jobs:
           for f in submissions/*/external.csv; do
             [ -f "$f" ] || continue
             slug=$(basename "$(dirname "$f")")
-            case "$slug" in example|*[!A-Za-z0-9._-]*) continue ;; esac
+            case "$slug" in example|_example|*[!A-Za-z0-9._-]*) continue ;; esac
             [ -f "submissions/$slug/NOT_APPLIED.md" ] && continue
             [ "$(python3 tools/table_run.py external-left "$slug")" = 0 ] && continue
             slugs="$slugs $slug"
@@ -392,7 +392,7 @@ jobs:
           for f in submissions/*/certificates.csv; do
             [ -f "$f" ] || continue
             slug=$(basename "$(dirname "$f")")
-            case "$slug" in example|*[!A-Za-z0-9._-]*) continue ;; esac
+            case "$slug" in example|_example|*[!A-Za-z0-9._-]*) continue ;; esac
             [ -f "submissions/$slug/NOT_APPLIED.md" ] && continue
             grep -qF "submissions/$slug/certificates.csv" table/ca_table.csv && continue
             pending="$pending $slug"
@@ -450,7 +450,7 @@ jobs:
           for f in submissions/*/upgrade.csv; do
             [ -f "$f" ] || continue
             slug=$(basename "$(dirname "$f")")
-            case "$slug" in example|*[!A-Za-z0-9._-]*) continue ;; esac
+            case "$slug" in example|_example|*[!A-Za-z0-9._-]*) continue ;; esac
             [ -f "submissions/$slug/NOT_APPLIED.md" ] && continue
             grep -qF "requested in submissions/$slug by" table/ca_table.csv && continue
             pending="$pending $slug"
@@ -562,7 +562,7 @@ jobs:
           for f in submissions/*/constructions.csv; do
             [ -f "$f" ] || continue
             slug=$(basename "$(dirname "$f")")
-            case "$slug" in example|*[!A-Za-z0-9._-]*) continue ;; esac
+            case "$slug" in example|_example|*[!A-Za-z0-9._-]*) continue ;; esac
             [ -f "submissions/$slug/NOT_APPLIED.md" ] && continue
             grep -qF "submissions/$slug/constructions.csv" table/ca_table.csv && continue
             slugs="$slugs $slug"

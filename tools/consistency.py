@@ -429,6 +429,9 @@ def check_builds_on(rows):
     except OSError as e:
         problem("%s: cannot read (%s)" % (REFERENCES, e))
         return
+    import references_page
+    if os.path.exists(references_page.PAGE) and references_page.current():
+        problem(references_page.current())
     refs = builds_on.load(os.path.dirname(REFERENCES))
     bad = collections.Counter()
     for r in rows:

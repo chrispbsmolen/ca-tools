@@ -182,7 +182,7 @@ def known_credits(repo, slug, table_rows):
     sdir = os.path.join(repo, "submissions")
     if os.path.isdir(sdir):
         for d in sorted(os.listdir(sdir)):
-            if d == slug or d == "example":
+            if d == slug or d in ("example", "_example"):
                 continue
             for name in ("claims.csv", "certificates.csv", "external.csv", "constructions.csv",
                          "upgrade.csv"):

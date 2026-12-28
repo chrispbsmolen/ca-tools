@@ -169,6 +169,9 @@ the array files and these documents agree.
   the table lists these ids. Every DOI was checked against Crossref
   when it was added; the file grows as methods are added, never by
   guessing.
+- `REFERENCES.md` (since 2026-12-28) - the same bibliography as a page to
+  read, grouped by method and sorted by author. It is made from
+  `references.csv` by `../tools/references_page.py`.
 - `MANIFEST.csv` - one row per array file: parameters, status at entry
   (`status`, kept as before, and `status_at_entry`, the last column),
   SHA-256 of the canonical file content, retrieval recipe,

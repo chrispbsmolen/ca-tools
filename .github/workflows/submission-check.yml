@@ -80,7 +80,7 @@ jobs:
           fi
           slugs=""
           for slug in $cand; do
-            case "$slug" in example|*[!A-Za-z0-9._-]*) continue ;; esac
+            case "$slug" in example|_example|*[!A-Za-z0-9._-]*) continue ;; esac
             p=$(python3 tools/intake.py parts "$slug" 2>/dev/null || true)
             if [ -z "$p" ]; then echo "$slug: nothing to check (in the table, NOT_APPLIED.md, or no claims.csv or constructions.csv)"; continue; fi
             echo "$slug: $p"

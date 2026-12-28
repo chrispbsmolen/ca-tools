@@ -75,7 +75,7 @@ jobs:
         if: env.ASSOC != 'OWNER'
         run: |
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > changed.txt
-          dirs=$(sed -n 's#^submissions/\([^/]*\)/.*#\1#p' changed.txt | grep -v '^example$' | sort -u |
+          dirs=$(sed -n 's#^submissions/\([^/]*\)/.*#\1#p' changed.txt | grep -vE '^_?example$' | sort -u |
                  while read -r s; do if [ -d "pr/submissions/$s" ] && [ ! -L "pr/submissions/$s" ]; then echo "pr/submissions/$s"; fi; done)
           if [ -z "$dirs" ]; then
             echo "No submission directories changed." | tee -a "$GITHUB_STEP_SUMMARY"

@@ -17,7 +17,8 @@ If GitHub isn't an option for you, the Submit page of the site
    submission, like `smith-t4-v3-2026-12` (letters, digits, dots,
    hyphens and underscores), holding your array files, a `claims.csv`
    and a `HOW.md`. The easiest start is the example. Open
-   `submissions/example/` on GitHub, download `claims.csv` and `HOW.md`
+   `submissions/_example/` on GitHub (it is at the top of the list),
+   download `claims.csv` and `HOW.md`
    (each file has a download button), and change them for your arrays.
 3. In your fork, open the `submissions` folder, choose Add file, then
    Upload files, and drag your whole folder onto the page. Dragging
@@ -121,7 +122,30 @@ family, an array kept in a public deposit, a construction certificate
 
     t,v,k,N,file,source_detail,construction,builds_on,credit,notes
 
-`t` is the strength, `v` the number of symbols, `k` the number of
+The last five columns are short. `HOW.md` tells the full story, and
+there is no need to repeat it here.
+
+| column | the question it answers | example |
+|---|---|---|
+| `source_detail` | How do I get this array again? | `python3 build.py 66 (see HOW.md)` |
+| `construction` | What is the method called? | `cover starter under Z_22` |
+| `builds_on` | Which published works is the method from? | `starter-lcdst2012` |
+| `credit` | Who made it? | `Ana Lima` |
+| `notes` | Anything else? It may be empty. | |
+
+All five are shown with the array in the table. To find an id for
+`builds_on`, open `../table/REFERENCES.md`, which lists the works by
+method.
+
+If you built an array with somebody else's construction, name both of
+you in `credit` and say who did what, as in
+`Ana Lima (the construction), Ben Okafor (the array)`. This holds when
+you used only the idea and none of their arrays. If the size was theirs
+too, write `Ana Lima (the construction and the size)`. Name their paper
+or submission in `source_detail`, and give in `builds_on` the ids their
+construction rests on.
+
+In detail, `t` is the strength, `v` the number of symbols, `k` the number of
 columns and `N` the number of runs (rows) of the array. `file` is the
 name of the array file in the same directory. `source_detail` is the
 recipe someone else would use to obtain or regenerate the array: a
@@ -137,7 +161,7 @@ needs in order to know how the array can be used as an ingredient
 (constant rows, how it splits). `unknown` is not accepted (since
 2026-11-04): an array whose construction cannot be named is not
 entered. `builds_on` names the published work the array rests on. List
-the id of every method used, from `../table/references.csv`, separated
+the id of every method used, from `../table/REFERENCES.md`, separated
 by semicolons (for example `cphf-smc2006;fuse-ckrs2010`). If you don't
 know the ids, the check suggests them from your `construction` text.
 A `builds_on` written in words makes the check fail, so the pull
@@ -201,7 +225,7 @@ be a column of symbols. The report says when it did either (since
 rather than being skipped. After those adjustments the file must have
 exactly `N` non-blank lines of exactly `k` entries each.
 
-The directory `submissions/example/` is a complete worked example:
+The directory `submissions/_example/` is a complete worked example:
 the 9-run orthogonal array OA(9; 2, 4, 3) over GF(3), whose rows are
 (a, b, a+b, a+2b mod 3), with its `claims.csv`. Nine runs is the best
 known size for strength 2, four columns and three symbols, so the
@@ -230,9 +254,15 @@ for exactly these three labels:
 For example:
 
     Construction: Singer-cycle CPHF, parameters found by local search
+
     Built from: N/A
+
     Program: https://github.com/you/your-code (run search.py --seed 7)
+
     AI tools used: no
+
+Leave an empty line between them. Without it GitHub shows them as one
+paragraph. The check reads both.
 
 Other sections and any amount of further explanation are welcome
 around these lines.

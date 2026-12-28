@@ -127,7 +127,7 @@ jobs:
           fi
           slugs=""
           for slug in $cand; do
-            case "$slug" in example|*[!A-Za-z0-9._-]*) continue ;; esac
+            case "$slug" in example|_example|*[!A-Za-z0-9._-]*) continue ;; esac
             [ -d "submissions/$slug" ] || continue
             [ -f "submissions/$slug/NOT_APPLIED.md" ] && { echo "$slug has NOT_APPLIED.md; delete it to check again"; continue; }
             # the part of the folder to check next (every job here asks the same, at the same commit)

@@ -88,7 +88,7 @@ def in_table(slug, part, root=REPO):
 
 def parts(slug, root=REPO):
     sub = os.path.join(root, "submissions", slug)
-    if not SAFE.match(slug) or slug == "example" or not os.path.isdir(sub) or os.path.exists(os.path.join(sub, "NOT_APPLIED.md")):
+    if not SAFE.match(slug) or slug in ("example", "_example") or not os.path.isdir(sub) or os.path.exists(os.path.join(sub, "NOT_APPLIED.md")):
         return []
     return [p for p, (f, _, _) in PARTS.items() if os.path.isfile(os.path.join(sub, f)) and not in_table(slug, p, root)]
 
@@ -274,7 +274,7 @@ def main(argv=None):
                    help="only a result of a later run: the one of RUN lacked a verdict the save step needed (the table "
                         "changed between the check and the save), so the folder is checked again on the newest main")
     a = ap.parse_args(argv)
-    if not SAFE.match(a.slug) or a.slug == "example":
+    if not SAFE.match(a.slug) or a.slug in ("example", "_example"):
         print("bad slug %r" % a.slug, file=sys.stderr)
         return 2
     if a.cmd == "hash":

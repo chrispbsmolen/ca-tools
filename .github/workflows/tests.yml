@@ -141,6 +141,7 @@ jobs:
           python3 tools/tests_credit/test_credit_check.py
           python3 tools/tests_credit/test_credit_text.py
           python3 tools/tests_credit/test_correct_credit.py
+          python3 tools/tests_credit/test_references_page.py
       - name: New method review of a submission pull request
         run: python3 tools/tests_method_review/test_method_review.py
       - name: Automatic upgrade requests
