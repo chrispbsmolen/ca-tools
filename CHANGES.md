@@ -8,6 +8,14 @@ least 30 days before its first use.
 
 
 
+## 2026-12-28: a credit can say who did what when files go to Zenodo
+
+- The creators of a Zenodo record are read from credits such as "Ana Lima (the construction and the size), Ben Okafor
+  (the array)", the form the table uses. Since earlier that day such a credit stopped the workflow.
+- Somebody credited only for an ingredient or a starting array, and a published work, stay credited in the table and are
+  not listed as creators of the record.
+- `tools/zenodo_deposit.py`; test: `tools/tests_array_lock/test_zenodo_deposit.py`.
+
 ## 2026-12-28: a tie goes to whoever submitted first
 
 - When two arrays have the same size, the one submitted first counts as first: the day and time its pull request was

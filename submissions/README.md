@@ -436,9 +436,10 @@ and compares the hash. It then puts your submission in the repository,
 as a commit in your name, with those arrays named in `external.csv`
 instead of `claims.csv`, and closes your pull request with a comment
 that links to both. The claims, their credit and your other files do not
-change. The creators of the record are the names in the `credit` column,
-so that column should hold only names, and remarks belong in `notes`. A
-change you push after the label waits until the maintainer puts the
+change. The creators of the record are the names in the `credit` column.
+When several people are credited, say after each name what that person
+did, for example `Ana Lima (the construction and the size), Ben Okafor
+(the array)`. Remarks belong in `notes`. A change you push after the label waits until the maintainer puts the
 label on again. After that the table checks the arrays from the record, as for any deposit, and
 `table/EXTERNAL.csv` lists them. A Zenodo record is permanent and has
 its own DOI.

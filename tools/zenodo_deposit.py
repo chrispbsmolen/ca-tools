@@ -197,21 +197,55 @@ def zip_canonical(canon, member, path):
 NAME = re.compile(r"^[^\W\d_][^\d_()\[\]{}<>=:;,/\\@#*|\"]*$")
 
 
+ROLE = re.compile(r"^(the|built the)\b", re.I)
+INPUT = re.compile(r"^the\b[^:;,]*\b(ingredients?|starter|starting arrays?)\b", re.I)
+
+
+def credit_parts(credit):
+    """[(names, role)] of a credit: "Ana Lima (the construction and the size), Ben Okafor (the array)" says who did
+    what, in parentheses, which may hold parentheses themselves; role is "" for names without one"""
+    out, text, role, depth = [], "", "", 0
+    for ch in credit or "":
+        if ch == "(":
+            depth += 1
+        if depth:
+            role += ch
+        else:
+            text += ch
+        if ch == ")" and depth:
+            depth -= 1
+            if not depth:
+                out.append((text.strip(" ,;"), role[1:-1].strip()))
+                text = role = ""
+    if text.strip(" ,;") or role:
+        out.append((text.strip(" ,;") + role, ""))
+    return out
+
+
 def creators(credits):
-    """the names in the credit of the claims, in order, for the creators of the record. A credit is one name, or names
-    joined by a comma or "and". Anything else (a remark, a role, a size) would stand in the public record as a person's
-    name, so it stops here and the maintainer gives the names (Run workflow, creators)."""
+    """the names in the credit of the claims, in order, for the creators of the record. A credit is names joined by a
+    comma or "and", and may say after a name what that person did, as in the table: (the construction and the size),
+    (the array). Whoever made only an ingredient or a starting array, and a published work (a name with its year), is
+    credited in the table but did not make this record. Anything else (a remark, a size) would stand in the public
+    record as a person's name, so it stops here and the maintainer gives the names (Run workflow, creators)."""
     out, bad = [], []
     for c in credits:
-        for n in re.split(r"\s*,\s*|\s+and\s+|\s*;\s*", (c or "").strip()):
-            if not NAME.match(n) or len(n.split()) > 5 or len(n) > 60:
-                if c not in bad:
-                    bad.append(c)
-            elif n not in out:
-                out.append(n)
+        found, ok = [], True
+        for names, role in credit_parts(c):
+            if role and not ROLE.match(role):
+                ok = False
+            elif role and (INPUT.match(role) or re.search(r"\b(18|19|20)\d\d$", names)):
+                continue
+            else:
+                found += re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+|\s*;\s*", names)
+        if not ok or not found or any(not NAME.match(n) or len(n.split()) > 5 or len(n) > 60 for n in found):
+            if c not in bad:
+                bad.append(c)
+            continue
+        out += [n for n in dict.fromkeys(found) if n not in out]
     if bad:
-        raise DepositError("nothing goes to Zenodo: the credit of these claims is not only names, and the record lists "
-                           "its creators from it: " + "; ".join("%r" % b for b in bad))
+        raise DepositError("nothing goes to Zenodo: the credit of these claims is not only names and what each person "
+                           "did, and the record lists its creators from it: " + "; ".join("%r" % b for b in bad))
     return out
 
 

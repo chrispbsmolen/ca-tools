@@ -9,7 +9,7 @@
 # comment, and the maintainer merges a pull request from that branch.
 # By hand (Run workflow): mode selftest checks the token on a draft that is deleted and publishes nothing; mode plan
 # lists what would go for a pull request; mode deposit runs it for one pull request; record finishes a run that
-# stopped after publishing; creators gives the names for the record when the credit of the claims is not only names.
+# stopped after publishing; creators gives the names for the record when the credit of the claims has more than names and roles.
 # It runs from main and reads the pull request as data: nothing of the pull request is run.
 # Needs the repository secret ZENODO_TOKEN (a Zenodo token with deposit:write and deposit:actions). The variable
 # ZENODO_URL is set only for a test repository (https://sandbox.zenodo.org); otherwise it is zenodo.org.

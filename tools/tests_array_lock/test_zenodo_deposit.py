@@ -221,7 +221,14 @@ try:
     check(p["creators"] == ["Ana Lima", "Ben Okafor"], "the creators are the credited builders")
     check(zd.creators(["Ana Lima, T. N. Sitjar and 김동현", "Ana Lima", "Mary O'Neil-Smith"])
           == ["Ana Lima", "T. N. Sitjar", "김동현", "Mary O'Neil-Smith"], "names joined by a comma or and, each once")
-    for c in ("Ana Lima (submitted up to v=16)", "", "Ana Lima; earlier entry 'Cyclic (Colbourn)' unavailable",
+    for c, want in (("Ana Lima (the construction and the size), Ben Okafor (the array)", ["Ana Lima", "Ben Okafor"]),
+                    ("Ana Lima and Ben Okafor (the array)", ["Ana Lima", "Ben Okafor"]),
+                    ("Ana Lima (the starting array CA(178; 2, 132, 9)), Ben Okafor (the post-optimisation)", ["Ben Okafor"]),
+                    ("K. Shokri and L. Moura 2025 (the construction and the size, doi:10.1002/jcd.21963), Ben Okafor (the array)",
+                     ["Ben Okafor"]),
+                    ("Ana Lima, Ben Okafor, and Li Wei", ["Ana Lima", "Ben Okafor", "Li Wei"])):
+        check(zd.creators([c]) == want, "the creators of %r" % c)
+    for c in ("Ana Lima (submitted up to v=16)", "", "Ana Lima; earlier entry 'Cyclic (Colbourn)' unavailable", "Ana Lima 2025 (the size)", "Ana Lima (the array",
               "found by a long search on the machine of Ana Lima"):
         try:
             zd.creators([c])
