@@ -6,7 +6,7 @@ Construction: cover starters at strength 3 found by exhaustive search (45 and 51
 
 ## CA(45; 3, 14, 3) and CA(51; 3, 16, 3)
 
-Cover starters (the framework of Lobb, Colbourn, Danziger, Stevens and Torres-Jimenez 2012, used at strength 3). The columns are indexed by Z_k and the symbols are Z_3. The array is the three constant rows, followed by the rows whose entry in column c is x[(c + i) mod k] + a (mod 3), for a = 0, 1, 2 and i = 0, ..., k-1, where x is the starter. So N = 3k + 3.
+Starters developed under a group. This is the strength 3 group construction of Chateauneuf, Colbourn and Kreher 1999, with the starting array made from the cyclic shifts of one vector, as Meagher and Stevens 2005 do at strength 2. No symbol is fixed. The columns are indexed by Z_k and the symbols are Z_3. The array is the three constant rows, followed by the rows whose entry in column c is x[(c + i) mod k] + a (mod 3), for a = 0, 1, 2 and i = 0, ..., k-1, where x is the starter. So N = 3k + 3.
 
 `programs/starter3g.c` tests every starter with x[0] = 0. For k = 14 it finds 28, and the first in its order is x = 01120200221010. For k = 16 it finds 64, and the first is x = 0121101110200100. The same search finds no starter for k = 10, 11, 12, 13, 15 and 17.
 
