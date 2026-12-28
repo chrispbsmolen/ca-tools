@@ -3,8 +3,9 @@
 
 The table (ca_table.csv, same directory) is append-only: one row per
 evidence event. Tiers: CITED (traceable to a dated snapshot or paper),
-VERIFIED (an explicit array is in hand and machine-checked, row carries
-its SHA-256 and a verification stamp), FAILED_PENDING_RECHECK (a
+VERIFIED (the size is proved here by an exact check, of the array itself
+or of a certificate that gives it, see check_method(); the row carries a
+SHA-256 and a verification stamp), FAILED_PENDING_RECHECK (a
 verification attempt that failed its dimension check; each such row is
 superseded by a later resolution row), SCREENED (an array screened on
 column windows, not counted), DISPUTED (since 2026-10-23: an added row
@@ -64,7 +65,7 @@ def _key(r):
             r.get("family_sha256") or "")
 
 
-METHODS = ("direct", "certificate", "certificate + fusing", "construction certificate")
+METHODS = ("direct", "certificate", "certificate + fusing", "certificate by theorem", "construction certificate")
 
 
 def check_method(r):
@@ -73,7 +74,11 @@ def check_method(r):
     family checked exactly, expanded by the theorem of Sherwood, Martirosyan
     and Colbourn 2006), "certificate + fusing" (that array with symbols
     fused, Lemma 3.1 of Colbourn, Keri, Rivas Soriano and Schlage-Puchta
-    2010), or "construction certificate" (since 2026-11-02, the array rebuilt
+    2010), "certificate by theorem" (a generalized Bush family of Shokri,
+    Moura and Stevens, stamp "gbush_cert ...", which tools/cphf/gbush_cert.py
+    rebuilds from its parameters, checking every hypothesis of their theorem
+    exactly and no set of columns), or
+    "construction certificate" (since 2026-11-02, the array rebuilt
     from a construction certificate whose hypotheses tools/construction_cert.py
     checked exactly, stamp "construction_cert ..."). None for rows of other
     tiers."""
@@ -82,7 +87,9 @@ def check_method(r):
     st = r.get("verify_stamp") or ""
     if st.startswith("construction_cert "):
         return "construction certificate"
-    if st.startswith(("repcheck ", "repcheck_pp ", "cphfcheck ", "gbush_cert ")):
+    if st.startswith("gbush_cert "):
+        return "certificate by theorem"
+    if st.startswith(("repcheck ", "repcheck_pp ", "cphfcheck ")):
         return "certificate + fusing" if "fused" in st else "certificate"
     return "direct"
 

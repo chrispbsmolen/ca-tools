@@ -195,6 +195,20 @@ def main():
         check(dec(text.replace("passed\n", "")) == "incomplete", "a job that did not finish leaves the entry SCREENED")
         check(dec(text.replace(sha, "0" * 64, 1)) == "incomplete", "a job on another family leaves the entry SCREENED")
         check(dec(text.replace("ok   row:", "ok   rowx:")) == "incomplete", "a job missing a check leaves the entry SCREENED")
+    # the check method of the rows these families enter with (table/ca_table.py, check_method)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(CPHF)), "table"))
+    import ca_table
+    row = lambda stamp: dict(tier="VERIFIED", verify_stamp=stamp)  # noqa: E731
+    check(ca_table.check_method(row("gbush_cert %s 2026-12-24 github-actions (CPHF certificate, exact by theorem: %s)"
+                                    % (gb.tool_hash(), gb.THEOREM))) == "certificate by theorem",
+          "a row stamped gbush_cert has the check method certificate by theorem")
+    check(ca_table.check_method(row("cphfcheck 7853c4ae856c 2026-11-01 github-actions (CPHF certificate, exact)"))
+          == "certificate", "a family checked exactly by cphfcheck stays a certificate")
+    check(ca_table.check_method(row("ca_verify cfa905d 2026-11-02 github-actions")) == "direct"
+          and ca_table.check_method(dict(tier="CITED", verify_stamp="")) is None,
+          "an array checked column set by column set is direct, and a CITED row has no method")
+    check("certificate by theorem" in ca_table.METHODS and len(set(ca_table.METHODS)) == len(ca_table.METHODS) == 5,
+          "the list of methods names the five kinds once each")
     print("\n%d failed" % len(FAILS) if FAILS else "\nall passed")
     return 1 if FAILS else 0
 

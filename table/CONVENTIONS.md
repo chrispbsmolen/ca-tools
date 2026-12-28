@@ -1,4 +1,4 @@
-# Conventions of the covering array table (version 1.14, December 2026)
+# Conventions of the covering array table (version 1.15, December 2026)
 
 Parts that describe files not built yet say "will" or "planned". Anything that changes what the CAs package
 reads is announced to its author before it goes live (section 5).
@@ -88,13 +88,24 @@ line in the change log at the end.
 Current counts per tier are in `table/README.md`.
 
 - CITED: traceable to a dated snapshot or a publication. No array checked here.
-- VERIFIED: an explicit array was checked here exhaustively at strength t by a named verifier
-  (caverify, ca_verify, external_array for deposits, cphfcheck and repcheck for covering
-  perfect hash family certificates, gbush_cert for the generalized Bush families of Shokri, Moura and
-  Stevens, proved by their theorem (tools/cphf/README.md), construction_cert for construction certificates). The row carries the
-  array's SHA-256 (or, for a certificate, the family's) and the
-  verifier's stamp. The array itself is not always stored in this repository: section 7 says, row by
-  row, where it is.
+- VERIFIED: the size is proved here by an exact check that samples nothing, made by a named verifier
+  whose stamp the row carries. The check is of one of five kinds, read from the stamp (`check_method()`
+  in `table/ca_table.py`) and shown on the page before each stamp.
+  - direct: the explicit array was checked exhaustively at strength t, every set of t columns (caverify,
+    ca_verify, and external_array for arrays in deposits).
+  - certificate: a covering perfect hash family was checked exactly, and the array is its expansion by
+    the theorem of Sherwood, Martirosyan and Colbourn (2006) (cphfcheck, repcheck, repcheck_pp).
+  - certificate + fusing: such an array with symbols fused (Lemma 3.1 of Colbourn, Keri, Rivas Soriano
+    and Schlage-Puchta 2010).
+  - certificate by theorem: a generalized Bush family of Shokri, Moura and Stevens. gbush_cert rebuilds
+    the family from its parameters and checks every hypothesis of their theorem exactly, and no set of
+    columns is checked (tools/cphf/README.md).
+  - construction certificate: construction_cert checked the hypotheses of a published construction
+    exactly, and the array is rebuilt from the certificate (tools/CONSTRUCTION_CERT.md).
+
+  Only direct means that an array was read column set by column set. The row carries the array's
+  SHA-256 (or, for a certificate, the family's) and the verifier's stamp. The array itself is not always
+  stored in this repository: section 7 says, row by row, where it is.
 - SCREENED: an array too large for the public exact check, checked on random column windows only. It
   applies only to new arrays, never to CITED rows.
 - FAILED_PENDING_RECHECK: three rows of 2026-08-23, kept as history. Each was explained and
@@ -349,6 +360,16 @@ compares it with a fresh build),
 and it is the one table to read for "what is best here, how is it made, and how do I get it".
 The full history stays in `ca_table.csv`, which keeps every row.
 
+[planned, first use no earlier than 2027-01-27, announced in `CHANGES.md`] The frame file will gain one
+column at the end, check, which says what was checked here for the size of the line, so that a reader
+of the frame alone does not take tier VERIFIED for a checked array. Its values are a closed list. On a
+row line it is the check method of section 3 (direct, certificate, certificate + fusing, certificate by
+theorem, construction certificate) of the array that get points to. Where the line has no array it is
+the method of the first tied VERIFIED row, whose array was checked and is not available here, failed
+when the named CITED row has a DISPUTED row beside it, and none otherwise. On a derived line it is
+inputs when every input row is VERIFIED and none otherwise. Those rows were checked, and no array of
+the line's size was.
+
 [planned, not built yet] On the page, every rung will get a "get" link built from get and get_ref (the
 raw file, the deposit, the URL, the R call as text, or the certificate with its one-line command, or
 "no array, cited from ..."), and a search box at the top will jump to a point by t, v and k. Today the
@@ -566,3 +587,8 @@ the frame file only.
 - Version 1.14 (December 2026). Section 9: `table/priority.csv` gains the column arrays at the end, so a
   piece of evidence can date only the arrays of a submission it covers. Every earlier line covers its whole
   submission (arrays empty); no date changed.
+- Version 1.15 (December 2026). Section 3 says what VERIFIED rests on, an exact check of one of five
+  kinds read from the row's stamp, of which only direct reads an array column set by column set. The
+  generalized Bush families proved by theorem are a kind of their own (certificate by theorem), where
+  they were counted with the certificates before. No row and no tier changed. Section 7 announces the
+  frame column check, which will put the kind of check on every line of the frame.

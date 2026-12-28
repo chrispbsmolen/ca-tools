@@ -8,6 +8,36 @@ least 30 days before its first use.
 
 
 
+## 2026-12-28: new column check in table/ca_frame.csv, first used no earlier than 2027-01-27
+
+- `table/ca_frame.csv` will gain one column, `check`, added at the end. The existing columns keep their names, order
+  and meaning.
+- It says what was checked here for the size of the line. Its values are a closed list: `direct`, `certificate`,
+  `certificate + fusing`, `certificate by theorem` and `construction certificate` (the check methods of
+  `check_method()` in `table/ca_table.py`), then `inputs`, `failed` and `none`.
+- On a row line it is the check method of the array that get points to. Where the line has no array it is the method of
+  the first tied VERIFIED row, `failed` when the named CITED row has a DISPUTED row beside it, and `none` otherwise.
+- On a derived line it is `inputs` when every input row is VERIFIED and `none` otherwise. No array of a derived size is
+  built or checked here. The tier of a derived line stays the tier of its weakest input.
+- Why: tier VERIFIED on a line of the frame does not say whether an array of that size was checked, and a disputed size
+  shows no mark there. `tier`, `get` and the rows of `table/ca_table.csv` already hold all of this, and the new column
+  puts it on the line (CONVENTIONS.md, section 7).
+
+## 2026-12-28: the check method names the families proved by theorem
+
+- `check_method()` in `table/ca_table.py` and `table/ca_table.R` returns "certificate by theorem" for a VERIFIED row
+  stamped `gbush_cert`, a generalized Bush family of Shokri, Moura and Stevens. Such a family is rebuilt from its
+  parameters and every hypothesis of their theorem is checked exactly, and no set of columns is checked. These rows were
+  returned as "certificate" before, which means a covering perfect hash family checked exactly.
+- A reader who limits the count with `counted(rows, methods=...)` or `counted_rows(tab, methods = ...)` and lists
+  "certificate" no longer counts these rows, and adds "certificate by theorem" to count them. The default counts every
+  method, as before.
+- No row, tier or stamp changes. `table/CONVENTIONS.md` (version 1.15, section 3), `table/README.md`, the page and the
+  site say that VERIFIED is an exact check of one of five kinds, and that only "direct" reads an array column set by
+  column set.
+- `table/ca_table.py`, `table/ca_table.R`, `tools/render_table.py`, `tools/build_site.py`; test:
+  `tools/cphf/tests/test_gbush_cert.py`.
+
 ## 2026-12-28: a credit can say who did what when files go to Zenodo
 
 - The creators of a Zenodo record are read from credits such as "Ana Lima (the construction and the size), Ben Okafor

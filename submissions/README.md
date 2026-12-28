@@ -280,7 +280,7 @@ serves a whole range of k, submit it once at its largest k; it then
 also improves every smaller k for which it beats the table.
 
 Only rows of tier CITED (the dated Colbourn snapshot and other
-traceable sources) and VERIFIED (arrays checked exhaustively) count
+traceable sources) and VERIFIED (sizes proved here by an exact check) count
 for the comparison. SCREENED rows (below) are recorded but do not
 set the best known value.
 

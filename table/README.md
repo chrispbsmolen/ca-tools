@@ -347,6 +347,12 @@ v symbols". `tier` is the evidence class:
   "(CPHF certificate, exact; array not hashed)" for an array of more than
   10^12 entries, whose `array_sha256` is then empty and whose
   `family_sha256` identifies it.
+  Since 2026-12-24 a generalized Bush family of Shokri, Moura and
+  Stevens, too wide for those methods, is proved by their theorem.
+  `../tools/cphf/gbush_cert.py` rebuilds the family from its parameters
+  and checks every hypothesis of the theorem exactly, and no set of
+  columns is checked (`../tools/cphf/README.md`). Its stamp begins
+  `gbush_cert` and ends "(CPHF certificate, exact by theorem: ...)".
   Since 2026-11-02 an array may also be given by a construction
   certificate (`constructions/`, above), checked by
   `../tools/construction_cert.py`; its stamp is
@@ -355,8 +361,10 @@ v symbols". `tier` is the evidence class:
   program.
   Every VERIFIED row therefore has a check method, read from its stamp
   by `check_method()` in `ca_table.py`: "direct" (the array itself
-  checked exhaustively), "certificate", "certificate + fusing", or
-  "construction certificate". The
+  checked exhaustively), "certificate", "certificate + fusing",
+  "certificate by theorem" (the generalized Bush families) or
+  "construction certificate". Only "direct" means that an array was
+  read column set by column set. The
   page shows it with each row, and the lookups can be limited to the
   methods a reader trusts (`counted(rows, methods=...)`,
   `counted_rows(tab, methods = ...)` in R; the default counts all).
