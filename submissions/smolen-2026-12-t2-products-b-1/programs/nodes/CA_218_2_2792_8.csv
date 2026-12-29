@@ -1,0 +1,4 @@
+id,op,A,B,spec,v,N,k
+n0,base,,,hit:ingredients/T_106_2_35_8.txt,8,106,35
+n1,base,,,hit:ingredients/CAs_120_2_80_8.txt,8,120,80
+n2,PCA,n0,n1,,8,218,2792
