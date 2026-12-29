@@ -1,0 +1,25 @@
+{
+ "format": "construction-cert-1",
+ "construction": "product-ctj-1",
+ "t": 2,
+ "v": 4,
+ "first": {
+  "table": "2fb80cd39f2aa845bfbfd8e613c3267a24214302a78b8c23da77c2b29fbc70e1"
+ },
+ "second": {
+  "table": "ca1db500d256a52860ed76045b24a98340a6979f1eec6ae6f1700ab049f765f7"
+ },
+ "constant": [
+  [
+   0
+  ],
+  [
+   0
+  ]
+ ],
+ "expected": {
+  "N": 82,
+  "k": 43639,
+  "array_sha256": "f0c044deffd3e09dea5de95a3d4d5b70d1c4dc83d317179aed1945ee87142f11"
+ }
+}
