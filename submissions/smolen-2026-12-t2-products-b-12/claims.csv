@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+2,9,72261,351,CA_351_2_72261_9.txt,"Rscript build_tree.R nodes/CA_351_2_72261_9.csv ../CA_351_2_72261_9.txt ../../../table/arrays, run in programs/ (see HOW.md)",PCA product of recBoseCA_PCA of the R package CAs and CA_207_2_730_9.txt,product-cmmssy2006;pca-ct2013;oa-bose1938;ck-cck1999;group-ms2005;starter-lcdst2012,Christopher Smolen,ingredients: CA_207_2_730_9.txt by Josh Means
