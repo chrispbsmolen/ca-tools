@@ -1,0 +1,4 @@
+id,op,A,B,spec,v,N,k
+n0,base,,,SCA_Bose:8,8,64,9
+n1,base,,,hit:ingredients/T_98_2_19_8.txt,8,98,19
+n2,PCA,n0,n1,,8,154,168
