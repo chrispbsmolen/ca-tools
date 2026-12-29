@@ -1,4 +1,4 @@
-Construction: 69 Pareto-optimal strength-2 covering-array construction certificates of kind `product-ctj-1` (61 two-factor products `A x B` and 8 nested three-factor products `A x (B x C)` via `tools/construction_cert.py`, Colbourn and Torres-Jimenez 2013, Corollary 4.3) across 14 alphabet sizes (`v = 4, 5, 6, 7, 8, 9, 10, 12, 13, 15, 16, 18, 22, 23`), improving live `table/ca_table.csv` + `table/derived.csv` bounds by up to -45 rows (`CA(1790; 2, 23125, 22)` via nested 3-factor product and `CA(990; 2, 82944, 16)` by -32 rows), with zero overlap or domination against PRs #452 and #453.
+Construction: 65 Pareto-optimal strength-2 covering-array construction certificates of kind `product-ctj-1` (57 two-factor products `A x B` and 8 nested three-factor products `A x (B x C)` via `tools/construction_cert.py`, Colbourn and Torres-Jimenez 2013, Corollary 4.3) across 14 alphabet sizes (`v = 4, 5, 6, 7, 8, 9, 10, 12, 13, 15, 16, 18, 22, 23`), improving live `table/ca_table.csv` + `table/derived.csv` bounds by up to -45 rows (`CA(1790; 2, 23125, 22)` via nested 3-factor product and `CA(990; 2, 82944, 16)` by -32 rows), with zero overlap or domination against PRs #452 and #453.
 
 Built from (87 verified table arrays referenced directly by `array_sha256`, all with 0 don't-care entries):
 - `table/arrays/CA_1035_2_575_23.txt.gz` (`N=1035`, `k=575`, `array_sha256=a1da654c7788f8741a3cdf47c084a25f22a5bfc05784d08fce1bba956815d6e5`)
@@ -89,7 +89,7 @@ Built from (87 verified table arrays referenced directly by `array_sha256`, all 
 - `table/arrays/CA_97_2_192_6.txt` (`N=97`, `k=192`, `array_sha256=cb7146ea69defa8c0857af020d40059a85677e808d73e6a1c1e7fb00d01ae26a`)
 - `table/arrays/CA_97_2_71_7.txt` (`N=97`, `k=71`, `array_sha256=bf73a221af36ce249c42e5252668e26fab57ff75a669c34aa16a05a4ba3dc912`)
 
-Program: `programs/wave14_build_certs.py` (standard-library Python 3 script that discovers exact pairwise-disjoint row cliques on the stored table ingredients, emits each 2-factor or nested 3-factor `construction-cert-1` JSON certificate, and verifies all 69 certificates with the official `tools/construction_cert.py`).
+Program: `programs/wave14_build_certs.py` (standard-library Python 3 script that discovers exact pairwise-disjoint row cliques on the stored table ingredients, emits each 2-factor or nested 3-factor `construction-cert-1` JSON certificate, and verifies all 65 certificates with the official `tools/construction_cert.py`).
 
 Contributors: Muhamat Mohamed and Antigravity (AI assistant).
 
@@ -133,13 +133,9 @@ python3 tools/construction_cert.py submissions/mohamed-wave14-2026-12/CA_1790_2_
 | `CA_241_2_56166_7.cert.json` | 2 | 7 | 56166 | 241 | -6 (vs 247) | 2f: `CA_112_2_111_7.txt` (s=3) x `CA_133_2_506_7.txt` (s=1) | `618acb83a3ae39d25d5d3f22b903cd0c05a68f60b84a189af97b2dcd222d2d2a` |
 | `CA_246_2_63504_7.cert.json` | 2 | 7 | 63504 | 246 | -6 (vs 252) | 2f: `CA_91_2_63_7.txt` (s=1) x `CA_162_2_1008_7.txt` (s=6) | `8f075a610b2a1241ff4b9f745ad1c0e2c5ddf38a5c796a4a6d982bc2d5f0422e` |
 | `CA_251_2_73640_7.cert.json` | 2 | 7 | 73640 | 251 | -6 (vs 257) | 2f: `CA_123_2_140_7.txt` (s=7) x `CA_135_2_526_7.txt` (s=0) | `d4c26d555eea790a2356b10b410ae441e66c3bdeb1cd813f4d39d886480f2f06` |
-| `CA_265_2_13212_8.cert.json` | 2 | 8 | 13212 | 265 | -4 (vs 269) | 2f: `CA_92_2_18_8.txt` (s=2) x `CA_176_2_734_8.txt` (s=1) | `e71baad9271dde4ef7f61384043c4820c3f5af9dded3bf6ae635c4fe68c35d89` |
-| `CA_283_2_26424_8.cert.json` | 2 | 8 | 26424 | 283 | -4 (vs 287) | 2f: `CA_110_2_36_8.txt` (s=2) x `CA_176_2_734_8.txt` (s=1) | `8171ffe4440c3447d90038527dd813cfd67589bb49738749fb765e05284e89f4` |
 | `CA_294_2_58720_8.cert.json` | 2 | 8 | 58720 | 294 | -5 (vs 299) | 2f: `CA_120_2_80_8.txt` (s=1) x `CA_176_2_734_8.txt` (s=1) | `9da6996b19553fe6d62e3f00031d2d320de8e54dca59980981ca435234f8e338` |
 | `CA_295_2_59454_8.cert.json` | 2 | 8 | 59454 | 295 | -4 (vs 299) | 2f: `CA_121_2_81_8.txt` (s=1) x `CA_176_2_734_8.txt` (s=1) | `2748f26e409d28c286d6472b8bbc5a2d96f1fde595713861511912280b5606ed` |
 | `CA_309_2_73400_8.cert.json` | 2 | 8 | 73400 | 309 | -5 (vs 314) | 2f: `CA_135_2_100_8.txt` (s=1) x `CA_176_2_734_8.txt` (s=1) | `6eb7df5ab01c2192d1f76e7fd8498ac7d3bc6992fdeb93b0bff9bbc2315022a9` |
-| `CA_270_2_2900_9.cert.json` | 2 | 9 | 2900 | 270 | -6 (vs 276) | 2f: `CA_119_2_29_9.txt` (s=4) x `CA_156_2_100_9.txt` (s=1) | `2b8990ebd141703d68d65935086c748d8858e0d1cf431578aa5a01ea8387164b` |
-| `CA_339_2_28884_9.cert.json` | 2 | 9 | 28884 | 339 | -7 (vs 346) | 2f: `CA_119_2_29_9.txt` (s=4) x `CA_225_2_996_9.txt` (s=1) | `6361ed2ff4a9e8a798bc1245d172fcccee969560175f7c0ccd4e6ea748a6a86f` |
 | `CA_351_2_63672_9.cert.json` | 2 | 9 | 63672 | 351 | -7 (vs 358) | 2f: `CA_144_2_84_9.txt` (s=1) x `CA_209_2_758_9.txt` (s=1) | `881f1b9185c047dc44323645d9a5c471c5ee25ed1c6494350c2d5f44f1839fb9` |
 | `CA_360_2_75042_9.cert.json` | 2 | 9 | 75042 | 360 | -7 (vs 367) | 2f: `CA_153_2_99_9.txt` (s=1) x `CA_209_2_758_9.txt` (s=1) | `5ab9e90a39ad26c34cc3215e315992909fa1be002250e91b41faa208dd942005` |
 | `CA_369_2_83748_9.cert.json` | 2 | 9 | 83748 | 369 | -7 (vs 376) | 2f: `CA_144_2_84_9.txt` (s=1) x `CA_227_2_997_9.txt` (s=1) | `edac973342d73fc12fe4811e27e1488a93a09395838091228910e20aef147cd2` |
