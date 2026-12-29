@@ -1,0 +1,79 @@
+{
+  "format": "construction-cert-1",
+  "construction": "product-ctj-1",
+  "t": 2,
+  "v": 8,
+  "first": {
+    "product": {
+      "first": {
+        "table": "e6f4a2c0e4323c86a0f30e463db7d892c09330a02dbdfcf86955f2f1c961e0f3",
+        "columns": 8
+      },
+      "second": {
+        "table": "e6f4a2c0e4323c86a0f30e463db7d892c09330a02dbdfcf86955f2f1c961e0f3",
+        "columns": 8
+      },
+      "constant": [
+        [],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      ]
+    },
+    "N": 120,
+    "k": 64
+  },
+  "second": {
+    "product": {
+      "first": {
+        "table": "e6f4a2c0e4323c86a0f30e463db7d892c09330a02dbdfcf86955f2f1c961e0f3",
+        "columns": 8
+      },
+      "second": {
+        "table": "76601b18828546e27211c754b5cb2d8c096e130ca357f5d2f06b1f121a79cb85"
+      },
+      "constant": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        [
+          0
+        ]
+      ]
+    },
+    "N": 200,
+    "k": 1280
+  },
+  "constant": [
+    [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    []
+  ],
+  "expected": {
+    "N": 312,
+    "k": 81920,
+    "array_sha256": "9b1c29e6c723f5f57099ccf3b8a209edd173b6b5725ec8db063d7134f0191870"
+  },
+  "notes": "Wave 16 4f product-ctj-1: ((CA_64_2_9_8.txt[:8] x CA_64_2_9_8.txt[:8]) x (CA_64_2_9_8.txt[:8] x CA_144_2_160_8.txt)); saves -6 rows vs live N=318."
+}

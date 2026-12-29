@@ -1,0 +1,37 @@
+{
+  "format": "construction-cert-1",
+  "construction": "product-ctj-1",
+  "t": 2,
+  "v": 13,
+  "first": {
+    "table": "4c542cba1656de6454f57686e7177d74c97892f0d524aac23b022b439c1a8413",
+    "columns": 13
+  },
+  "second": {
+    "table": "0d06478b4bf5517ac18792e88abb1c52d77fd44ce9f4988b3d0ca17c2a498c23"
+  },
+  "constant": [
+    [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    []
+  ],
+  "expected": {
+    "N": 646,
+    "k": 35360,
+    "array_sha256": "059599fa0d84e361cd70b0f655953ff401b7be68a1772d8c7ef0ab718d111445"
+  },
+  "notes": "Wave 16 2f product-ctj-1: (CA_169_2_14_13.txt[:13] x CA_490_2_2720_13.txt.gz); saves -39 rows vs live N=685."
+}

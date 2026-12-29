@@ -1,0 +1,74 @@
+{
+  "format": "construction-cert-1",
+  "construction": "product-ctj-1",
+  "t": 2,
+  "v": 18,
+  "first": {
+    "table": "82d7c7b1136b82aba4eb12a21c9527adb1f4c70a0cca17961dee86ed331a603c"
+  },
+  "second": {
+    "product": {
+      "first": {
+        "table": "82d7c7b1136b82aba4eb12a21c9527adb1f4c70a0cca17961dee86ed331a603c"
+      },
+      "second": {
+        "table": "59a0c2dbcdfdd0cfa9a351d5968eba5ac981cdcba16a2a1a474c36667d3da4e6"
+      },
+      "constant": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        [
+          0
+        ]
+      ]
+    },
+    "N": 836,
+    "k": 609
+  },
+  "constant": [
+    [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    []
+  ],
+  "expected": {
+    "N": 1178,
+    "k": 12789,
+    "array_sha256": "7d45ed67db8c0f7679340b8909e9ad872b44735e5b1aeef4cc42dc2d9bd24221"
+  },
+  "notes": "Wave 16 3f product-ctj-1: (CA_360_2_21_18.txt x (CA_360_2_21_18.txt x CA_494_2_29_18.txt)); saves -1 rows vs live N=1179."
+}
