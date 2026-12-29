@@ -1,11 +1,11 @@
 Construction: Iterative greedy column extension and minimal added-row ladder climbing followed by Nurmela-style focused Hamming-1 tabu search (with exhaustive small-gap scanning and targeted 2-cell perturbation kicks on stagnation) across strength-2 covering arrays (`v = 5, 6, 7, 8`).
 
 Built from:
-- `table/arrays/CA_66_2_224_5.txt` -> `CA_66_2_225_5.txt` (+1 column at +0 rows; 1 don't-care entry instantiated before extension).
-- `table/arrays/CA_67_2_225_5.txt` -> `CA_67_2_230_5.txt` (+5 columns at +0 rows).
-- `table/arrays/CA_97_2_168_6.txt` -> `CA_97_2_192_6.txt` (+24 columns at +0 rows, improving the live table by -4 rows) and climbed sequentially through `CA_98_2_202_6.txt`, `CA_99_2_204_6.txt`, `CA_100_2_207_6.txt`, `CA_101_2_213_6.txt`, and `CA_102_2_216_6.txt`.
-- `table/arrays/CA_109_2_92_7.txt` -> `CA_109_2_93_7.txt` (+1 column at +0 rows).
-- `table/arrays/CA_135_2_100_8.txt` -> `CA_136_2_101_8.txt` (+1 column at +1 row).
+- `table/arrays/CA_66_2_224_5.txt` (made by 김동현 (Sogang University)) -> `CA_66_2_225_5.txt` (+1 column at +0 rows; 1 don't-care entry instantiated before extension).
+- `table/arrays/CA_67_2_225_5.txt` (made by Jack Yuan) -> `CA_67_2_230_5.txt` (+5 columns at +0 rows).
+- `table/arrays/CA_97_2_168_6.txt` (made by Corey Ptaszenski) -> `CA_97_2_192_6.txt` (+24 columns at +0 rows, improving the live table by -4 rows) and climbed sequentially through `CA_98_2_202_6.txt`, `CA_99_2_204_6.txt`, `CA_100_2_207_6.txt`, `CA_101_2_213_6.txt`, and `CA_102_2_216_6.txt`.
+- `table/arrays/CA_109_2_92_7.txt` (made by Oleksii Kukuiev (the starting array CA(110; 2, 96, 7)), Bai XunDi (the post-optimisation)) -> `CA_109_2_93_7.txt` (+1 column at +0 rows).
+- `table/arrays/CA_135_2_100_8.txt` (made by Oleksii Kukuiev (the starting array CA(137; 2, 102, 8)), Bai XunDi (the post-optimisation)) -> `CA_136_2_101_8.txt` (+1 column at +1 row).
 
 Program: `programs/Wave10T2.cs` (C# / .NET x64, deterministic per-thread seeds; default, `top`, and `v6_blitz` modes) and standalone exact verifier `programs/IndependentCAVerify.cs`, both included in this submission folder.
 
