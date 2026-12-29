@@ -7,9 +7,10 @@ Built from: Counted VERIFIED rows of `table/ca_table.csv`, each rebuilt from its
 - `E = CA(1870; 2, 17576, 25)` (`table/arrays/CA_1870_2_17576_25.txt.gz`; sha256 `f14a06a8d85ca72286671195adf0fcd3282129950dbd13f3635f1f37efc83c02`).
 
 Who made each starting array:
-- Unknown: `CA(15995; 4, 11250, 5)`
-- Unknown: `CPHF_10_9547_5_3.txt`, `CPHF_11_17873_5_3.txt`
-- Unknown: `CA_1870_2_17576_25.txt.gz`
+- Muhamat Mohamed and Antigravity: `CA(15995; 4, 11250, 5)`
+- Arhan Canli (Quantavane): `CPHF_10_9547_5_3.txt`
+- Arhan Canli (Quantavane): `CPHF_11_17873_5_3.txt`
+- Colbourn and Torres-Jimenez 2013 (Corollary 4.3, the direct product saving one row per constant row of either ingredient, up to v), Bose 1938 (the ingredient OA(625; 2, 26, 25)), U. Groemping (can be built with function recBoseCA of R package CAs, type CA): `CA_1870_2_17576_25.txt.gz`
 
 Program: `tools/construction_cert.py` (`roux-1`, checked with `tools/check_constructions.py --light`); independent cross-check program `programs/RouxExpander22.cs` is included in this submission folder.
 
