@@ -3,52 +3,52 @@ Construction: Deterministic algebraic covering-array products from Colbourn and 
 2. **Partitioned covering-array product with Bose orthogonal arrays (Colbourn and Torres-Jimenez 2013; Bose 1938):** For prime powers `q in {4, 5, 7, 8, 16, 17}` and a verified table array `A = CA(N1; 2, k1, q)` having `q` pairwise-disjoint rows on `kc` columns, combining `A` with `OA(q^2; 2, q+1, q)` yields `CA(N1 + q^2 - q; 2, q * k1 + kc, q)`.
 
 Built from (46 verified ingredient arrays in `table/arrays/`):
-- `table/arrays/CA_104_2_34_8.txt`
-- `table/arrays/CA_106_2_35_8.txt`
-- `table/arrays/CA_120_2_80_8.txt`
-- `table/arrays/CA_121_2_81_8.txt`
-- `table/arrays/CA_125_2_82_8.txt`
-- `table/arrays/CA_135_2_100_8.txt`
-- `table/arrays/CA_144_2_160_8.txt`
-- `table/arrays/CA_144_2_7_12.txt`
-- `table/arrays/CA_146_2_159_8.txt`
-- `table/arrays/CA_196_2_6_14.txt`
-- `table/arrays/CA_216_2_10_14.txt`
-- `table/arrays/CA_24_2_17_4.txt`
-- `table/arrays/CA_256_2_17_16.txt`
-- `table/arrays/CA_285_2_18_16.txt`
-- `table/arrays/CA_292_2_105_12.txt`
-- `table/arrays/CA_293_2_106_12.txt`
-- `table/arrays/CA_295_2_107_12.txt`
-- `table/arrays/CA_29_2_29_4.txt`
-- `table/arrays/CA_30_2_31_4.txt`
-- `table/arrays/CA_31_2_36_4.txt`
-- `table/arrays/CA_34_2_9_5.txt`
-- `table/arrays/CA_352_2_21_17.txt`
-- `table/arrays/CA_36_2_89_4.txt`
-- `table/arrays/CA_37_2_12_5.txt`
-- `table/arrays/CA_37_2_95_4.txt`
-- `table/arrays/CA_400_2_34_16.txt`
-- `table/arrays/CA_40_2_171_4.txt`
-- `table/arrays/CA_49_2_8_7.txt`
-- `table/arrays/CA_52_2_826_4.txt`
-- `table/arrays/CA_55_2_9_7.txt`
-- `table/arrays/CA_58_2_84_5.txt`
-- `table/arrays/CA_59_2_88_5.txt`
-- `table/arrays/CA_64_2_9_8.txt`
-- `table/arrays/CA_65_2_221_5.txt`
-- `table/arrays/CA_66_2_224_5.txt`
-- `table/arrays/CA_70_2_14_7.txt`
-- `table/arrays/CA_76_2_15_7.txt`
-- `table/arrays/CA_77_2_17_7.txt`
-- `table/arrays/CA_78_2_11_8.txt`
-- `table/arrays/CA_81_2_20_7.txt`
-- `table/arrays/CA_84_2_21_7.txt`
-- `table/arrays/CA_91_2_63_7.txt`
-- `table/arrays/CA_92_2_18_8.txt`
-- `table/arrays/CA_94_2_65_7.txt`
-- `table/arrays/CA_95_2_66_7.txt`
-- `table/arrays/CA_97_2_67_7.txt`
+- `table/arrays/CA_104_2_34_8.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_106_2_35_8.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_120_2_80_8.txt` (listed in the Colbourn tables as PCAx2PCA)
+- `table/arrays/CA_121_2_81_8.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_125_2_82_8.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_135_2_100_8.txt` (made by Oleksii Kukuiev (the starting array CA(137; 2, 102, 8)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_144_2_160_8.txt` (made by Jacob Earl)
+- `table/arrays/CA_144_2_7_12.txt` (listed in the Colbourn tables as orthogonal array)
+- `table/arrays/CA_146_2_159_8.txt` (made by Jacob Budnitz)
+- `table/arrays/CA_196_2_6_14.txt` (listed in the Colbourn tables as orthogonal array)
+- `table/arrays/CA_216_2_10_14.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_24_2_17_4.txt` (made by Jacob Earl)
+- `table/arrays/CA_256_2_17_16.txt` (listed in the Colbourn tables as Derive from strength 3)
+- `table/arrays/CA_285_2_18_16.txt` (made by Bai XunDi)
+- `table/arrays/CA_292_2_105_12.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_293_2_106_12.txt` (made by Oleksii Kukuiev (the starting array CA(297; 2, 109, 12)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_295_2_107_12.txt` (made by Jacob Earl)
+- `table/arrays/CA_29_2_29_4.txt` (made by Oleksii Kukuiev (the starting array CA(30; 2, 30, 4)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_30_2_31_4.txt` (made by Oleksii Kukuiev (the starting array CA(30; 2, 30, 4)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_31_2_36_4.txt` (made by Lkhagvajargal Batzorig)
+- `table/arrays/CA_34_2_9_5.txt` (made by Lkhagvajargal Batzorig)
+- `table/arrays/CA_352_2_21_17.txt` (made by Jack Yuan)
+- `table/arrays/CA_36_2_89_4.txt` (made by Christopher Smolen (the starting array CA(37; 2, 72, 4)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_37_2_12_5.txt` (made by Lkhagvajargal Batzorig)
+- `table/arrays/CA_37_2_95_4.txt` (made by Christopher Smolen (the starting array CA(37; 2, 72, 4)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_400_2_34_16.txt` (made by David Christie & Kristina Stefanitsis)
+- `table/arrays/CA_40_2_171_4.txt` (made by Josh Means)
+- `table/arrays/CA_49_2_8_7.txt` (listed in the Colbourn tables as orthogonal array)
+- `table/arrays/CA_52_2_826_4.txt` (made by Ulrike Grömping)
+- `table/arrays/CA_55_2_9_7.txt` (made by Lkhagvajargal Batzorig)
+- `table/arrays/CA_58_2_84_5.txt` (made by Christopher Smolen (the starting array CA(58; 2, 77, 5)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_59_2_88_5.txt` (made by Christopher Smolen (the starting array CA(58; 2, 77, 5)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_64_2_9_8.txt` (listed in the Colbourn tables as Derive from strength 3)
+- `table/arrays/CA_65_2_221_5.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_66_2_224_5.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_70_2_14_7.txt` (made by Jacob Earl)
+- `table/arrays/CA_76_2_15_7.txt` (made by Lkhagvajargal Batzorig)
+- `table/arrays/CA_77_2_17_7.txt` (made by Jacob Earl)
+- `table/arrays/CA_78_2_11_8.txt` (listed in the Colbourn tables as Fix 1 symbols (Meagher-Stevens))
+- `table/arrays/CA_81_2_20_7.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_84_2_21_7.txt` (made by Jacob Earl)
+- `table/arrays/CA_91_2_63_7.txt` (listed in the Colbourn tables as PCAx2PCA)
+- `table/arrays/CA_92_2_18_8.txt` (made by David Christie & Kristina Stefanitsis)
+- `table/arrays/CA_94_2_65_7.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_95_2_66_7.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_97_2_67_7.txt` (made by Oleksii Kukuiev)
 
 Program: `programs/reproduce_wave11.py` (standalone Python 3 standard-library script that reproduces all 50 arrays byte-for-byte directly from `table/arrays/` and checks every SHA-256), `programs/wave11_products.py` (disjoint-row clique discovery and product generator), and `programs/IndependentCAVerify.cs` (standalone exact C# verifier over all `C(k,2)*v^2` tuples — 2,862,397,408 tuples checked across all 50 arrays with 0 missing).
 
