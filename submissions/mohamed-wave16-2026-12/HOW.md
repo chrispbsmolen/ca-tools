@@ -1,4 +1,4 @@
-Construction: Generalized direct product with disjoint constant rows (`product-ctj-1`, Colbourn and Torres-Jimenez 2013, Corollary 4.3), including 2-factor (`A x B`), nested 3-factor (`A x (B x C)` with exact preserved disjoint-row sets on inner products), and nested 4-factor balanced (`(A x B) x (C x D)`) trees, plus prefix column truncation (`columns`) on stored Bose and MOLS orthogonal arrays to expose full parallel classes of mutually disjoint rows across 75 strength-2 covering-array certificates (`v = 5, 6, 7, 8, 9, 10, 12, 13, 15, 16, 17, 18, 22`).
+Construction: Generalized direct product with disjoint constant rows (`product-ctj-1`, Colbourn and Torres-Jimenez 2013, Corollary 4.3), including 2-factor (`A x B`), nested 3-factor (`A x (B x C)` with exact preserved disjoint-row sets on inner products), and nested 4-factor balanced (`(A x B) x (C x D)`) trees, plus prefix column truncation (`columns`) on stored Bose and MOLS orthogonal arrays to expose full parallel classes of mutually disjoint rows across 74 strength-2 covering-array certificates (`v = 5, 6, 7, 8, 9, 10, 12, 13, 15, 16, 17, 18, 22`).
 
 Built from: Counted VERIFIED strength-2 arrays stored in `table/arrays/` (referenced by exact canonical `array_sha256` inside each `.cert.json` certificate).
 
@@ -14,7 +14,7 @@ AI tools used: yes
 python3 tools/check_constructions.py submissions/mohamed-wave16-2026-12 --light
 ```
 
-## Verified Certificates (75)
+## Verified Certificates (74)
 
 | Certificate | t | v | k | N | Tree | Rows Saved | Canonical Array SHA-256 |
 |---|---:|---:|---:|---:|---|---:|---|
@@ -47,7 +47,6 @@ python3 tools/check_constructions.py submissions/mohamed-wave16-2026-12 --light
 | `CA_371_2_84336_9.cert.json` | 2 | 9 | 84336 | 371 | 2f | -5 | `7bfe2fa5ccdbe4e230186136689568036d49d8f2556dc90c2123e4e11f51c3f5` |
 | `CA_378_2_98703_9.cert.json` | 2 | 9 | 98703 | 378 | 2f | -5 | `5409babc3b0f6fc3c0af5a04fe9fe05a3b32aafbfd79ec96f9064370fe6b5873` |
 | `CA_444_2_29580_10.cert.json` | 2 | 10 | 29580 | 444 | 2f | -8 | `3b3ed4edcefb72275414c016f15a31ae8ee3ca2f18b47fb50fab560e5d1cc436` |
-| `CA_456_2_30625_10.cert.json` | 2 | 10 | 30625 | 456 | 2f | -9 | `2fbfe8e98d0c3b7d7135b67dbc50879917ada26ee496aca394918ab55a136949` |
 | `CA_471_2_35670_10.cert.json` | 2 | 10 | 35670 | 471 | 2f | -9 | `46059f3f241b9df8cf93d8e5a6ab6d4cb5acf8d353683069280b574a9219670d` |
 | `CA_472_2_35844_10.cert.json` | 2 | 10 | 35844 | 472 | 2f | -8 | `de98c1313a50c0d49edd89ab522cb9032c79d870f71b88b0cda5a4c14d74ec3a` |
 | `CA_479_2_36400_10.cert.json` | 2 | 10 | 36400 | 479 | 3f | -1 | `33177ce7a8cf89b358167fc80c5a7d0dd6cc8baafc534dae5e62c4fc7adcaa0a` |
