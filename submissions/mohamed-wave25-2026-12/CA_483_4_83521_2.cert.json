@@ -1,0 +1,107 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 4,
+  "v": 2,
+  "e": 4,
+  "field": {
+    "q": 17,
+    "p": 17,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "strip"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "file": "ing_full_t4_v2_q17.txt",
+      "sha256": "aa578a70460eb752b916bc9489d996785b1c6d1372fc7446036e3aca05c8801b",
+      "covers": {
+        "all": true
+      }
+    },
+    "strip": {
+      "file": "ing_strip_t4_v2_q17.txt",
+      "sha256": "fa48163c0d51f2df045fef6e649d5166801d9f3473356363ca79d690039ac8c3",
+      "covers": {
+        "weights": [
+          1,
+          3
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 483,
+    "k": 83521,
+    "array_sha256": "ceaf5acb064a38913821f1e27155ad19fa00b2c727e98926c510fec20923c6eb"
+  },
+  "notes": "Wave 25 powercz-1 (RS(GF(17), e=4, M=13) with 2 constant rows stripped on 12 blocks) from table/arrays/CA_39_4_20_2_40d86cf3.txt; saves -11 rows vs live N=494."
+}
