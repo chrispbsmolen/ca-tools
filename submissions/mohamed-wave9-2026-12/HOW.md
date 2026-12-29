@@ -1,17 +1,17 @@
 Construction: Iterative greedy column extension (primarily fixed-N at +0 rows, with +1-row steps on two 2-row cliffs) followed by Nurmela-style focused Hamming-1 tabu search (with exhaustive small-gap scanning and targeted 2-cell perturbation kicks on stagnation) applied to 11 verified strength-2 covering arrays (`v = 3, 5, 7`).
 
 Built from:
-- `table/arrays/CA_34_2_2704_3.txt` -> `CA_34_2_2779_3.txt` (+75 columns at +0 rows).
-- `table/arrays/CA_35_2_3355_3.txt` -> `CA_35_2_3357_3.txt` (+2 columns at +0 rows).
-- `table/arrays/CA_68_2_230_5.txt` -> `CA_68_2_240_5.txt` (+10 columns at +0 rows).
-- `table/arrays/CA_73_2_313_5.txt` -> `CA_73_2_320_5.txt` (+7 columns at +0 rows).
-- `table/arrays/CA_119_2_113_7.txt` -> `CA_119_2_127_7.txt` (+14 columns at +0 rows).
-- `table/arrays/CA_124_2_140_7.txt` -> `CA_124_2_142_7.txt` (+2 columns at +0 rows) and `CA_125_2_144_7.txt` (+4 columns at +1 row).
-- `table/arrays/CA_126_2_145_7.txt` -> `CA_126_2_152_7.txt` (+7 columns at +0 rows) and `CA_127_2_159_7.txt` (+14 columns at +1 row).
-- `table/arrays/CA_141_2_546_7.txt` -> `CA_141_2_551_7.txt` (+5 columns at +0 rows).
-- `table/arrays/CA_147_2_672_7.txt` -> `CA_147_2_678_7.txt` (+6 columns at +0 rows).
-- `table/arrays/CA_148_2_679_7.txt` -> `CA_148_2_688_7.txt` (+9 columns at +0 rows).
-- `table/arrays/CA_152_2_750_7.txt` -> `CA_152_2_755_7.txt` (+5 columns at +0 rows).
+- `table/arrays/CA_34_2_2704_3.txt` (made by Christopher Smolen) -> `CA_34_2_2779_3.txt` (+75 columns at +0 rows).
+- `table/arrays/CA_35_2_3355_3.txt` (made by Christopher Smolen) -> `CA_35_2_3357_3.txt` (+2 columns at +0 rows).
+- `table/arrays/CA_68_2_230_5.txt` (made by Jack Yuan) -> `CA_68_2_240_5.txt` (+10 columns at +0 rows).
+- `table/arrays/CA_73_2_313_5.txt` (made by Jack Yuan) -> `CA_73_2_320_5.txt` (+7 columns at +0 rows).
+- `table/arrays/CA_119_2_113_7.txt` (made by Jacob Earl) -> `CA_119_2_127_7.txt` (+14 columns at +0 rows).
+- `table/arrays/CA_124_2_140_7.txt` (made by 김동현 (Sogang University)) -> `CA_124_2_142_7.txt` (+2 columns at +0 rows) and `CA_125_2_144_7.txt` (+4 columns at +1 row).
+- `table/arrays/CA_126_2_145_7.txt` (made by Jacob Earl) -> `CA_126_2_152_7.txt` (+7 columns at +0 rows) and `CA_127_2_159_7.txt` (+14 columns at +1 row).
+- `table/arrays/CA_141_2_546_7.txt` (made by Jack Yuan) -> `CA_141_2_551_7.txt` (+5 columns at +0 rows).
+- `table/arrays/CA_147_2_672_7.txt` (made by Jack Yuan) -> `CA_147_2_678_7.txt` (+6 columns at +0 rows).
+- `table/arrays/CA_148_2_679_7.txt` (made by Jack Yuan) -> `CA_148_2_688_7.txt` (+9 columns at +0 rows).
+- `table/arrays/CA_152_2_750_7.txt` (made by Jack Yuan) -> `CA_152_2_755_7.txt` (+5 columns at +0 rows).
 
 Program: `programs/Wave9Sweep.cs` (C# / .NET x64, deterministic per-thread seeds) and standalone exact verifier `programs/IndependentCAVerify.cs`, both included in this submission folder.
 
