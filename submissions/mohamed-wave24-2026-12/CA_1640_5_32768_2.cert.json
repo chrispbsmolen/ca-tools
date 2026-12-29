@@ -1,0 +1,114 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 5,
+  "v": 2,
+  "e": 3,
+  "field": {
+    "q": 32,
+    "p": 2,
+    "m": 5,
+    "modulus": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "strip"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "cd7c8b51d42e13ad400fc0a7c62ceaf208551dc467753209786c6e54f93dd407",
+      "covers": {
+        "all": true
+      }
+    },
+    "strip": {
+      "file": "ing_strip_t5_v2_q32.txt",
+      "sha256": "207b66089504eb44dbd09403060d1034df1dd270b83472db33108a3f3ad84c9d",
+      "covers": {
+        "weights": [
+          1,
+          4
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 1640,
+    "k": 32768,
+    "array_sha256": "e0861443dabd17a01bd7dc71dba9c7e341e433ae54eb71588ed53eda2989adf2"
+  },
+  "notes": "Wave 24 powercz-1 (RS(GF(32), e=3, M=13) with 2 constant rows stripped on 12 blocks) from table/arrays/CA_128_5_32_2.txt; saves -115 rows vs live N=1755."
+}
