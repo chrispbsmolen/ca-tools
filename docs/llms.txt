@@ -15,8 +15,8 @@ The table covers strengths 2 to 6 with at most 25 symbols, binary arrays at stre
 ## Open targets
 
 - [wanted.csv](https://raw.githubusercontent.com/chrispbsmolen/ca-tools/main/table/wanted.csv): every (t, v, k) that is still open, regenerated on every merge. Columns: best_N (best known size), smallest_array_N (smallest checked array in the table, empty if none), proven_floor, status. status is no_array (no checked array at any size), array_above_best (the best size has no array here, so an array at best_N or smaller is wanted) or beat_best (an array exists at the best size, and a smaller one would be a new record).
-- [Wanted: arrays at seven published sizes](https://github.com/chrispbsmolen/ca-tools/issues/85)
-- [Wanted: arrays for the sizes the table can only cite](https://github.com/chrispbsmolen/ca-tools/issues/86)
+- [Wanted: arrays at six published sizes](https://github.com/chrispbsmolen/ca-tools/issues/473)
+- [Wanted: arrays for the sizes the table can only cite](https://github.com/chrispbsmolen/ca-tools/issues/474)
 
 ## How to submit
 
