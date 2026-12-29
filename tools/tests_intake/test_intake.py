@@ -362,6 +362,9 @@ def test_workflows():
     check("name: check ${{ matrix.slug }}" in sc and "fail-fast: false" in sc,
           "one job per submission, named as tools/intake.py looks for it, and one failure stops no other")
     check("name: kept-${{ matrix.slug }}" in sc and "intake.py check" in sc, "the job keeps its result as kept-<slug>")
+    step = sc.split("- name: Check, and keep the verdicts", 1)[1].split("run: |", 1)[0]
+    check('CA_TOOLS_MERGED: "1"' in step,
+          "the job checks as after the merge: an array since overtaken gets a verdict, so its submission does not wait forever")
     import re
     on = sc.split("\non:", 1)[1].split("\npermissions:", 1)[0]
     check("pull_request" not in on and "push:" in on and "workflow_dispatch:" in on,

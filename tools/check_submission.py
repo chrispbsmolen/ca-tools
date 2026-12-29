@@ -908,8 +908,9 @@ def tie_problem(rows, t, v, k, N, table_dir=None):
 #
 # A merged submission was judged against the table when its pull request was checked. When the table workflow
 # checks it again on main (CA_TOOLS_MERGED=1, set only on the steps of table-page.yml that enter merged
-# submissions), an array that has since fallen behind arrays entered in the meantime still enters: the lookups
-# give the smaller size as best, and the row is marked above table best. A wrong array still fails, and so does a
+# submissions and on the check of submission-check.yml that keeps their verdicts), an array that has since
+# fallen behind arrays entered in the meantime still enters: the lookups give the smaller size as best, and the
+# row is marked above table best. A wrong array still fails, and so does a
 # tie with an array the table already holds: a tie goes to whoever submitted first (2026-12-23), by the time the pull
 # request was opened or the email came (tie_problem). On main a tie that came later stays out without holding back the
 # submission's other arrays (LaterTie). CA_TOOLS_MERGED=plan is for certificate-check.yml, which checks merged

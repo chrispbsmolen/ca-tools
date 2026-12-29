@@ -115,6 +115,7 @@ jobs:
       - name: Check, and keep the verdicts
         env:
           SLUG: ${{ matrix.slug }}
+          CA_TOOLS_MERGED: "1"   # already merged: an array since overtaken is checked and kept, as in table-page.yml
         run: |
           case "$SLUG" in *[!A-Za-z0-9._-]*) exit 2 ;; esac
           cc -O3 -pthread -o ca_verify ca_verify.c
