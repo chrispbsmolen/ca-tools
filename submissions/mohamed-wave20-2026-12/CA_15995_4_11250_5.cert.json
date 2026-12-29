@@ -1,0 +1,22 @@
+{
+  "format": "construction-cert-1",
+  "construction": "roux-1",
+  "t": 4,
+  "v": 5,
+  "h": 5625,
+  "A": {
+    "rebuild": "b23f2ee35c0c2641943760977cd333289a0fe432c515eb00a0ffdad3a33556e7"
+  },
+  "C": {
+    "rebuild": "c600e2cdc2b16a4043eeca9a0a981165df63a56f98dd32a502aa61cedd2c09b5"
+  },
+  "E": {
+    "rebuild": "f14a06a8d85ca72286671195adf0fcd3282129950dbd13f3635f1f37efc83c02"
+  },
+  "expected": {
+    "N": 15995,
+    "k": 11250,
+    "array_sha256": "85e1da8a8fbf4f90bde30b2e46288da0f7b92ec6da69c127bcf126b93341e121"
+  },
+  "notes": "Wave 20 roux-1 (h = 5625): 9305 + 4 x 1205 + 1870 = 15995; saves -6677 rows vs live N=22672."
+}
