@@ -26,7 +26,9 @@ Built from:
 - `table/arrays/CA_241_2_1079_9.txt` -> `CA_241_2_1108_9.txt` (+29 columns at +0 rows; beats live N=243 by -2 rows).
 
 Who made each starting array:
-- Unknown: `CA_126_2_160_7.txt`, `CA_154_2_168_8.txt`, `CA_154_2_881_7.txt`, `CA_157_2_901_7.txt`, `CA_158_2_186_8.txt`, `CA_158_2_945_7.txt`, `CA_162_2_1080_7.txt`, `CA_165_2_1204_7.txt`, `CA_168_2_1267_7.txt`, `CA_169_2_328_8.txt`, `CA_170_2_1280_7.txt`, `CA_200_2_1426_8.txt`, `CA_210_2_1496_8.txt`, `CA_211_2_1512_8.txt`, `CA_240_2_1078_9.txt`, `CA_241_2_1079_9.txt`, `CA_44_2_264_4.txt`, `CA_57_2_1530_4.txt`, `CA_58_2_1578_4.txt`, `CA_59_2_1687_4.txt`, `CA_60_2_2762_4.txt`, `CA_63_2_3120_4.txt`, `CA_98_2_2850_5.txt`
+- Christopher Smolen: `CA_44_2_264_4.txt`, `CA_57_2_1530_4.txt`, `CA_58_2_1578_4.txt`, `CA_59_2_1687_4.txt`, `CA_60_2_2762_4.txt`, `CA_126_2_160_7.txt`, `CA_168_2_1267_7.txt`, `CA_170_2_1280_7.txt`, `CA_154_2_168_8.txt`, `CA_158_2_186_8.txt`, `CA_169_2_328_8.txt`, `CA_200_2_1426_8.txt`, `CA_211_2_1512_8.txt`
+- Muhamat Mohamed: `CA_63_2_3120_4.txt`, `CA_98_2_2850_5.txt`, `CA_154_2_881_7.txt`, `CA_157_2_901_7.txt`, `CA_162_2_1080_7.txt`, `CA_165_2_1204_7.txt`, `CA_210_2_1496_8.txt`, `CA_240_2_1078_9.txt`
+- Muhamat Mohamed and Antigravity: `CA_158_2_945_7.txt`, `CA_241_2_1079_9.txt`
 
 Program: `programs/Wave23T2.cs` (C# / .NET x64, deterministic per-thread seeds) and standalone exact verifier `programs/IndependentCAVerify.cs`, both included in this submission folder.
 
