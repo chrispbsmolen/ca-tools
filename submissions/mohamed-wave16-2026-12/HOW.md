@@ -2,6 +2,31 @@ Construction: Generalized direct product with disjoint constant rows (`product-c
 
 Built from: Counted VERIFIED strength-2 arrays stored in `table/arrays/` (referenced by exact canonical `array_sha256` inside each `.cert.json` certificate).
 
+Who made each starting array:
+- Orthogonal array of Bose 1938 (the construction); the file passed to Aaron Dwyer by C. J. Colbourn by personal communication, as listed in his CA_Database: `CA_25_2_6_5.txt`, `CA_49_2_8_7.txt`, `CA_64_2_9_8.txt`
+- Muhamat Mohamed: `CA_66_2_225_5.txt`, `CA_73_2_320_5.txt`, `CA_86_2_1302_5.txt`, `CA_87_2_1350_5.txt`, `CA_97_2_192_6.txt`, `CA_97_2_71_7.txt`, `CA_112_2_111_7.txt`, `CA_133_2_506_7.txt`, `CA_134_2_517_7.txt`, `CA_168_2_1176_7.txt`, `CA_160_2_308_8.txt`, `CA_162_2_309_8.txt`, `CA_180_2_735_8.txt`, `CA_202_2_1416_8.txt`, `CA_144_2_84_9.txt`, `CA_207_2_756_9.txt`, `CA_208_2_757_9.txt`, `CA_209_2_758_9.txt`, `CA_210_2_759_9.txt`, `CA_227_2_997_9.txt`, `CA_640_2_576_16.txt`, `CA_669_2_594_16.txt`
+- Oleksii Kukuiev: `CA_42_2_8_6.txt`, `CA_107_2_88_7.txt`, `CA_131_2_85_8.txt`, `CA_156_2_100_9.txt`, `CA_246_2_205_10.txt`, `CA_247_2_206_10.txt`, `CA_297_2_109_12.txt`, `CA_359_2_275_12.txt`, `CA_484_2_2718_13.txt`, `CA_487_2_2719_13.txt`, `CA_490_2_2720_13.txt`, `CA_491_2_2721_13.txt`, `CA_252_2_17_15.txt`, `CA_634_2_58_18.txt`
+- Christopher Smolen (the starting array CA(133; 2, 497, 7) of the table's CA(139; 2, 535, 7)), Bai XunDi (the post-optimisations): `CA_135_2_526_7.txt`
+- Christopher Smolen: `CA_91_2_63_7.txt`, `CA_153_2_99_9.txt`, `CA_120_2_13_10.txt`, `CA_168_2_15_12.txt`, `CA_210_2_19_12.txt`, `CA_221_2_20_12.txt`, `CA_169_2_14_13.txt`, `CA_325_2_195_13.txt`, `CA_336_2_196_13.txt`, `CA_373_2_251_13.txt`, `CA_481_2_2717_13.txt`, `CA_492_2_2730_13.txt`, `CA_255_2_18_15.txt`, `CA_256_2_17_16.txt`, `CA_288_2_19_16.txt`, `CA_496_2_288_16.txt`, `CA_528_2_323_16.txt`, `CA_289_2_18_17.txt`, `CA_561_2_323_17.txt`, `CA_360_2_21_18.txt`, `CA_528_2_25_22.txt`
+- Oleksii Kukuiev (the starting array CA(178; 2, 732, 8)), Bai XunDi (the post-optimisation): `CA_176_2_734_8.txt`
+- Oleksii Kukuiev (the starting array CA(182; 2, 738, 8)), Bai XunDi (the post-optimisation): `CA_181_2_741_8.txt`
+- Jacob Earl: `CA_144_2_160_8.txt`, `CA_295_2_107_12.txt`
+- David Christie & Kristina Stefanitsis: `CA_119_2_29_9.txt`, `CA_400_2_34_16.txt`
+- Oleksii Kukuiev (the starting array CA(229; 2, 997, 9)), Bai XunDi (the post-optimisation): `CA_229_2_1004_9.txt`
+- Alexander LaVerdi and Christopher Smolen (the starting array CA(225; 2, 170, 10)), Bai XunDi (the post-optimisation): `CA_220_2_170_10.txt`
+- Matt Van Horn (the starting array CA(234; 2, 172, 10)), Bai XunDi (the post-optimisation): `CA_228_2_174_10.txt`, `CA_230_2_175_10.txt`
+- 김동현 (Sogang University): `CA_144_2_16_10.txt`
+- Alexander LaVerdi and Christopher Smolen (the starting array CA(319; 2, 226, 12)), Bai XunDi (the post-optimisation): `CA_312_2_226_12.txt`
+- Jack Yuan: `CA_319_2_227_12.txt`, `CA_457_2_437_13.txt`, `CA_465_2_450_13.txt`, `CA_573_2_37_18.txt`
+- Oleksii Kukuiev (the starting array CA(277; 2, 57, 12)), Bai XunDi (the post-optimisation): `CA_276_2_57_12.txt`
+- Oleksii Kukuiev (the starting array CA(297; 2, 109, 12)), Bai XunDi (the post-optimisation): `CA_293_2_106_12.txt`
+- Oleksii Kukuiev (the starting array CA(377; 2, 252, 13)), Bai XunDi (the post-optimisation): `CA_376_2_252_13.txt`
+- Lobb, Colbourn, Danziger, Stevens and Torres-Jimenez 2012: `CA_229_2_19_13.txt`, `CA_241_2_20_13.txt`
+- Oleksii Kukuiev (the starting array CA(423; 2, 326, 13)), Bai XunDi (the post-optimisation): `CA_422_2_325_13.txt`
+- Lobb, Colbourn, Danziger, Stevens and Torres-Jimenez 2012; fixed-point block: Bose 1938 (orthogonal arrays), Colbourn, Martirosyan, Mullen, Shasha, Sherwood and Yucas 2006 (product): `CA_301_2_32_13.txt`
+- Josh Means: `CA_448_2_67_16.txt`, `CA_888_2_126_22.txt`, `CA_905_2_127_22.txt`
+- Christopher Nelson: `CA_494_2_29_18.txt`
+
 Program: `programs/wave16_build_certs.py` (included in this submission folder), verified with the repository's `tools/construction_cert.py` and `tools/check_constructions.py --light`.
 
 Contributors: Muhamat Mohamed and Antigravity

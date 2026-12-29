@@ -1,27 +1,27 @@
 Construction: Iterative greedy column extension at fixed N followed by focused Hamming-1 tabu search (with small-gap exhaustive candidate scanning, stagnation 2-cell kicks, and triangular incremental pair-coverage updates) across 21 strength-2 covering arrays (`v = 4, 5, 6, 7, 8, 15, 16`) rooted at stored `table/arrays/` algebraic-product arrays.
 
 Built from:
-- `table/arrays/CA_51_2_577_4.txt` -> `CA_51_2_628_4.txt` (+51 columns at +0 rows; beats live N=52 by -1 rows).
-- `table/arrays/CA_55_2_997_4.txt` -> `CA_55_2_1066_4.txt` (+69 columns at +0 rows; beats live N=56 by -1 rows).
-- `table/arrays/CA_56_2_1453_4.txt` -> `CA_56_2_1514_4.txt` (+61 columns at +0 rows; beats live N=58 by -2 rows).
-- `table/arrays/CA_86_2_1307_5.txt` -> `CA_86_2_1333_5.txt` (+26 columns at +0 rows; beats live N=87 by -1 rows).
-- `table/arrays/CA_133_2_1536_6.txt` -> `CA_133_2_1629_6.txt` (+93 columns at +0 rows; beats live N=135 by -2 rows).
-- `table/arrays/CA_134_2_1616_6.txt` -> `CA_134_2_1690_6.txt` (+74 columns at +0 rows; beats live N=136 by -2 rows).
-- `table/arrays/CA_135_2_1632_6.txt` -> `CA_135_2_1721_6.txt` (+89 columns at +0 rows; beats live N=137 by -2 rows).
-- `table/arrays/CA_118_2_125_7.txt` -> `CA_118_2_136_7.txt` (+11 columns at +0 rows; beats live N=120 by -2 rows).
-- `table/arrays/CA_119_2_135_7.txt` -> `CA_119_2_149_7.txt` (+14 columns at +0 rows; beats live N=123 by -4 rows).
-- `table/arrays/CA_123_2_152_7.txt` -> `CA_123_2_155_7.txt` (+3 columns at +0 rows; beats live N=126 by -3 rows).
-- `table/arrays/CA_139_2_560_7.txt` -> `CA_139_2_588_7.txt` (+28 columns at +0 rows; beats live N=143 by -4 rows).
-- `table/arrays/CA_151_2_728_7.txt` -> `CA_151_2_762_7.txt` (+34 columns at +0 rows; beats live N=153 by -2 rows).
-- `table/arrays/CA_160_2_992_7.txt` -> `CA_160_2_1066_7.txt` (+74 columns at +0 rows; beats live N=162 by -2 rows).
-- `table/arrays/CA_164_2_1105_7.txt` -> `CA_164_2_1188_7.txt` (+83 columns at +0 rows; beats live N=165 by -1 rows).
-- `table/arrays/CA_174_2_372_8.txt` -> `CA_174_2_385_8.txt` (+13 columns at +0 rows; beats live N=176 by -2 rows).
-- `table/arrays/CA_192_2_896_8.txt` -> `CA_192_2_910_8.txt` (+14 columns at +0 rows; beats live N=193 by -1 rows).
-- `table/arrays/CA_204_2_1432_8.txt` -> `CA_204_2_1480_8.txt` (+48 columns at +0 rows; beats live N=210 by -6 rows).
-- `table/arrays/CA_214_2_1746_8.txt` -> `CA_214_2_1782_8.txt` (+36 columns at +0 rows; beats live N=216 by -2 rows).
-- `table/arrays/CA_632_2_578_15.txt` -> `CA_632_2_585_15.txt` (+7 columns at +0 rows; beats live N=634 by -2 rows).
-- `table/arrays/CA_634_2_612_15.txt` -> `CA_634_2_620_15.txt` (+8 columns at +0 rows; beats live N=646 by -12 rows).
-- `table/arrays/CA_669_2_605_16.txt` -> `CA_669_2_607_16.txt` (+2 columns at +0 rows; beats live N=670 by -1 rows).
+- `table/arrays/CA_51_2_577_4.txt` (made by Muhamat Mohamed) -> `CA_51_2_628_4.txt` (+51 columns at +0 rows; beats live N=52 by -1 rows).
+- `table/arrays/CA_55_2_997_4.txt` (made by Muhamat Mohamed) -> `CA_55_2_1066_4.txt` (+69 columns at +0 rows; beats live N=56 by -1 rows).
+- `table/arrays/CA_56_2_1453_4.txt` (made by Muhamat Mohamed) -> `CA_56_2_1514_4.txt` (+61 columns at +0 rows; beats live N=58 by -2 rows).
+- `table/arrays/CA_86_2_1307_5.txt` (made by Muhamat Mohamed) -> `CA_86_2_1333_5.txt` (+26 columns at +0 rows; beats live N=87 by -1 rows).
+- `table/arrays/CA_133_2_1536_6.txt` (made by Muhamat Mohamed) -> `CA_133_2_1629_6.txt` (+93 columns at +0 rows; beats live N=135 by -2 rows).
+- `table/arrays/CA_134_2_1616_6.txt` (made by Muhamat Mohamed) -> `CA_134_2_1690_6.txt` (+74 columns at +0 rows; beats live N=136 by -2 rows).
+- `table/arrays/CA_135_2_1632_6.txt` (made by Muhamat Mohamed) -> `CA_135_2_1721_6.txt` (+89 columns at +0 rows; beats live N=137 by -2 rows).
+- `table/arrays/CA_118_2_125_7.txt` (made by Muhamat Mohamed) -> `CA_118_2_136_7.txt` (+11 columns at +0 rows; beats live N=120 by -2 rows).
+- `table/arrays/CA_119_2_135_7.txt` (made by Muhamat Mohamed) -> `CA_119_2_149_7.txt` (+14 columns at +0 rows; beats live N=123 by -4 rows).
+- `table/arrays/CA_123_2_152_7.txt` (made by Muhamat Mohamed) -> `CA_123_2_155_7.txt` (+3 columns at +0 rows; beats live N=126 by -3 rows).
+- `table/arrays/CA_139_2_560_7.txt` (made by Muhamat Mohamed) -> `CA_139_2_588_7.txt` (+28 columns at +0 rows; beats live N=143 by -4 rows).
+- `table/arrays/CA_151_2_728_7.txt` (made by Muhamat Mohamed) -> `CA_151_2_762_7.txt` (+34 columns at +0 rows; beats live N=153 by -2 rows).
+- `table/arrays/CA_160_2_992_7.txt` (made by Muhamat Mohamed) -> `CA_160_2_1066_7.txt` (+74 columns at +0 rows; beats live N=162 by -2 rows).
+- `table/arrays/CA_164_2_1105_7.txt` (made by Muhamat Mohamed) -> `CA_164_2_1188_7.txt` (+83 columns at +0 rows; beats live N=165 by -1 rows).
+- `table/arrays/CA_174_2_372_8.txt` (made by Muhamat Mohamed) -> `CA_174_2_385_8.txt` (+13 columns at +0 rows; beats live N=176 by -2 rows).
+- `table/arrays/CA_192_2_896_8.txt` (made by Muhamat Mohamed) -> `CA_192_2_910_8.txt` (+14 columns at +0 rows; beats live N=193 by -1 rows).
+- `table/arrays/CA_204_2_1432_8.txt` (made by Muhamat Mohamed) -> `CA_204_2_1480_8.txt` (+48 columns at +0 rows; beats live N=210 by -6 rows).
+- `table/arrays/CA_214_2_1746_8.txt` (made by Muhamat Mohamed) -> `CA_214_2_1782_8.txt` (+36 columns at +0 rows; beats live N=216 by -2 rows).
+- `table/arrays/CA_632_2_578_15.txt` (made by Muhamat Mohamed) -> `CA_632_2_585_15.txt` (+7 columns at +0 rows; beats live N=634 by -2 rows).
+- `table/arrays/CA_634_2_612_15.txt` (made by Muhamat Mohamed) -> `CA_634_2_620_15.txt` (+8 columns at +0 rows; beats live N=646 by -12 rows).
+- `table/arrays/CA_669_2_605_16.txt` (made by Muhamat Mohamed) -> `CA_669_2_607_16.txt` (+2 columns at +0 rows; beats live N=670 by -1 rows).
 
 Program: `programs/Wave19T2.cs` (C# / .NET x64, deterministic per-thread seeds) and standalone exact verifier `programs/IndependentCAVerify.cs`, both included in this submission folder.
 

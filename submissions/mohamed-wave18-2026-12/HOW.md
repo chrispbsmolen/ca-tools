@@ -2,6 +2,37 @@ Construction: Generalized direct product with disjoint constant rows (`product-c
 
 Built from: Counted VERIFIED strength-2 arrays stored in `table/arrays/` (referenced by exact canonical `array_sha256` inside each `.cert.json` certificate).
 
+Who made each starting array:
+- Josh Means: `CA_40_2_171_4.txt`, `CA_448_2_67_16.txt`, `CA_465_2_68_16.txt`, `CA_917_2_126_24.txt`
+- Muhamat Mohamed: `CA_52_2_863_4.txt`, `CA_71_2_15_7.txt`, `CA_97_2_71_7.txt`, `CA_119_2_135_7.txt`, `CA_133_2_506_7.txt`, `CA_134_2_517_7.txt`, `CA_146_2_665_7.txt`, `CA_161_2_1064_7.txt`, `CA_165_2_1204_7.txt`, `CA_160_2_308_8.txt`, `CA_194_2_930_8.txt`, `CA_144_2_84_9.txt`, `CA_180_2_256_9.txt`, `CA_207_2_756_9.txt`, `CA_208_2_757_9.txt`, `CA_210_2_759_9.txt`, `CA_342_2_243_12.txt`
+- Christopher Smolen: `CA_91_2_63_7.txt`, `CA_120_2_80_8.txt`, `CA_153_2_99_9.txt`, `CA_253_2_21_13.txt`, `CA_325_2_195_13.txt`, `CA_421_2_323_13.txt`, `CA_481_2_2717_13.txt`, `CA_492_2_2730_13.txt`, `CA_256_2_17_16.txt`, `CA_496_2_288_16.txt`
+- Oleksii Kukuiev: `CA_94_2_65_7.txt`, `CA_95_2_66_7.txt`, `CA_104_2_84_7.txt`, `CA_106_2_87_7.txt`, `CA_107_2_88_7.txt`, `CA_121_2_81_8.txt`, `CA_137_2_102_8.txt`, `CA_156_2_100_9.txt`, `CA_160_2_101_9.txt`, `CA_246_2_205_10.txt`, `CA_247_2_206_10.txt`, `CA_250_2_207_10.txt`, `CA_355_2_274_12.txt`, `CA_340_2_197_13.txt`, `CA_423_2_326_13.txt`, `CA_433_2_342_13.txt`, `CA_484_2_2718_13.txt`, `CA_487_2_2719_13.txt`, `CA_490_2_2720_13.txt`, `CA_491_2_2721_13.txt`, `CA_656_2_148_18.txt`, `CA_525_2_24_22.txt`, `CA_621_2_26_24.txt`
+- Christopher Smolen (the starting array CA(133; 2, 497, 7) of the table's CA(139; 2, 535, 7)), Bai XunDi (the post-optimisations): `CA_135_2_526_7.txt`
+- Orthogonal array of Bose 1938 (the construction); the file passed to Aaron Dwyer by C. J. Colbourn by personal communication, as listed in his CA_Database: `CA_64_2_9_8.txt`, `CA_81_2_10_9.txt`
+- Meagher and Stevens 2005: `CA_78_2_11_8.txt`
+- Christopher Smolen (the starting array CA(134; 2, 98, 8)), Bai XunDi (the post-optimisation): `CA_134_2_99_8.txt`
+- Oleksii Kukuiev (the starting array CA(178; 2, 732, 8)), Bai XunDi (the post-optimisation): `CA_176_2_734_8.txt`
+- Colbourn, Martirosyan, Mullen, Shasha, Sherwood and Yucas 2006: `CA_105_2_13_9.txt`
+- Oleksii Kukuiev (the starting array CA(229; 2, 997, 9)), Bai XunDi (the post-optimisation): `CA_229_2_1004_9.txt`
+- Oleksii Kukuiev (the starting array CA(229; 2, 997, 9) of the table's CA(229; 2, 1004, 9)), Bai XunDi (the post-optimisations): `CA_225_2_996_9.txt`
+- 김동현 (Sogang University): `CA_144_2_16_10.txt`, `CA_292_2_105_12.txt`
+- Alexander LaVerdi and Christopher Smolen (the starting array CA(225; 2, 170, 10)), Bai XunDi (the post-optimisation): `CA_220_2_170_10.txt`
+- Jacob Earl: `CA_222_2_171_10.txt`, `CA_232_2_176_10.txt`
+- Matt Van Horn (the starting array CA(234; 2, 172, 10)), Bai XunDi (the post-optimisation): `CA_228_2_174_10.txt`, `CA_230_2_175_10.txt`
+- M. Drake Stapleton: `CA_225_2_172_10.txt`
+- Oleksii Kukuiev (the starting array CA(297; 2, 109, 12)), Bai XunDi (the post-optimisation): `CA_293_2_106_12.txt`
+- Alexander LaVerdi and Christopher Smolen (the starting array CA(319; 2, 226, 12)), Bai XunDi (the post-optimisation): `CA_312_2_226_12.txt`
+- Matt Van Horn (the ingredient CA(186; 2, 16, 12)), Christopher Smolen (the ingredient CA(168; 2, 15, 12)), Bai XunDi (the product) (the starting array CA(342; 2, 240, 12)), Bai XunDi (the post-optimisation): `CA_340_2_241_12.txt`
+- Oleksii Kukuiev (the starting array CA(377; 2, 252, 13)), Bai XunDi (the post-optimisation): `CA_376_2_252_13.txt`
+- Lobb, Colbourn, Danziger, Stevens and Torres-Jimenez 2012: `CA_241_2_20_13.txt`
+- Oleksii Kukuiev (the starting array CA(423; 2, 326, 13)), Bai XunDi (the post-optimisation): `CA_422_2_325_13.txt`
+- Oleksii Kukuiev (the starting array CA(435; 2, 345, 13)), Bai XunDi (the post-optimisation): `CA_434_2_345_13.txt`
+- Lobb, Colbourn, Danziger, Stevens and Torres-Jimenez 2012; fixed-point block: Bose 1938 (orthogonal arrays), Colbourn, Martirosyan, Mullen, Shasha, Sherwood and Yucas 2006 (product): `CA_301_2_32_13.txt`, `CA_309_2_33_13.txt`
+- Bai XunDi: `CA_285_2_18_16.txt`
+- Jack Yuan: `CA_525_2_304_16.txt`
+- Oleksii Kukuiev (the starting array CA(702; 2, 442, 18)), Bai XunDi (the post-optimisation): `CA_696_2_441_18.txt`
+- Muhamat Mohamed and Antigravity: `CA_1394_2_3150_22.txt`
+
 Program: `programs/wave18_build_certs.py` (included in this submission folder), verified with the repository's `tools/construction_cert.py` and `tools/check_constructions.py --light`.
 
 Contributors: Muhamat Mohamed and Antigravity
