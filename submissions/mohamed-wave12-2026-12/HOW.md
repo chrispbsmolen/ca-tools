@@ -4,54 +4,54 @@ Construction: Deterministic algebraic covering-array products from Colbourn and 
 3. **Generalized direct product with disjoint constant rows (Colbourn and Torres-Jimenez 2013, Corollary 4.3):** For verified table arrays `A` and `B` with `c1` and `c2` pairwise-disjoint rows (`c1 + c2 <= v`) on kept column sets `ks1` and `ks2`, deleting disjoint constant rows yields `CA(N1 + N2 - c1 - c2; 2, ks1 * ks2, v)`.
 
 Built from (48 verified ingredient arrays in `table/arrays/`):
-- `table/arrays/CA_104_2_34_8.txt`
-- `table/arrays/CA_105_2_13_9.txt`
-- `table/arrays/CA_109_2_93_7.txt`
-- `table/arrays/CA_112_2_111_7.txt`
-- `table/arrays/CA_120_2_136_7.txt`
-- `table/arrays/CA_120_2_80_8.txt`
-- `table/arrays/CA_121_2_81_8.txt`
-- `table/arrays/CA_125_2_82_8.txt`
-- `table/arrays/CA_129_2_84_8.txt`
-- `table/arrays/CA_136_2_101_8.txt`
-- `table/arrays/CA_144_2_160_8.txt`
-- `table/arrays/CA_144_2_83_9.txt`
-- `table/arrays/CA_19_2_6_4.txt`
-- `table/arrays/CA_24_2_17_4.txt`
-- `table/arrays/CA_252_2_17_15.txt`
-- `table/arrays/CA_255_2_18_15.txt`
-- `table/arrays/CA_256_2_17_16.txt`
-- `table/arrays/CA_285_2_18_16.txt`
-- `table/arrays/CA_29_2_29_4.txt`
-- `table/arrays/CA_31_2_36_4.txt`
-- `table/arrays/CA_36_2_89_4.txt`
-- `table/arrays/CA_37_2_95_4.txt`
-- `table/arrays/CA_38_2_99_4.txt`
-- `table/arrays/CA_394_2_34_15.txt`
-- `table/arrays/CA_39_2_106_4.txt`
-- `table/arrays/CA_400_2_34_16.txt`
-- `table/arrays/CA_40_2_171_4.txt`
-- `table/arrays/CA_42_2_8_6.txt`
-- `table/arrays/CA_48_2_444_4.txt`
-- `table/arrays/CA_52_2_863_4.txt`
-- `table/arrays/CA_55_2_9_7.txt`
-- `table/arrays/CA_66_2_225_5.txt`
-- `table/arrays/CA_70_2_14_7.txt`
-- `table/arrays/CA_77_2_17_7.txt`
-- `table/arrays/CA_78_2_11_8.txt`
-- `table/arrays/CA_78_2_486_5.txt`
-- `table/arrays/CA_81_2_20_7.txt`
-- `table/arrays/CA_84_2_21_7.txt`
-- `table/arrays/CA_91_2_63_7.txt`
-- `table/arrays/CA_92_2_18_8.txt`
-- `table/arrays/CA_93_2_64_7.txt`
-- `table/arrays/CA_94_2_65_7.txt`
-- `table/arrays/CA_95_2_66_7.txt`
-- `table/arrays/CA_97_2_192_6.txt`
-- `table/arrays/CA_97_2_71_7.txt`
-- `table/arrays/CA_98_2_19_8.txt`
-- `table/arrays/CA_98_2_202_6.txt`
-- `table/arrays/CA_99_2_204_6.txt`
+- `table/arrays/CA_104_2_34_8.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_105_2_13_9.txt` (made by Colbourn, Martirosyan, Mullen, Shasha, Sherwood and Yucas 2006)
+- `table/arrays/CA_109_2_93_7.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_112_2_111_7.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_120_2_136_7.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_120_2_80_8.txt` (made by Christopher Smolen)
+- `table/arrays/CA_121_2_81_8.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_125_2_82_8.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_129_2_84_8.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_136_2_101_8.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_144_2_160_8.txt` (made by Jacob Earl)
+- `table/arrays/CA_144_2_83_9.txt` (made by Jacob Earl)
+- `table/arrays/CA_19_2_6_4.txt` (made by Meagher and Stevens 2005)
+- `table/arrays/CA_24_2_17_4.txt` (made by Jacob Earl)
+- `table/arrays/CA_252_2_17_15.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_255_2_18_15.txt` (made by Christopher Smolen)
+- `table/arrays/CA_256_2_17_16.txt` (made by Christopher Smolen)
+- `table/arrays/CA_285_2_18_16.txt` (made by Bai XunDi)
+- `table/arrays/CA_29_2_29_4.txt` (made by Oleksii Kukuiev (the starting array CA(30; 2, 30, 4)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_31_2_36_4.txt` (made by Lkhagvajargal Batzorig)
+- `table/arrays/CA_36_2_89_4.txt` (made by Christopher Smolen (the starting array CA(37; 2, 72, 4)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_37_2_95_4.txt` (made by Christopher Smolen (the starting array CA(37; 2, 72, 4)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_38_2_99_4.txt` (made by Christopher Smolen (the starting array CA(37; 2, 72, 4)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_394_2_34_15.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_39_2_106_4.txt` (made by Christopher Smolen (the starting array CA(37; 2, 72, 4)), Bai XunDi (the post-optimisation))
+- `table/arrays/CA_400_2_34_16.txt` (made by David Christie & Kristina Stefanitsis)
+- `table/arrays/CA_40_2_171_4.txt` (made by Josh Means)
+- `table/arrays/CA_42_2_8_6.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_48_2_444_4.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_52_2_863_4.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_55_2_9_7.txt` (made by Lkhagvajargal Batzorig)
+- `table/arrays/CA_66_2_225_5.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_70_2_14_7.txt` (made by Jacob Earl)
+- `table/arrays/CA_77_2_17_7.txt` (made by Jacob Earl)
+- `table/arrays/CA_78_2_11_8.txt` (made by Meagher and Stevens 2005)
+- `table/arrays/CA_78_2_486_5.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_81_2_20_7.txt` (made by 김동현 (Sogang University))
+- `table/arrays/CA_84_2_21_7.txt` (made by Jacob Earl)
+- `table/arrays/CA_91_2_63_7.txt` (made by Christopher Smolen)
+- `table/arrays/CA_92_2_18_8.txt` (made by David Christie & Kristina Stefanitsis)
+- `table/arrays/CA_93_2_64_7.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_94_2_65_7.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_95_2_66_7.txt` (made by Oleksii Kukuiev)
+- `table/arrays/CA_97_2_192_6.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_97_2_71_7.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_98_2_19_8.txt` (made by David Christie & Kristina Stefanitsis)
+- `table/arrays/CA_98_2_202_6.txt` (made by Muhamat Mohamed)
+- `table/arrays/CA_99_2_204_6.txt` (made by Muhamat Mohamed)
 
 Program: `programs/reproduce_wave12.py` (standalone Python 3 standard-library script that reproduces all 48 arrays byte-for-byte directly from `table/arrays/` and verifies every SHA-256), `programs/wave12_scan.py` and `programs/wave12_generate.py` (1-swap disjoint-row clique / PCA discovery and product generator), and `programs/IndependentCAVerify.cs` (standalone exact C# verifier over all `C(k,2)*v^2` tuples — 2,458,205,675 tuples checked across all 48 arrays with 0 missing).
 
