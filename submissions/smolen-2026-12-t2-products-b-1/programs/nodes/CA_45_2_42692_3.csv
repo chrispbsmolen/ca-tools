@@ -1,0 +1,4 @@
+id,op,A,B,spec,v,N,k
+n0,base,,,hit:ingredients/T_18_2_52_3.txt,3,18,52
+n1,base,,,hit:ingredients/T_30_2_975_3.txt,3,30,975
+n2,PCA,n0,n1,,3,45,42692
