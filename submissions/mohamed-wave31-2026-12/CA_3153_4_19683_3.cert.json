@@ -1,0 +1,280 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 4,
+  "v": 3,
+  "e": 3,
+  "field": {
+    "q": 27,
+    "p": 3,
+    "m": 3,
+    "modulus": [
+      1,
+      2,
+      0,
+      1
+    ]
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "ingredient": "const_v"
+      },
+      {
+        "point": 1,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 2,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 3,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 4,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 5,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 6,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 7,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 8,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 9,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 10,
+        "ingredient": "tau5"
+      },
+      {
+        "point": 11,
+        "ingredient": "tau5"
+      }
+    ]
+  },
+  "ingredients": {
+    "const_v": {
+      "rows": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "covers": {
+        "species": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            4
+          ]
+        ]
+      }
+    },
+    "tau3": {
+      "file": "qa_t4_v3_q27_tau3.txt",
+      "sha256": "a015a3b9a4f41bae0be07c12a6746436c6163f30667f10cdf4112440e3c37239",
+      "covers": {
+        "species": [
+          [
+            3,
+            1,
+            0
+          ],
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            2,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            1,
+            3,
+            0
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            1,
+            2
+          ],
+          [
+            1,
+            0,
+            3
+          ],
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            2,
+            2
+          ],
+          [
+            0,
+            1,
+            3
+          ]
+        ]
+      }
+    },
+    "tau5": {
+      "file": "qa_t4_v3_q27_tau5.txt",
+      "sha256": "66a9108eeb60ddabfb0b959dc271d7047f13f51e814b0bf86b9f8d864c66eef8",
+      "covers": {
+        "species": [
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            1,
+            2
+          ]
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 3153,
+    "k": 19683,
+    "array_sha256": "882cb2673834e571417742c44376d39d5db773b06c59c336dd2aa0dd7bc8f2b2"
+  },
+  "notes": "Tau-stratified non-binary powercz-1 over GF(27)^3 (M=12 RS rows): 1x const_3 (N=3, tau=0); 9x tau>=3 (const-pruned, N=294); 2x tau>=5 (short-orbit 3^3:C_6 x Z_3 WSC, N=252). Starting array: CA_297_4_27_3.txt (Craig Vander Galien)."
+}

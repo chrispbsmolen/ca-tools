@@ -1,0 +1,96 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 6,
+  "v": 3,
+  "e": 2,
+  "field": {
+    "q": 23,
+    "p": 23,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "ingredient": "full"
+      },
+      {
+        "point": 10,
+        "ingredient": "full"
+      },
+      {
+        "point": 11,
+        "ingredient": "full"
+      },
+      {
+        "point": 12,
+        "ingredient": "tau12"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "827d958a843980088490d0589f28050ec43c7343207e62ec4f44dd8ba0510641",
+      "covers": {
+        "all": true
+      }
+    },
+    "tau12": {
+      "file": "qa_t6_v3_q23_tau12.txt",
+      "sha256": "97678fe742917b0780345adf5c4a0de8ea56ba1094fd1c15f7b07dbb18267919",
+      "covers": {
+        "species": [
+          [
+            2,
+            2,
+            2
+          ]
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 52860,
+    "k": 529,
+    "array_sha256": "8900764ad2fb73e1fb861db77d60bc8ecd0801962b1538f73fd91af581d978bb"
+  },
+  "notes": "Tau-stratified non-binary powercz-1 over GF(23)^2 (M=13 RS rows): 12x table CA_4177_6_23_3.txt (N=4177); 1x tau>=12 (short-orbit PSL(2,7) x S_3 WSC, N=2736). Starting array: CA_4177_6_23_3.txt (Jack Yuan)."
+}

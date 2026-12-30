@@ -1,0 +1,205 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 3,
+  "v": 3,
+  "e": 4,
+  "field": {
+    "q": 17,
+    "p": 17,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "ingredient": "const_v"
+      },
+      {
+        "point": 1,
+        "ingredient": "tau2"
+      },
+      {
+        "point": 2,
+        "ingredient": "tau2"
+      },
+      {
+        "point": 3,
+        "ingredient": "tau2"
+      },
+      {
+        "point": 4,
+        "ingredient": "tau2"
+      },
+      {
+        "point": 5,
+        "ingredient": "tau2"
+      },
+      {
+        "point": 6,
+        "ingredient": "tau2"
+      },
+      {
+        "point": 7,
+        "ingredient": "tau2"
+      },
+      {
+        "point": 8,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 9,
+        "ingredient": "tau3"
+      },
+      {
+        "point": 10,
+        "ingredient": "tau3"
+      }
+    ]
+  },
+  "ingredients": {
+    "const_v": {
+      "rows": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "covers": {
+        "species": [
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ]
+      }
+    },
+    "tau2": {
+      "file": "qa_t3_v3_q17_tau2.txt",
+      "sha256": "b5428a367388873d483c779658199250600bf8b696762a31f680249c6aaa6f4c",
+      "covers": {
+        "species": [
+          [
+            2,
+            1,
+            0
+          ],
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            2
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    "tau3": {
+      "file": "qa_t3_v3_q17_tau3.txt",
+      "sha256": "73e339a8c3edc3e69f11732d9803d0fbb0134c5be7bdb97e6dd074d6d5d3a1d0",
+      "covers": {
+        "species": [
+          [
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 501,
+    "k": 83521,
+    "array_sha256": "27b72b25efcd051f7eaccc7e963ce9c7bb85ab6b3431919c157d09cff010dfe2"
+  },
+  "notes": "Tau-stratified non-binary powercz-1 over GF(17)^4 (M=11 RS rows): 1x const_3 (N=3, tau=0); 7x tau>=2 (relabeled const-pruned, N=51); 3x tau>=3 (PAWS-pruned, N=47). Starting array: CA_54_3_18_3.txt (Timoth\u00e9e Raso)."
+}
