@@ -1507,7 +1507,7 @@ and of its first k columns. Nothing about PSL(2, q) is assumed. (It has one orbi
 
 `tools/tests_construction/test_pslpair.py`: for q = 3, 7, 11, 19, 23 and 31 the certificate is valid and the array has the rows
 of an independent build from 2 x 2 matrices, and up to q = 23 an exhaustive check passes. For q = 11, 19, 23 and 31 the rows
-are those of Jayden Ling's arrays in `table/arrays`. A wrong q, v, k or hash is rejected, and so are an array with a
+are those of Jayden Ling's arrays in the folder of his submission. A wrong q, v, k or hash is rejected, and so are an array with a
 row missing (`psl_symmetry`) and the array without its constant rows, which keeps its symmetry and does not cover
 (`psl_coverage`).
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pslpair-1: for the primes q = 3 mod 4 up to 31 the certificate is valid, the rebuilt array passes an exhaustive
-check written here (up to q = 23) and has the rows of an independent build and, from q = 11 on, of the array of
-submission psl-pairs-t3-v6-v16-2026-12 in table/arrays; the first k columns are valid too. Rejected: q = 1 mod 4, q not
+check written here (up to q = 23) and has the rows of an independent build and, from q = 11 on, of the array in the
+folder of submission psl-pairs-t3-v6-v16-2026-12; the first k columns are valid too. Rejected: q = 1 mod 4, q not
 prime, v not (q + 1)/2, k above q + 1, a wrong hash (by sha256 alone), an array with a row missing (psl_symmetry) and
 an array that keeps its symmetry without covering (psl_coverage)."""
 import hashlib, itertools, json, os, sys, tempfile, time
@@ -70,8 +70,8 @@ def main():
             r, A = run(q, v, N, q + 1, r["sha256"])
             good[q] = r["sha256"]
             ok = only_hash and r["ok"] and len(A) == N and set(A) == want and len(want) == N and (q > 23 or covers(A, v))
-            f = os.path.join(REPO, "table", "arrays", "CA_%d_3_%d_%d.txt" % (N, q + 1, v))
-            if q >= 11 and os.path.exists(f):
+            f = os.path.join(REPO, "submissions", "psl-pairs-t3-v6-v16-2026-12", "CA_%d_3_%d_%d.txt" % (N, q + 1, v))
+            if q >= 11:
                 ok = ok and set(tuple(map(int, x.split())) for x in open(f)) == want
             report(ok, "q = %d: CA(%d; 3, %d, %d) valid, the rows of an independent build, covering" % (q, N, q + 1, v))
         r, A = run(11, 6, 336, 9, "0" * 64)
