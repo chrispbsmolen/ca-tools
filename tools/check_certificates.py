@@ -836,7 +836,10 @@ def run_task(doc, task, sub, exe, tmp, a):
     if not m:
         raise SystemExit("task %r is not in the plan" % task)
     p = doc["claims"][int(m.group(1))]
-    fam = os.path.join(sub, *p["file"].split("/"))
+    try:
+        fam, _ = ef.family_path(sub, p["file"])      # the stored file, or its deposit downloaded and checked
+    except ef.FamilyError as e:
+        raise SystemExit(str(e))
     if file_sha(fam) != p["file_sha256"]:
         raise SystemExit("the family file changed since the plan was made")
     os.makedirs(a.out, exist_ok=True)
