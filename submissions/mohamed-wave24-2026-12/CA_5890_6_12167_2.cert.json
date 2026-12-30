@@ -1,0 +1,126 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 6,
+  "v": 2,
+  "e": 3,
+  "field": {
+    "q": 23,
+    "p": 23,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 13,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 14,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 15,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 16,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 17,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 18,
+        "forbidden": [],
+        "ingredient": "full"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "cfdc2bf9b2b5365ac93827d3e7c14c12332ad3da0d757f70dd572e24f9b563ad",
+      "covers": {
+        "all": true
+      }
+    }
+  },
+  "expected": {
+    "N": 5890,
+    "k": 12167,
+    "array_sha256": "5dd9938f8949e4c2d80a36fe362e2f735c6b96640a6a864b9c6fa5d30d2f45ec"
+  },
+  "notes": "Wave 24 powercz-1 (RS(GF(23), e=3, M=19) pure table ingredient) from table/arrays/CA_310_6_23_2.txt; saves -266 rows vs live N=6156."
+}

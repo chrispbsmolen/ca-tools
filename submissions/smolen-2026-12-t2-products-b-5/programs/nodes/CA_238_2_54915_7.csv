@@ -1,0 +1,6 @@
+id,op,A,B,spec,v,N,k
+n0,base,,,SCA_Bose:7,7,49,8
+n1,base,,,hit:ingredients/T_70_2_14_7.txt,7,70,14
+n2,base,,,hit:ingredients/T_133_2_505_7.txt,7,133,505
+n3,PCA,n1,n2,,7,196,7013
+n4,PCA,n0,n3,,7,238,54915

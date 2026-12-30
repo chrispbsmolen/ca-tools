@@ -125,7 +125,11 @@ def gh_json(*args):
 
 
 def gate_problems(runs):
-    """the check runs of the head that are not finished green (names), from the API's check_runs"""
+    """the check runs of the head that are not finished green (names), from the API's check_runs. A run cancelled
+    because a newer run of the same check took its place (two labels, or a label and the opening, close together)
+    says nothing, so it is left out when another run of that check finished green; a failed run always counts."""
+    green = {r["name"] for r in runs if r["status"] == "completed" and r.get("conclusion") == "success"}
+    runs = [r for r in runs if not (r.get("conclusion") == "cancelled" and r["name"] in green)]
     return sorted("%s (%s)" % (r["name"], r.get("conclusion") or r["status"]) for r in runs
                   if r["status"] != "completed" or r.get("conclusion") not in FINE)
 

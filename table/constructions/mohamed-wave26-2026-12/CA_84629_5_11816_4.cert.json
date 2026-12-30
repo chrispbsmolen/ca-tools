@@ -1,0 +1,159 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 5,
+  "v": 4,
+  "e": 3,
+  "field": {
+    "q": 23,
+    "p": 23,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 13,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 14,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 15,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 16,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 17,
+        "forbidden": [],
+        "ingredient": "tau9"
+      },
+      {
+        "point": 18,
+        "forbidden": [],
+        "ingredient": "tau9"
+      }
+    ],
+    "column_limit": 11816
+  },
+  "ingredients": {
+    "full": {
+      "table": "912e9849f4e81f2759bbfd68f2d863c03ee7f8099a4f1639403d23421be2e055",
+      "covers": {
+        "all": true
+      }
+    },
+    "tau9": {
+      "file": "ing_tau9_t5_v4_q23.txt",
+      "sha256": "1bd25f622aa86f14293127471166977fa4b28a4130e6f001c2f26b9ab933ef2a",
+      "covers": {
+        "species": [
+          [
+            2,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            2
+          ]
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 84629,
+    "k": 11816,
+    "array_sha256": "cb584ac56969d2fb40362fc610e6d270b42c62a230d818bb46863832605bb75a"
+  },
+  "notes": "Wave 26 tau-stratified powercz-1 (RS(GF(23), e=3, M=19; tau>=9 N=4158)) from table/arrays/CA_4489_5_23_4.txt; saves -3835 rows vs live N=88464."
+}

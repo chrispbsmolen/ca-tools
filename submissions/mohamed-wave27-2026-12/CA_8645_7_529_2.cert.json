@@ -1,0 +1,96 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 7,
+  "v": 2,
+  "e": 2,
+  "field": {
+    "q": 23,
+    "p": 23,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "full"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "5f6e0ff517a6954a1bf889f859213289eac8ee7f219f22d001668e89f128cf2a",
+      "covers": {
+        "all": true
+      }
+    }
+  },
+  "expected": {
+    "N": 8645,
+    "k": 529,
+    "array_sha256": "abeec5675c6a134c3058595ae61553b135cb53fd1abcec8c53c6b458ad4d7bb9"
+  },
+  "notes": "Wave 27 powercz-1 (RS(GF(23), e=2, M=13) pure table) from Ossama Moustafa's table/arrays/CA_665_7_23_2.txt; first verified table entry for t=7, v=2 at k=529."
+}

@@ -1,0 +1,113 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 7,
+  "v": 2,
+  "e": 2,
+  "field": {
+    "q": 16,
+    "p": 2,
+    "m": 4,
+    "modulus": [
+      1,
+      1,
+      0,
+      0,
+      1
+    ]
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "strip"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "170d2859a1bc5c7be510a65a0a01df25f90034676e5e003e9ba84889a5052e03",
+      "covers": {
+        "all": true
+      }
+    },
+    "strip": {
+      "file": "ing_strip_t7_v2_q16.txt",
+      "sha256": "0c4211e26e5b8cbd07d19d4ff518f41b2b17dc01754202ea52c42f9b1ffab4c3",
+      "covers": {
+        "weights": [
+          1,
+          6
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 3304,
+    "k": 256,
+    "array_sha256": "4af972233581fedcbca3b3f09817e785a9d93809c0acfb0b4925dd5d05177022"
+  },
+  "notes": "Wave 27 powercz-1 (RS(GF(16), e=2, M=13) with 2 constant rows stripped on 12 blocks) from Yang Yu's table/arrays/CA_256_7_16_2.txt; first verified table entry for t=7, v=2 at k=256."
+}

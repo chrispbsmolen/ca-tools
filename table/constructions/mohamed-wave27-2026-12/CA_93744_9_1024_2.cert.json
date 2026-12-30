@@ -1,0 +1,144 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 9,
+  "v": 2,
+  "e": 2,
+  "field": {
+    "q": 32,
+    "p": 2,
+    "m": 5,
+    "modulus": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 13,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 14,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 15,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 16,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 17,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 18,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 19,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 20,
+        "forbidden": [],
+        "ingredient": "full"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "02d53209eca1b2a63423e65fd6bb65d89992d57b4bdb56641021802e82cc9e76",
+      "covers": {
+        "all": true
+      }
+    }
+  },
+  "expected": {
+    "N": 93744,
+    "k": 1024,
+    "array_sha256": "edf7be01ade710d4b67d498f5a73cd438efe582047dad35c7c478a450787b690"
+  },
+  "notes": "Wave 27 powercz-1 (RS(GF(32), e=2, M=21) pure table) from Ossama Moustafa's table/arrays/CA_4464_9_32_2.txt; first verified table entry for t=9, v=2 at k=1024."
+}

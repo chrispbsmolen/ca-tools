@@ -1,0 +1,285 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 6,
+  "v": 3,
+  "e": 2,
+  "field": {
+    "q": 19,
+    "p": 19,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "tau11"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "tau11"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "tau12"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "3be2aabde2a897de1c1072f08080dccd1ec797b5114266a4e64a0095f971bcf7",
+      "covers": {
+        "all": true
+      }
+    },
+    "strip": {
+      "file": "ing_strip_t6_v3_q19.txt",
+      "sha256": "ec35ffa8972fe2650da3649bd36d75a79e08cde1153241cbd5ffb01efcd80a1b",
+      "covers": {
+        "species": [
+          [
+            5,
+            1,
+            0
+          ],
+          [
+            5,
+            0,
+            1
+          ],
+          [
+            4,
+            2,
+            0
+          ],
+          [
+            4,
+            1,
+            1
+          ],
+          [
+            4,
+            0,
+            2
+          ],
+          [
+            3,
+            3,
+            0
+          ],
+          [
+            3,
+            2,
+            1
+          ],
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            3,
+            0,
+            3
+          ],
+          [
+            2,
+            4,
+            0
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            3
+          ],
+          [
+            2,
+            0,
+            4
+          ],
+          [
+            1,
+            5,
+            0
+          ],
+          [
+            1,
+            4,
+            1
+          ],
+          [
+            1,
+            3,
+            2
+          ],
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            1,
+            4
+          ],
+          [
+            1,
+            0,
+            5
+          ],
+          [
+            0,
+            5,
+            1
+          ],
+          [
+            0,
+            4,
+            2
+          ],
+          [
+            0,
+            3,
+            3
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            0,
+            1,
+            5
+          ]
+        ]
+      }
+    },
+    "tau11": {
+      "file": "ing_tau11_t6_v3_q19.txt",
+      "sha256": "ca72778d949d4f8291da9768ab4a92880e0355994b62724893bc52e48c57fb53",
+      "covers": {
+        "species": [
+          [
+            3,
+            2,
+            1
+          ],
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            3
+          ],
+          [
+            1,
+            3,
+            2
+          ],
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      }
+    },
+    "tau12": {
+      "file": "ing_tau12_t6_v3_q19.txt",
+      "sha256": "120954c6633b4dbbee6b238810ddbdc6388b407bf01c9d968a9f54454e31ba68",
+      "covers": {
+        "species": [
+          [
+            2,
+            2,
+            2
+          ]
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 45606,
+    "k": 361,
+    "array_sha256": "503019ad0d709aefc268fd9ca9af5160da4a6d06948105f39b25e2394128cec3"
+  },
+  "notes": "Wave 26 tau-stratified powercz-1 (RS(GF(19), e=2, M=13; strip N=3618, tau>=11 N=3476, tau>=12 N=2472)) from table/arrays/CA_3620_6_19_3.txt; saves -1441 rows vs live N=47047."
+}

@@ -1,0 +1,468 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 8,
+  "v": 2,
+  "e": 3,
+  "field": {
+    "q": 32,
+    "p": 2,
+    "m": 5,
+    "modulus": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 10,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 11,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 12,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 13,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 14,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 15,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 16,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 17,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 18,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 19,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 20,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 21,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 22,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 23,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 24,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 25,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 26,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 27,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 28,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 29,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 30,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 31,
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": "inf",
+        "forbidden": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ingredient": "full"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "45924fcd014fcec70c8bcdd07e5fcf57386395184581615d24480549576d4ae5",
+      "covers": {
+        "all": true
+      }
+    }
+  },
+  "expected": {
+    "N": 54780,
+    "k": 1200,
+    "array_sha256": "8ecf017e65e56e0f88f3767871234835e433532b23416097c5e4115d42d8837e"
+  },
+  "notes": "Wave 27 powercz-1 (RS(GF(32), e=3, M=33, forbidden=[0, 1, 2, 3, 4, 5, 6]) pure table) from Ossama Moustafa's table/arrays/CA_1660_8_25_2.txt; first verified table entry for t=8, v=2 at k=1200."
+}

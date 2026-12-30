@@ -1,0 +1,66 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 5,
+  "v": 2,
+  "e": 2,
+  "field": {
+    "q": 103,
+    "p": 103,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "full"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "cfc189889c03785976f73353662085edfc4f1e47117cbad1ec2fbfa7dc99a194",
+      "covers": {
+        "all": true
+      }
+    }
+  },
+  "expected": {
+    "N": 1442,
+    "k": 10609,
+    "array_sha256": "5c1a2af15e3a37d1f48b4545ca14132f25ac1e954078672de393796f601f80e9"
+  },
+  "notes": "Wave 24 powercz-1 (RS(GF(103), e=2, M=7) pure table ingredient) from table/arrays/CA_206_5_103_2.txt; saves -27 rows vs live N=1469."
+}

@@ -1,0 +1,156 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 6,
+  "v": 2,
+  "e": 3,
+  "field": {
+    "q": 19,
+    "p": 19,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "tau8"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "tau8"
+      },
+      {
+        "point": 13,
+        "forbidden": [],
+        "ingredient": "tau8"
+      },
+      {
+        "point": 14,
+        "forbidden": [],
+        "ingredient": "tau8"
+      },
+      {
+        "point": 15,
+        "forbidden": [],
+        "ingredient": "tau8"
+      },
+      {
+        "point": 16,
+        "forbidden": [],
+        "ingredient": "tau8"
+      },
+      {
+        "point": 17,
+        "forbidden": [],
+        "ingredient": "tau9"
+      },
+      {
+        "point": 18,
+        "forbidden": [],
+        "ingredient": "tau9"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "ae7d9216f514dd3f51407835551ae7617bee3ca236e0549be1b6bcddcd57d9d5",
+      "covers": {
+        "all": true
+      }
+    },
+    "strip": {
+      "file": "ing_strip_t6_v2_q19.txt",
+      "sha256": "f1ded2cd576cd7161a1ef6fd3c101e7b56377507ca35dccc302631ea4a98f6ac",
+      "covers": {
+        "weights": [
+          1,
+          5
+        ]
+      }
+    },
+    "tau8": {
+      "file": "ing_tau8_t6_v2_q19.txt",
+      "sha256": "d7c431e10e40bed0f06d7311853509107f6954e28aa6b5a514519520532c9d7b",
+      "covers": {
+        "weights": [
+          2,
+          4
+        ]
+      }
+    },
+    "tau9": {
+      "file": "ing_tau9_t6_v2_q19.txt",
+      "sha256": "485a3fa2718108a06b5e6a2057b29e884ee1c150afb993cd2e017a6d4fbdb88b",
+      "covers": {
+        "weights": [
+          3,
+          3
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 4832,
+    "k": 6859,
+    "array_sha256": "bc73ce679b23af981ce1ccffa024ebe0712345d9f78b848c54ceec421b497d03"
+  },
+  "notes": "Wave 26 tau-stratified powercz-1 (RS(GF(19), e=3, M=19; strip N=259, tau>=8 N=251, tau>=9 N=238)) from table/arrays/CA_260_6_19_2.txt; saves -60 rows vs live N=4892."
+}

@@ -1,0 +1,76 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 3,
+  "v": 2,
+  "e": 4,
+  "field": {
+    "q": 11,
+    "p": 11,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "strip"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "8f48ff5e118a984936498ddf60c8a7ea08ee6b9fd59f8849605ab5a1c66aaca2",
+      "covers": {
+        "all": true
+      }
+    },
+    "strip": {
+      "file": "ing_strip_t3_v2_q11.txt",
+      "sha256": "514580197ad6969e189600b7621a3cc6e403d991860b99650f132279dd64e9a4",
+      "covers": {
+        "weights": [
+          1,
+          2
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 78,
+    "k": 14641,
+    "array_sha256": "b4e78093d317df3a27b11664742bb85212a11456894a2e060f05edf4215cf9dd"
+  },
+  "notes": "Wave 24 powercz-1 (RS(GF(11), e=4, M=7) with 1 constant rows stripped on 6 blocks) from table/arrays/CA_12_3_11_2.txt; saves -14 rows vs live N=92."
+}

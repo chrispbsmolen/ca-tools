@@ -449,6 +449,12 @@ try:
           == ["Tests (in_progress)"], "a running check stops it")
     check(zd.gate_problems(runs + [{"name": "Consistency", "status": "completed", "conclusion": "failure"}])
           == ["Consistency (failure)"], "a red check stops it")
+    gone = {"name": "review", "status": "completed", "conclusion": "cancelled"}
+    good = {"name": "review", "status": "completed", "conclusion": "success"}
+    check(zd.gate_problems(runs + [gone, good]) == [], "a run replaced by a newer green one does not stop it")
+    check(zd.gate_problems(runs + [gone]) == ["review (cancelled)"], "a cancelled check with no green run stops it")
+    check(zd.gate_problems(runs + [dict(gone, conclusion="failure"), good]) == ["review (failure)"],
+          "a failed run counts even when another run is green")
 finally:
     os.chdir(old_cwd)
     shutil.rmtree(work, True)
