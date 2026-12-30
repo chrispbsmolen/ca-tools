@@ -91,6 +91,9 @@ env:
                                 # (RUN_START); the rest of timeout-minutes (50) is for regenerating and committing
   # A run stops starting submissions after START_MINUTES, commits, and starts the next run for the rest.
   START_MINUTES: "60"
+  # Arrays kept in a deposit are downloaded and checked in full, which takes minutes each, and a run that is
+  # interrupted (main moves, or the machine is lost) saves nothing, so they are saved in smaller batches.
+  DEPOSIT_START_MINUTES: "25"
   CERT_MINUTES: "30"
   ONE: ${{ github.event.inputs.one || 'no' }}
   SCREEN_THRESHOLD: "0"         # 0 is off. An array is screened when its predicted full check takes more than 40 percent of the budget (FULL_FRACTION in tools/check_submission.py). Until 2026-11-02 this was 5e10, a limit on C(k,t) * v^t
@@ -302,7 +305,7 @@ jobs:
             --jq '.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")
                   | select(.head_repository.full_name == "'"$GITHUB_REPOSITORY"'") | "\(.id) \(.head_sha) \(.status)"' > dep_runs.txt || : > dep_runs.txt
           for slug in $slugs; do
-            if ! python3 tools/table_run.py may-start --minutes "$(( START_MINUTES + 30 ))"; then echo "$slug" >> deferred.txt; continue; fi
+            if ! python3 tools/table_run.py may-start --minutes "$DEPOSIT_START_MINUTES"; then echo "$slug" >> deferred.txt; continue; fi
             left=$(( TOTAL_BUDGET_MINUTES - ($(date +%s) - RUN_START) / 60 ))
             if [ "$left" -lt "$BUDGET_MINUTES" ]; then
               echo "::notice::time budget used up; external submission $slug waits for the next run"
@@ -738,7 +741,7 @@ jobs:
           # a push made with GITHUB_TOKEN starts no workflow, so without this the deferred
           # submissions would wait for the next merge
           # only when this run entered something or used its time, so that runs cannot start each other for nothing
-          if [ ! -s applied.txt ] && [ $(( ($(date +%s) - RUN_START) / 60 )) -lt "$START_MINUTES" ]; then exit 0; fi
+          if [ ! -s applied.txt ] && [ $(( ($(date +%s) - RUN_START) / 60 )) -lt "$DEPOSIT_START_MINUTES" ]; then exit 0; fi
           if [ -s deferred.txt ]; then
             echo "Left for the next run: $(tr '\n' ' ' < deferred.txt)"
             gh workflow run table-page.yml --repo "$GITHUB_REPOSITORY" --ref main -f one="$ONE" \
