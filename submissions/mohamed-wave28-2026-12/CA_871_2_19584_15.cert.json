@@ -1,0 +1,69 @@
+{
+  "format": "construction-cert-1",
+  "construction": "product-ctj-1",
+  "t": 2,
+  "v": 15,
+  "first": {
+    "table": "f0a77dfcac13d6678e8520c27404980421417987e632676852c01617b2454f68"
+  },
+  "second": {
+    "product": {
+      "first": {
+        "table": "11524551315387018b908cb970251372ba33fbaafb635414493df8b60d10a933"
+      },
+      "second": {
+        "table": "9f06323e17b6bbbd67353d7acb5f05eca808d8ea21abc75e718155cbbd5e88de",
+        "columns": 64
+      },
+      "constant": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        []
+      ]
+    },
+    "N": 634,
+    "k": 1152
+  },
+  "constant": [
+    [
+      16,
+      33,
+      84,
+      203
+    ],
+    [
+      240,
+      299,
+      324,
+      361,
+      387,
+      412,
+      474,
+      496,
+      521,
+      547,
+      579
+    ]
+  ],
+  "expected": {
+    "N": 871,
+    "k": 19584,
+    "array_sha256": "e53113c174c5c911df6d71c054b3cc6fc9c3e02bbc069edd71ccb61adc28e9ae"
+  },
+  "notes": "Wave 28 3f prefix-clique product-ctj-1: (CA_252_2_17_15.txt x (CA_255_2_18_15.txt x CA_394_2_66_15.txt[:64])); saves -1 rows vs live N=872."
+}
