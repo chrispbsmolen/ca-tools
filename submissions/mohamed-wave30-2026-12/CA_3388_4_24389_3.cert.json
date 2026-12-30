@@ -1,0 +1,136 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 4,
+  "v": 3,
+  "e": 3,
+  "field": {
+    "q": 29,
+    "p": 29,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "ingredient": "tau4"
+      },
+      {
+        "point": 8,
+        "ingredient": "tau4"
+      },
+      {
+        "point": 9,
+        "ingredient": "tau5"
+      },
+      {
+        "point": 10,
+        "ingredient": "tau5"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "2c70ef49a8f88a8021670ee84ba7c74368e98b2691101a29a0b734815be9a37e",
+      "covers": {
+        "all": true
+      }
+    },
+    "tau4": {
+      "file": "qa_t4_v3_q29_tau4.txt",
+      "sha256": "b1d46fbfde527c2badb9cc0aca9b239e85fd41fa3d6510524f7680892cbb16ed",
+      "covers": {
+        "species": [
+          [
+            2,
+            2,
+            0
+          ],
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    "tau5": {
+      "file": "qa_t4_v3_q29_tau5.txt",
+      "sha256": "2f897106a1da50842f814ce7925f83cbae59f9be31f2a9c4fe25a5e65ffc4687",
+      "covers": {
+        "species": [
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            1,
+            2
+          ]
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 3388,
+    "k": 24389,
+    "array_sha256": "83a6ac84d080c27aa66d355ccc949a6ac035d08c09b29689e27b83665506b7a0"
+  },
+  "notes": "Tau-stratified non-binary powercz-1 over GF(29)^3 (M=11 RS rows): 7x table CA_312_4_29_3.txt (N=312); 2x tau>=4 (PAWS-pruned, N=308); 2x tau>=5 (PAWS-pruned, N=294). Starting array: CA_312_4_29_3.txt (Dimitrios Noulas)."
+}

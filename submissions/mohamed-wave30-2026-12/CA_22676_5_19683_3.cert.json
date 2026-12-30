@@ -1,0 +1,234 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 5,
+  "v": 3,
+  "e": 3,
+  "field": {
+    "q": 27,
+    "p": 3,
+    "m": 3,
+    "modulus": [
+      1,
+      2,
+      0,
+      1
+    ]
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "ingredient": "tau6"
+      },
+      {
+        "point": 10,
+        "ingredient": "tau6"
+      },
+      {
+        "point": 11,
+        "ingredient": "tau6"
+      },
+      {
+        "point": 12,
+        "ingredient": "tau6"
+      },
+      {
+        "point": 13,
+        "ingredient": "tau7"
+      },
+      {
+        "point": 14,
+        "ingredient": "tau7"
+      },
+      {
+        "point": 15,
+        "ingredient": "tau8"
+      },
+      {
+        "point": 16,
+        "ingredient": "tau8"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "b13d2ba9955f3cdf358a89945a88869607211b80865fb0df25e18a15498cae7b",
+      "covers": {
+        "all": true
+      }
+    },
+    "tau6": {
+      "file": "qa_t5_v3_q27_tau6.txt",
+      "sha256": "663152e03efa93c9225300968b5fd8aa0102db95baf0e2136f6559c1c815daa0",
+      "covers": {
+        "species": [
+          [
+            3,
+            2,
+            0
+          ],
+          [
+            3,
+            1,
+            1
+          ],
+          [
+            3,
+            0,
+            2
+          ],
+          [
+            2,
+            3,
+            0
+          ],
+          [
+            2,
+            2,
+            1
+          ],
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            2,
+            0,
+            3
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            1,
+            1,
+            3
+          ],
+          [
+            0,
+            3,
+            2
+          ],
+          [
+            0,
+            2,
+            3
+          ]
+        ]
+      }
+    },
+    "tau7": {
+      "file": "qa_t5_v3_q27_tau7.txt",
+      "sha256": "8f9328e66b70726968b7233a970710f5a8524d680584dc754df4d6e9f65058f1",
+      "covers": {
+        "species": [
+          [
+            3,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            1
+          ],
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            1,
+            1,
+            3
+          ]
+        ]
+      }
+    },
+    "tau8": {
+      "file": "qa_t5_v3_q27_tau8.txt",
+      "sha256": "f52cca02800a9271ca1ebf9d9b1f710729aab7ff36bc67277173f1dad43649cf",
+      "covers": {
+        "species": [
+          [
+            2,
+            2,
+            1
+          ],
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            2
+          ]
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 22676,
+    "k": 19683,
+    "array_sha256": "bafcd9d2d5883d51dd070dfc0e5215d62cfb4c9f9d05e29ced07c935558fc8d4"
+  },
+  "notes": "Tau-stratified non-binary powercz-1 over GF(27)^3 (M=17 RS rows): 9x table CA_1350_5_27_3.txt (N=1350); 4x tau>=6 (PAWS-pruned, N=1345); 2x tau>=7 (PAWS-pruned, N=1338); 2x tau>=8 (orbit+PAWS, N=1235). Starting array: CA_1350_5_27_3.txt (Jack Yuan)."
+}
