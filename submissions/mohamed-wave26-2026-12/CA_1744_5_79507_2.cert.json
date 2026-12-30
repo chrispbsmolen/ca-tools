@@ -1,0 +1,107 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 5,
+  "v": 2,
+  "e": 3,
+  "field": {
+    "q": 43,
+    "p": 43,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "strip"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "file": "ing_full_t5_v2_q43.txt",
+      "sha256": "77455376733f7c704110f354b4d441add1c37047bb82d2c43f1e19d9fcd641f3",
+      "covers": {
+        "all": true
+      }
+    },
+    "strip": {
+      "file": "ing_strip_t5_v2_q43.txt",
+      "sha256": "bff6eb2298cdafd04125256c69d993466b9b50862ecaa5d8a8021fceec170191",
+      "covers": {
+        "weights": [
+          1,
+          4
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 1744,
+    "k": 79507,
+    "array_sha256": "ac72c8539daa7d007bfa800cb0a2bf824c261eb27de8a2ef4394a04eff7009c1"
+  },
+  "notes": "Wave 26 tau-stratified powercz-1 (RS(GF(43), e=3, M=13; strip N=134)) from table/arrays/CA_136_5_68_2.txt; saves -11 rows vs live N=1755."
+}
