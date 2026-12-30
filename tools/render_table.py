@@ -137,6 +137,7 @@ CERT_KEPT = {}   # family file -> its deposit URL, for families kept on Zenodo (
 def cert_href(name):
     return CERT_KEPT.get(name) or CERT_URL + name
 SHA2EXT = {}      # table/EXTERNAL.csv: arrays kept in a public deposit
+SHA2CONS = set()  # arrays rebuilt by a construction certificate (table/constructions/CONSTRUCTIONS.csv)
 DERIVED_COUNT = [0]   # lines of table/derived.csv
 DERIVED = {}          # (t, v) -> lines of table/derived.csv, shown under the rungs of that pair
 DERIVED_LAWS = {"fuse": "fusing symbols", "derive": "deriving a strength", "add1": "adding one column",
@@ -503,6 +504,28 @@ def stair(rows_tv):
     return out
 
 
+def has_array(r):
+    """a VERIFIED row's array can be had from this table: stored, in a deposit, or rebuilt from a certificate"""
+    sha = r.get("array_sha256") or "-"
+    return sha in SHA2FILE or sha in SHA2EXT or sha in SHA2CONS or row_key(r) in SHA2CERT
+
+
+def split_rungs(rungs, rows_tv, have=has_array):
+    """The rungs of stair(), with a rung cut in two where it has no array but a narrower array of its N is
+    there (table/CONVENTIONS.md, section 4, the same cut as in table/ca_frame.csv): up to the widest such
+    array, and from the next k on. have(row) says whether a VERIFIED row's array can be had."""
+    ev = [r for r in counted(rows_tv) if r["tier"] == "VERIFIED"]
+    out = []
+    for n, k0, k1, rs in rungs:
+        if not any(r["tier"] == "VERIFIED" and have(r) for r in rs):
+            k = max((r["k"] for r in ev if r["N"] == n and k0 <= r["k"] < k1 and have(r)), default=None)
+            if k is not None:
+                out.append((n, k0, k, [r for r in ev if r["N"] == n and r["k"] == k]))
+                k0 = k + 1
+        out.append((n, k0, k1, rs))
+    return out
+
+
 DWYER_TAIL = " (Aaron Dwyer's abbreviation for the method; many of his arrays cite personal communication with Colbourn)"
 
 
@@ -724,7 +747,7 @@ def render(rows, manifest, date):
              "This one covers every entry of the table and is kept current with it.</p>" % REPO_URL)
     for (t, v) in sorted(by_tv):
         rs = by_tv[(t, v)]
-        steps = stair(rs)
+        steps = split_rungs(stair(rs), rs)
         nver = sum(1 for _, _, _, e in steps if any(r["tier"] == "VERIFIED" for r in e))
         scr = [r for r in rs if r["tier"] == "SCREENED" and row_key(r) not in verified_sha]
         dis = {(r["k"], r["N"]): r for r in rs if r["tier"] == "DISPUTED"}
@@ -822,6 +845,10 @@ def main():
         with open(kp, newline="", encoding="utf-8") as f:
             for x in csv.DictReader(f):
                 CERT_KEPT[x["file"]] = x["location"].split("::", 1)[0]
+    np = os.path.join(a.table_dir, "constructions", "CONSTRUCTIONS.csv")
+    if os.path.exists(np):
+        with open(np, newline="", encoding="utf-8") as f:
+            SHA2CONS.update(x["array_sha256"] for x in csv.DictReader(f) if x["array_sha256"])
     dp = os.path.join(a.table_dir, "derived.csv")
     if os.path.exists(dp):
         with open(dp, newline="", encoding="utf-8") as f:

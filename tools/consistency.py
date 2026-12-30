@@ -1489,6 +1489,33 @@ def frame_workings_ok(d, ids):
     return True
 
 
+def frame_hides_array(lines, rows, table_dir=os.path.dirname(TABLE)):
+    """a line that says there is no array (get none) while the table has one of the same t, v and N at a width
+    between the line before it and its own k (CONVENTIONS.md section 4, a split step). Read from the lists of
+    arrays and not from build_frame.py, so that a fault there shows."""
+    have = set()
+    for name, col in (("MANIFEST.csv", "sha256"), ("EXTERNAL.csv", "sha256"), ("certificates/CERTIFICATES.csv", "array_sha256"),
+                      ("constructions/CONSTRUCTIONS.csv", "array_sha256")):
+        p = os.path.join(table_dir, name)
+        if os.path.exists(p):
+            with open(p, newline="", encoding="utf-8") as f:
+                have |= {x[col] for x in csv.DictReader(f) if x[col]}
+    arrays = collections.defaultdict(list)
+    for r in rows:
+        if r["tier"] == "VERIFIED" and r["array_sha256"] in have:
+            arrays[(r["t"], r["v"], r["N"])].append(int(r["k"]))
+    out, before = [], {}
+    for d in lines:
+        tv, k = (d["t"], d["v"]), int(d["k"])
+        if d["get"] == "none":
+            hid = [x for x in arrays[tv + (d["N"],)] if before.get(tv, 0) < x <= k]
+            if hid:
+                out.append("t=%s v=%s k=%d N=%s says there is no array, and the table has one with %d columns"
+                           % (tv + (k, d["N"], max(hid))))
+        before[tv] = k
+    return out
+
+
 def check_frame(rows, pr):
     """table/ca_frame.csv (tools/build_frame.py): the header of CONVENTIONS.md section 7, closed lists,
     ids of the fixed grammar naming rows of the table at the line's point and size, and (except on a
@@ -1540,6 +1567,8 @@ def check_frame(rows, pr):
                     "column it adds, with an ingredient row per add1 step, that gives its N, tier and entry date"
                     % where)
     if not pr:
+        for w in frame_hides_array([dict(zip(build_frame.FRAME_HEADER, x)) for x in fr[1:]], rows):
+            problem("%s: %s" % (FRAME, w))
         lines, _, _ = build_frame.build(os.path.dirname(TABLE))
         if raw.decode("utf-8") != build_frame.frame_text(lines):
             problem("%s differs from a fresh build; run python3 tools/build_frame.py" % FRAME)

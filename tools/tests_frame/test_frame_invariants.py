@@ -16,7 +16,8 @@ read the fixed fixture table in tools/tests_frame/fixtures instead; test_no_live
      The base is --base COMMIT, else FRAME_BASE, else the first parent of HEAD; skipped (with a note)
      when the base has no frame or is not in the clone.
   I3 a stair step: at each t and v the lines have strictly increasing k and strictly increasing N, so the
-     lookup never goes down as k grows (and never goes up as k shrinks)
+     lookup never goes down as k grows (and never goes up as k shrinks). The one exception is a split step
+     (CONVENTIONS.md section 4): two lines of the same N, the first with an array and the second without
   I4 the frame is never above the counted rows: at the width of every counted row the lookup is at most
      its N
   I5 past the counted range (CONVENTIONS.md section 6, versions 1.3 and 1.4): no derived line has a line of
@@ -162,18 +163,18 @@ def test_no_worse(lines, base):
 def stair_bad(lines):
     by = collections.defaultdict(list)
     for l in lines:
-        by[(int(l["t"]), int(l["v"]))].append((int(l["k"]), int(l["N"])))
+        by[(int(l["t"]), int(l["v"]))].append((int(l["k"]), int(l["N"]), l["get"]))
     bad = []
     for tv, lst in sorted(by.items()):
-        for (k1, n1), (k2, n2) in zip(lst, lst[1:]):
-            if not (k2 > k1 and n2 > n1):
+        for (k1, n1, g1), (k2, n2, g2) in zip(lst, lst[1:]):
+            if not (k2 > k1 and (n2 > n1 or n2 == n1 and g1 != "none" and g2 == "none")):
                 bad.append("t=%d v=%d: k=%d N=%d then k=%d N=%d" % (tv + (k1, n1, k2, n2)))
     return bad, by
 
 
 def test_stair(lines):
     bad, by = stair_bad(lines)
-    check(not bad, "I3 at every t and v, k and N strictly increase down the frame (%d pairs (t, v))" % len(by), bad)
+    check(not bad, "I3 at every t and v, k and N strictly increase down the frame, N but for a split step (%d pairs (t, v))" % len(by), bad)
 
 
 def test_not_above_rows(lines, rows):
@@ -263,7 +264,8 @@ def test_selftest(lines, rows):
     j = next(j for j in range(1, len(lines)) if (lines[j]["t"], lines[j]["v"]) == (lines[j - 1]["t"], lines[j - 1]["v"]))
     flat = copy.deepcopy(lines)
     flat[j]["N"] = flat[j - 1]["N"]
-    check(len(stair_bad(flat)[0]) == 1, "selftest: I3 catches two lines with the same N")
+    flat[j - 1]["get"] = "none"
+    check(len(stair_bad(flat)[0]) == 1, "selftest: I3 catches two lines with the same N that are no split step")
     bogus = copy.deepcopy(lines)
     bogus[i]["ids_all"] += ";t9-v2-k1-1"
     check(len(ids_bad(bogus, rows)) == 1, "selftest: I6 catches an id in ids_all that is no row")

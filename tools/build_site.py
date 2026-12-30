@@ -1161,7 +1161,7 @@ def main():
 
     cells = {}
     for (t, v), rs in sorted(tv.items()):
-        st = R.stair(rs)
+        st = R.split_rungs(R.stair(rs), rs, lambda r: r["array_sha256"] in array_path or cert_of(r) or r["array_sha256"] in cons_sha)
         dis = {(r["k"], r["N"]) for r in rs if r["tier"] == "DISPUTED"}
         rungs = []
         for n, k0, k1, ev in st:

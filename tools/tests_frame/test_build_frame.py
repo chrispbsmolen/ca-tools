@@ -207,6 +207,38 @@ def test_steps():
           "every step that differs from the Colbourn rule is a derived step (%d of %d)" % (st["changed"], st["derived"]))
 
 
+def test_split_step():
+    """a step without an array is two lines when the table has a narrower array of its N (CONVENTIONS.md section 4)"""
+    import consistency
+    import render_table as R
+    sha = ["%x" % i * 64 for i in range(1, 6)]
+    rows = [row(2, 3, 4, 9, "VERIFIED", "S7", "", sha[0], "2026-11-01"), row(2, 3, 20, 15),
+            row(2, 3, 12, 15, "VERIFIED", "S7", "", sha[1], "2026-11-02"),
+            row(2, 3, 14, 15, "VERIFIED", "S7", "", sha[2], "2026-11-03"),
+            row(2, 3, 17, 15, "VERIFIED", "S7", "", sha[3], "2026-11-04")]      # its array is nowhere
+    man = [["a%d.txt" % i, "2", "3", str(rows[j]["k"]), str(rows[j]["N"]), "equals_best", sha[i], "S7", "", "", "1"]
+           for i, j in ((0, 0), (1, 2), (2, 3))]
+    fr, st = frame(rows, manifest=man)
+    got = [(l["k"], l["N"], l["tier"], l["get"], l["get_ref"]) for l in at(fr, 2, 3)]
+    check(got == [("4", "9", "VERIFIED", "file", "table/arrays/a0.txt"), ("14", "15", "VERIFIED", "file", "table/arrays/a2.txt"),
+                  ("20", "15", "CITED", "none", "")] and st["split"] == 1,
+          "a cited step to k = 20 with arrays of its N at k = 12 and 14: one line to 14 with the array, one to 20 (got %s)" % got)
+    fr2, st2 = frame(rows + [row(2, 3, 20, 15, "VERIFIED", "S7", "", sha[4], "2026-11-05")],
+                     manifest=man + [["a4.txt", "2", "3", "20", "15", "equals_best", sha[4], "S7", "", "", "1"]])
+    check(st2["split"] == 0 and [l["k"] for l in at(fr2, 2, 3)] == ["4", "20"], "with an array at the end of the step it is one line")
+    fr3, st3 = frame(rows + [row(2, 3, 14, 13, "VERIFIED", "S7", "", sha[4], "2026-11-05")], manifest=man)
+    check(st3["split"] == 0 and [(l["k"], l["N"]) for l in at(fr3, 2, 3)] == [("4", "9"), ("14", "13"), ("20", "15")],
+          "an array no wider than the step before does not split a step")
+    rung = [(n, a, b) for n, a, b, _ in R.split_rungs(R.stair(rows), rows, lambda r: r["array_sha256"] in sha[:3])]
+    check(rung == [(9, 2, 4), (15, 5, 14), (15, 15, 20)], "the page and the site cut the rung at the same width (got %s)" % rung)
+    with tempfile.TemporaryDirectory() as d:
+        write_table(d, rows, manifest=man)
+        rs = bf.read_csv(os.path.join(d, "ca_table.csv"))
+        hidden = consistency.frame_hides_array([l for l in fr if l["k"] != "14"], rs, d)
+        check(consistency.frame_hides_array(fr, rs, d) == [] and len(hidden) == 1 and "14 columns" in hidden[0],
+              "consistency.py reports a line that hides an array, and nothing on the split step")
+
+
 def test_ids_stable():
     base = [row(3, 4, 10, 60), row(3, 4, 12, 70), row(2, 2, 5, 6)]
     fr1, _ = frame(base)
@@ -782,7 +814,7 @@ def test_submission_paths():
 
 def main():
     for fn in (test_guarantee, test_fuse_chain, test_derive_chain, test_tier_of_weakest_and_ties, test_equal_is_row,
-               test_disputed_excluded, test_retracted_excluded, test_steps, test_ids_stable, test_prev_id, test_past_range_fuse_only,
+               test_disputed_excluded, test_retracted_excluded, test_steps, test_split_step, test_ids_stable, test_prev_id, test_past_range_fuse_only,
                test_past_range_veto, test_past_range_prev_id, test_fixture_past_range, test_strength2_row_past_range,
                test_weak_row_range,
                test_label_with_colon_and_comma, test_add1, test_add1_t3, test_add1_chain_cut_sound,

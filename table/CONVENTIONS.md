@@ -1,4 +1,4 @@
-# Conventions of the covering array table (version 1.15, December 2026)
+# Conventions of the covering array table (version 1.16, December 2026)
 
 Parts that describe files not built yet say "will" or "planned". Anything that changes what the CAs package
 reads is announced to its author before it goes live (section 5).
@@ -136,6 +136,10 @@ Frame rule (for the frame file `ca_frame.csv`, section 7)
 - It counts what the Colbourn rule counts, plus proven derived sizes (section 6), each with the
   tier of its weakest input.
 - The frame holds only counted steps, so a program reading it needs no tier filter.
+- A step is written as two lines with the same N when the table has no array for it (get is none) but has
+  one of that N with fewer columns, past the end of the step before. The first line ends at the widest such
+  array and points to it, and the second goes on to the end of the step. The line with the smallest k at
+  or above a given k is then the right one, and says that there is an array wherever there is one.
 - Past the counted range of its t and v it counts a derived step only where section 6's comparison
   with `derived.csv` allows. The counted range ends at the widest counted row, except that a row past
   the baseline's column range that `derived.csv` beats at its own width does not widen it (section 6).
@@ -592,3 +596,6 @@ the frame file only.
   generalized Bush families proved by theorem are a kind of their own (certificate by theorem), where
   they were counted with the certificates before. No row and no tier changed. Section 7 announces the
   frame column check, which will put the kind of check on every line of the frame.
+- Version 1.16 (December 2026). Section 4: a step of the frame file with no array is two lines when the table has an
+  array of its N with fewer columns, past the step before. The first line ends at the widest such array and points to
+  it. No column and no size changes.

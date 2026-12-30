@@ -8,6 +8,31 @@ least 30 days before its first use.
 
 
 
+## 2026-12-30: a step of table/ca_frame.csv is two lines where an array covers only part of it
+
+- When the table has no array for a step of the frame file but has one of the same N with fewer columns, the step is now
+  two lines with the same N. The first ends at the widest such array and `get` and `get_ref` point to it. The second goes
+  on to the end of the step with `get` none, as before. For example, at t = 2 and v = 4 the step of 32 rows for up to 48
+  columns is a line to 37 columns, with the array, and a line to 48.
+- Before this, a lookup at 37 columns said that there is no array, and there was one. This was so at 13 steps.
+- The columns keep their names, order and meaning, no line that was there changes, and no size changes. A program that
+  takes the line with the smallest k at or above its own, or the smallest N among those lines, gets the same N. A program
+  that expects each N once at a t and v has to allow two lines (`table/CONVENTIONS.md`, section 4).
+- The table page and the site cut the step at the same width. The consistency check fails when a line hides an array.
+- `tools/build_frame.py`, `tools/render_table.py`, `tools/build_site.py`, `tools/consistency.py`; tests:
+  `tools/tests_frame/test_build_frame.py`, `tools/tests_frame/test_frame_invariants.py`.
+
+## 2026-12-30: column rebuild_from in table/ca_frame.csv, recorded late
+
+- `table/ca_frame.csv` has a column `rebuild_from` at its end since the commit
+  05f60bc1742eb8b63f1726d1ca7eba716ae7e0e1 of 2026-12-03: on a row line, where the table says how
+  the array is made, which is the family in `table/certificates/` or `table/cphf_families/` when
+  the table holds one, else the HOW.md of the submission the row came from, else empty. It is empty
+  on a derived line (`table/CONVENTIONS.md`, section 7).
+- The column was added at once, without the 30 days' notice of section 5, and this file had no
+  entry for it until today. The entry of 2026-12-18 below names the column as one that exists.
+  No file changes its columns with this entry.
+
 ## 2026-12-28: a submission with files above 1 MiB says who posts them on Zenodo
 
 - The pull request form has a new line, `Zenodo (table or own):`. With `table`, the table posts the files with the

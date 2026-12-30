@@ -38,7 +38,9 @@ source nor an add1 ingredient).
 
 ca_frame.csv has one line per stair step under the frame rule, sorted by t, v, k. The steps are
 those of the page (tools/render_table.py stair()): for each (t, v), a step is a pair (k, N) where N
-is the smallest value at any k' >= k and k is the largest width with that value. A line is
+is the smallest value at any k' >= k and k is the largest width with that value. A step with no
+array (get none) is two lines when the table has an array of its N at a smaller width past the step
+before: the first ends at the widest such array and points to it (CONVENTIONS.md, section 4). A line is
 "row" when a counted row reaches N at that point, else "derived" (a derived size strictly below
 every counted row at k' >= k). The columns (CONVENTIONS.md, section 7):
 
@@ -658,34 +660,9 @@ def build(table_dir):
             frame_vals[k] = n
         colb_steps = set(stair_steps(rmin))
         rtv = rows_tv.get(tv, [])
-        for k, n in stair_steps(frame_vals):
-            stats["lines"] += 1
-            if (k, n) not in colb_steps:
-                stats["changed"] += 1
-            if k in dmin:
-                stats["derived"] += 1
-                origins = sorted(dmin[k][1], key=okey)
-                head = [rows[i] for i in working_rows(*origins[0])]
-                tier = "CITED" if any(r["tier"] == "CITED" for r in head) else "VERIFIED"
-                works = ["%s:%s" % (frame_label(rows[i], ctx.ids[i]), ":".join(step_name(s) for s in w))
-                         for i, w in origins]
-                prev = best_row([(int(rows[i]["N"]), i) for i in rtv if int(rows[i]["k"]) >= k])
-                if prev is None:
-                    stats["derived_no_counted"] += 1
-                    if kmax and n < rmin[kmax]:
-                        # past the counted range, yet below the counted value at the widest counted width (for
-                        # example CA(13115; 3, 11288, 12) below 13,151 at k = 10,000): it improves on that row
-                        prev = best_row([(int(rows[i]["N"]), i) for i in rtv if int(rows[i]["k"]) == kmax])
-                if tier == "VERIFIED":
-                    stats["derived_verified"] += 1
-                if any(s.startswith("add1") for s in origins[0][1]):
-                    stats["derived_add1"] += 1
-                lines.append([str(t), str(v), str(k), str(n), "derived", tier, "", "", "", "none", "",
-                              works[0], "", ALL_SEP.join(works),
-                              ";".join("+".join(ctx.ids[j] for j in working_rows(i, w)) for i, w in origins),
-                              ctx.ids[prev[1]] if prev else "", max(r.get("entered") or "" for r in head),
-                              ctx.generated, "", "", ""])
-                continue
+
+        def row_line(k, n):
+            """the frame line of the counted rows at (k, N) = (k, n)"""
             tied = sorted((i for i in rtv if int(rows[i]["k"]) == k and int(rows[i]["N"]) == n), key=hkey)
             named = rows[tied[0]]
             get, ref = ctx.get_of(named)
@@ -709,12 +686,60 @@ def build(table_dir):
             eks = earliest_sources(ctx, rows, cand, reach)
             if prev:
                 stats["row_with_prev"] += 1
-            lines.append([str(t), str(v), str(k), str(n), "row", named["tier"], ctx.ids[tied[0]], crn, crb, get, ref,
-                          construction_of(named), "", ALL_SEP.join(frame_label(rows[i], ctx.ids[i]) for i in tied),
-                          ";".join(ctx.ids[i] for i in tied), ctx.ids[prev[1]] if prev else "",
-                          named.get("entered") or "", ctx.generated, ctx.ids[reach], eks,
-                          next((x for x in (ctx.rebuild_from(rows[i]) for i in tied) if x), "")])
             stats["get_" + get] += 1
+            return [str(t), str(v), str(k), str(n), "row", named["tier"], ctx.ids[tied[0]], crn, crb, get, ref,
+                    construction_of(named), "", ALL_SEP.join(frame_label(rows[i], ctx.ids[i]) for i in tied),
+                    ";".join(ctx.ids[i] for i in tied), ctx.ids[prev[1]] if prev else "",
+                    named.get("entered") or "", ctx.generated, ctx.ids[reach], eks,
+                    next((x for x in (ctx.rebuild_from(rows[i]) for i in tied) if x), "")]
+
+        def split_at(k0, k, n):
+            """a step (k, n) without an array, the step before it ending at k0: the widest k' < k at which a counted
+            VERIFIED row of the same N has an array, or None (CONVENTIONS.md section 4: such a step is two lines)"""
+            return max((int(rows[i]["k"]) for i in rtv if k0 < int(rows[i]["k"]) < k and int(rows[i]["N"]) == n
+                        and rows[i]["tier"] == "VERIFIED" and ctx.get_of(rows[i])[0] != "none"), default=None)
+
+        def add_line(k0, line):
+            """append the line of a step, after the line of the narrower array when the step is split"""
+            if line[FRAME_HEADER.index("get")] == "none":
+                k1 = split_at(k0, int(line[2]), int(line[3]))
+                if k1 is not None:
+                    lines.append(row_line(k1, int(line[3])))
+                    stats["lines"] += 1
+                    stats["split"] += 1
+            lines.append(line)
+
+        k_end = 0                                   # where the step before this one ends
+        for k, n in stair_steps(frame_vals):
+            k_before, k_end = k_end, k
+            stats["lines"] += 1
+            if (k, n) not in colb_steps:
+                stats["changed"] += 1
+            if k in dmin:
+                stats["derived"] += 1
+                origins = sorted(dmin[k][1], key=okey)
+                head = [rows[i] for i in working_rows(*origins[0])]
+                tier = "CITED" if any(r["tier"] == "CITED" for r in head) else "VERIFIED"
+                works = ["%s:%s" % (frame_label(rows[i], ctx.ids[i]), ":".join(step_name(s) for s in w))
+                         for i, w in origins]
+                prev = best_row([(int(rows[i]["N"]), i) for i in rtv if int(rows[i]["k"]) >= k])
+                if prev is None:
+                    stats["derived_no_counted"] += 1
+                    if kmax and n < rmin[kmax]:
+                        # past the counted range, yet below the counted value at the widest counted width (for
+                        # example CA(13115; 3, 11288, 12) below 13,151 at k = 10,000): it improves on that row
+                        prev = best_row([(int(rows[i]["N"]), i) for i in rtv if int(rows[i]["k"]) == kmax])
+                if tier == "VERIFIED":
+                    stats["derived_verified"] += 1
+                if any(s.startswith("add1") for s in origins[0][1]):
+                    stats["derived_add1"] += 1
+                add_line(k_before, [str(t), str(v), str(k), str(n), "derived", tier, "", "", "", "none", "",
+                              works[0], "", ALL_SEP.join(works),
+                              ";".join("+".join(ctx.ids[j] for j in working_rows(i, w)) for i, w in origins),
+                              ctx.ids[prev[1]] if prev else "", max(r.get("entered") or "" for r in head),
+                              ctx.generated, "", "", ""])
+                continue
+            add_line(k_before, row_line(k, n))
         stats["colbourn_steps"] += len(colb_steps)
     fam_col, con_col = FRAME_HEADER.index("family"), FRAME_HEADER.index("construction")
     pats = lexicon.load()[1]
