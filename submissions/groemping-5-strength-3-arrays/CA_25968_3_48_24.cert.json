@@ -1,0 +1,12 @@
+{
+ "format": "construction-cert-1",
+ "construction": "pslpair-1",
+ "t": 3,
+ "v": 24,
+ "q": 47,
+ "expected": {
+  "N": 25968,
+  "k": 48,
+  "array_sha256": "5de7db96cf539498976af13ff24ca920c54094c6827ae3b736413d8605bf5e48"
+ }
+}
