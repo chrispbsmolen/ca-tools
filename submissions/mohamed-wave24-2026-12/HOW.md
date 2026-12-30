@@ -3,7 +3,15 @@ Construction: Power construction of Colbourn and Zhou 2012 (`powercz-1`, Theorem
 Built from: Counted VERIFIED covering arrays stored in `table/arrays/` (referenced by exact canonical `array_sha256` or included as constant-row-stripped ASCII quilting files checked exhaustively by `tools/construction_cert.py`).
 
 Who made each starting array:
-- Unknown: `CA_126_5_28_2.txt`, `CA_128_3_32_4.txt`, `CA_128_5_32_2.txt`, `CA_12_3_11_2.txt`, `CA_1711_4_107_4.txt`, `CA_1730_4_109_4.txt`, `CA_206_5_103_2.txt`, `CA_219_4_16_3.txt`, `CA_297_4_27_3.txt`, `CA_310_6_23_2.txt`, `CA_312_4_29_3.txt`, `CA_325_6_25_2.txt`, `CA_32_4_13_2_973d586c.txt`, `CA_335_6_27_2.txt`, `CA_341_6_29_2.txt`, `CA_398_6_32_2.txt`, `CA_45_3_14_3.txt`, `CA_46_4_24_2.txt`, `CA_51_3_16_3.txt`, `CA_54_3_18_3.txt`, `CA_718_6_181_2.txt`, `CA_976_4_28_4.txt`, `CA_978_5_25_3.txt`, `CA_988_4_30_4.txt`
+- Christopher Smolen: `CA_12_3_11_2.txt`, `CA_46_4_24_2.txt`, `CA_126_5_28_2.txt`, `CA_128_5_32_2.txt`, `CA_45_3_14_3.txt`, `CA_51_3_16_3.txt`, `CA_718_6_181_2.txt`
+- Colbourn, Keri, Rivas Soriano and Schlage-Puchta 2010 (the ingredient CA(64; 5, 14, 2)), Christopher Smolen (the derivation): `CA_32_4_13_2_973d586c.txt`
+- Colbourn and Keri 2009: `CA_206_5_103_2.txt`
+- Ossama Moustafa: `CA_310_6_23_2.txt`, `CA_325_6_25_2.txt`, `CA_335_6_27_2.txt`, `CA_341_6_29_2.txt`, `CA_398_6_32_2.txt`
+- Timothée Raso: `CA_54_3_18_3.txt`
+- Craig Vander Galien: `CA_219_4_16_3.txt`, `CA_297_4_27_3.txt`, `CA_978_5_25_3.txt`
+- Dimitrios Noulas: `CA_312_4_29_3.txt`
+- Giovanni Arangio: `CA_128_3_32_4.txt`
+- Jack Yuan: `CA_976_4_28_4.txt`, `CA_988_4_30_4.txt`, `CA_1711_4_107_4.txt`, `CA_1730_4_109_4.txt`
 
 Program: `programs/wave24_build_powercz.py` (included in this submission folder), verified with `tools/construction_cert.py` and `tools/check_constructions.py --light`.
 
