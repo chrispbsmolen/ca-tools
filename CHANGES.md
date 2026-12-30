@@ -33,6 +33,16 @@ least 30 days before its first use.
   entry for it until today. The entry of 2026-12-18 below names the column as one that exists.
   No file changes its columns with this entry.
 
+## 2026-12-30: construction certificates for Jayden Ling's arrays from PSL(2, q)
+
+- `tools/construction_cert.py` knows one more construction, `pslpair-1`: for a prime q with q = 3 mod 4 the array
+  CA(q(q^2 - 1)/4 + v; 3, q + 1, v) with v = (q + 1)/2 of Jayden Ling, in the row order of the function `jlCA` of Ulrike
+  Grömping's R package CAs. The checker builds the array and checks its coverage exactly, one column set from each
+  orbit of its symmetry, without using the proof of the construction.
+- A large array of this kind can be submitted as its certificate, without a deposit. No column and no value of a closed
+  list of a table file changes.
+- `tools/CONSTRUCTION_CERT.md`, `submissions/README.md`; test: `tools/tests_construction/test_pslpair.py`.
+
 ## 2026-12-28: a submission with files above 1 MiB says who posts them on Zenodo
 
 - The pull request form has a new line, `Zenodo (table or own):`. With `table`, the table posts the files with the

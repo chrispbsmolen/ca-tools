@@ -741,8 +741,9 @@ Stevens, the strength-3 x-plications `sm-xplication-1` of Shokri and
 Moura, and `product-ctj-1`, the product of Colbourn and Torres-Jimenez
 2013 that saves one row for each constant row of either ingredient; since
 then also `roux-1`, `bush-1`, `cyclo-1` (with a subset of shifts since 2026-12-06), `weightclass-1`, the binary
-arrays of every vector whose weight lies in a set W, and `zerosum-1`, the
-orthogonal array OA(v^t; t, t+1, v) of every t-tuple and its sum mod v), the
+arrays of every vector whose weight lies in a set W, `zerosum-1`, the
+orthogonal array OA(v^t; t, t+1, v) of every t-tuple and its sum mod v, and `pslpair-1`,
+Jayden Ling's strength-3 arrays from PSL(2, q)), the
 theorems and their proofs are in
 `../tools/CONSTRUCTION_CERT.md`.
 `powercz-2` is Power CZ for binary arrays with a column relabelling per
@@ -765,7 +766,7 @@ VERIFIED row of the table whose array is stored in `../table/arrays/`
 (`power-cz2012` for both Power CZ kinds, `fuse-ckrs2010` for fusing, none for the derived array, which has no single source,
 `product-cmmssy2006` for the product, `mobius-sms2025` for both sms kinds, `lfsr-sm2025` for
 `sm-xplication-1`, `pca-ct2013` for `product-ctj-1`, `oa-hss1999` for `zerosum-1`; none for `weightclass-1`, whose weight set may come from
-more than one paper, so name the one yours comes from) is added when it is missing. For
+more than one paper, so name the one yours comes from, and none for `pslpair-1`) is added when it is missing. For
 example, an array that fuses one symbol of an array of the table is
 
     t,v,k,N,file,source_detail,construction,builds_on,credit,notes

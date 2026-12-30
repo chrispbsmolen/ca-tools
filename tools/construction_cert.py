@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """construction_cert - check a construction certificate and rebuild the array it proves.
 
-A construction certificate records the recipe of a covering array instead of the array. Fourteen
+A construction certificate records the recipe of a covering array instead of the array. Fifteen
 constructions are known (tools/CONSTRUCTION_CERT.md states each theorem, its hypotheses and the
 proof the checker follows):
 
@@ -44,6 +44,9 @@ proof the checker follows):
              Torres-Jimenez et al. 2015 and others); strength t holds exactly when every a = 0..t has a
              weight w in W with a <= w <= a + k - t, by the symmetry under column permutations
   zerosum-1  the orthogonal array OA(v^t; t, t+1, v) of index one: every t-tuple followed by its sum mod v
+  pslpair-1  Jayden Ling's arrays from PSL(2, q), q a prime with q = 3 mod 4, a CA(q(q^2-1)/4 + v; 3, q+1, v)
+             with v = (q+1)/2: the points of the projective line paired by x -> -1/x, one symbol per pair;
+             checked exactly on one column set from each orbit of its symmetry
 
 An ingredient is given inline ("rows"), as a file beside the certificate ("file" and its "sha256"),
 both checked exhaustively here, or by the array_sha256 of a counted VERIFIED row of the table
@@ -97,12 +100,13 @@ SMS_KINDS = ("sms51-1", "sms65-1")
 # (derive-1 has none: deriving a strength t-1 array is folklore with no single source in
 # references.csv, so the submitter's builds_on is kept as given and nothing is added; weightclass-1
 # has none either: weight classes are used by Johnson and Entringer 1989, Torres-Jimenez et al. 2015
-# and others, and which paper a given weight set comes from is the submitter's builds_on)
+# and others, and which paper a given weight set comes from is the submitter's builds_on; pslpair-1 has
+# none: the construction is Jayden Ling's, submission psl-pairs-t3-v6-v16-2026-12, not a work of the list)
 REFERENCE = {"powercz-1": "power-cz2012", "powercz-2": "power-cz2012", "fuse-1": "fuse-ckrs2010",
              "derive-1": None, "product-1": "product-cmmssy2006", "sms51-1": "mobius-sms2025",
              "sms65-1": "mobius-sms2025", "sm-xplication-1": "lfsr-sm2025", "product-ctj-1": "pca-ct2013",
              "roux-1": "recur-mc2005", "bush-1": "oa-bush1952", "cyclo-1": "cyclotomy-c2010",
-             "weightclass-1": None, "zerosum-1": "oa-hss1999"}
+             "weightclass-1": None, "zerosum-1": "oa-hss1999", "pslpair-1": None}
 REPO_TABLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "table")
 # the exhaustive check of an inline or file ingredient here costs about C(k, t) * N entry reads in
 # Python; above this an ingredient must be entered in the table first and named by its hash
@@ -362,6 +366,8 @@ def load_certificate(path, table_dir=None):
         return load_weightclass(cert, raw, path, table_dir)
     if isinstance(cert, dict) and cert.get("construction") == ZS_KIND:
         return load_zerosum(cert, raw, path, table_dir)
+    if isinstance(cert, dict) and cert.get("construction") == PSL_KIND:
+        return load_pslpair(cert, raw, path, table_dir)
     cz2 = isinstance(cert, dict) and cert.get("construction") == "powercz-2"
     only_keys(cert, ("format", "construction", "t", "v", "e", "field", "family", "ingredients",
                      "expected", "notes") + (("enumerate_weights",) if cz2 else ()), "certificate")
@@ -3324,6 +3330,159 @@ def assemble_zerosum(c, write=None):
 
 
 # ---------------------------------------------------------------------------
+# pslpair-1: Jayden Ling's arrays from PSL(2, q), checked exactly up to their symmetry
+# ---------------------------------------------------------------------------
+
+PSL_KIND = "pslpair-1"
+PSL_MAX_Q = 200
+
+
+def load_pslpair(cert, raw, path, table_dir):
+    """pslpair-1: q a prime with q = 3 mod 4, v = (q + 1)/2, t = 3. The columns are the points 0, ..., q - 1 and
+    infinity (the last column) of the projective line over GF(q). The points are paired by z: x -> -1/x, and
+    sym(x) is the number of x's pair, the pairs numbered by their first point. The rows are the v constant rows
+    and one row x -> sym(g(x)) for each of the q(q^2 - 1)/4 pairs {g, zg} of PSL(2, q), in the order of
+    pslpair_rows (that of the function jlCA of the R package CAs). The array is the first k columns."""
+    only_keys(cert, ("format", "construction", "t", "v", "q", "expected", "notes"), "certificate")
+    if cert.get("format") != FORMAT:
+        raise CertError("format must be %r" % FORMAT)
+    t = need_int(cert, "t", 3, 3)
+    q = need_int(cert, "q", 3, PSL_MAX_Q)
+    v = need_int(cert, "v", 2, PSL_MAX_Q)
+    if "notes" in cert and not isinstance(cert["notes"], str):
+        raise CertError("notes must be a string")
+    c = {"kind": PSL_KIND, "t": t, "v": v, "q": q, "cert_sha256": hashlib.sha256(raw).hexdigest(), "ingredients": {}}
+    parse_expected(cert, c)
+    return c
+
+
+def check_psl_params(c):
+    q, v = c["q"], c["v"]
+    out = []
+    if not is_prime(q) or q % 4 != 3:
+        out.append("q = %d is not a prime with q = 3 mod 4" % q)
+    if 2 * v != q + 1:
+        out.append("v = %d is not (q + 1)/2 for q = %d" % (v, q))
+    if not c["t"] <= c["exp_k"] <= q + 1:
+        out.append("k = %d is outside %d..%d" % (c["exp_k"], c["t"], q + 1))
+    return out
+
+
+def psl_neg_inv(q):
+    """z(x) = -1/x on 0..q-1 and q (infinity)"""
+    return [q] + [(-pow(x, q - 2, q)) % q for x in range(1, q)] + [0]
+
+
+def psl_squares(q):
+    return sorted({x * x % q for x in range(1, q)})
+
+
+def pslpair_rows(c):
+    """the rows of the full array (q + 1 columns), as a list of tuples; every element of PSL(2, q) is x -> s x + b
+    or x -> b - s/(x + d) with s a nonzero square, and of each pair g, zg one is written"""
+    if "rows" in c:
+        return c["rows"]
+    q, v = c["q"], c["v"]
+    z = psl_neg_inv(q)
+    sym, n = [None] * (q + 1), 0
+    for x in range(q + 1):
+        if sym[x] is None:
+            sym[x] = sym[z[x]] = n
+            n += 1
+    rows = [(s,) * (q + 1) for s in range(v)]
+    for s in psl_squares(q):
+        for b in range(q):
+            rows.append(tuple(sym[(s * x + b) % q] for x in range(q)) + (sym[q],))
+            if b == 0 or b > z[b]:           # z maps x -> b - s/(x + d) to a map of the other kind or of the pair of b
+                continue
+            for d in range(q):
+                rows.append(tuple(sym[q] if (x + d) % q == 0 else sym[(b + s * z[(x + d) % q]) % q] for x in range(q)) + (sym[b],))
+    c["rows"] = rows
+    return rows
+
+
+def psl_generators(c):
+    """column maps under which the rows are checked to be mapped onto themselves: x -> x + 1, x -> s x for the
+    squares s, and x -> -1/x"""
+    q = c["q"]
+    yield "x + 1", [(x + 1) % q for x in range(q)] + [q]
+    for s in psl_squares(q)[1:]:
+        yield "%d x" % s, [s * x % q for x in range(q)] + [q]
+    yield "-1/x", psl_neg_inv(q)
+
+
+def check_psl_symmetry(c):
+    """each generator, applied to the columns, maps the set of rows onto itself (read from the rows built here, not
+    taken from the construction)"""
+    if check_psl_params(c):
+        return ["the parameters are not valid (see psl_params)"]
+    rows = pslpair_rows(c)
+    want = sorted(rows)
+    out = []
+    for name, g in psl_generators(c):
+        if sorted(g) != list(range(c["q"] + 1)):
+            out.append("x -> %s is not a permutation of the columns" % name)
+        elif sorted(tuple(r[y] for y in g) for r in rows) != want:
+            out.append("x -> %s does not map the rows onto themselves" % name)
+    return out
+
+
+def check_psl_coverage(c):
+    """one set of 3 columns from each orbit of the group of the generators is checked in full: every 3-tuple occurs.
+    By psl_symmetry a set and its image are covered together, so every set is covered (CONSTRUCTION_CERT.md)"""
+    if check_psl_params(c) or check_psl_symmetry(c):
+        return ["parameters or symmetry are not valid (see psl_params, psl_symmetry)"]
+    rows, v, K = pslpair_rows(c), c["v"], c["q"] + 1
+    gens = [g for _, g in psl_generators(c)]
+    seen, out, orbits = set(), [], 0
+    for S in itertools.combinations(range(K), 3):
+        if S in seen:
+            continue
+        orbits += 1
+        seen.add(S)
+        todo = [S]
+        while todo:                               # the orbit of S
+            T = todo.pop()
+            for g in gens:
+                U = tuple(sorted(g[x] for x in T))
+                if U not in seen:
+                    seen.add(U)
+                    todo.append(U)
+        i, j, k = S
+        have = {(r[i], r[j], r[k]) for r in rows}
+        if len(have) != v ** 3:
+            out.append("columns %d, %d, %d hold %d of the %d tuples" % (i, j, k, len(have), v ** 3))
+    if len(seen) != math.comb(K, 3):
+        out.append("%d of the %d sets of columns were reached" % (len(seen), math.comb(K, 3)))
+    c["psl_orbits"] = orbits
+    return out
+
+
+PSL_CHECKS = [("psl_params", check_psl_params), ("psl_symmetry", check_psl_symmetry),
+              ("psl_coverage", check_psl_coverage)]
+
+
+def assemble_pslpair(c, write=None):
+    if check_psl_params(c):
+        raise ValueError("the parameters are not valid (see psl_params)")
+    k = c["exp_k"]
+    hsh = hashlib.sha256(); N = 0; symbols = set()
+    fout = open(write, "w") if write else None
+    try:
+        for row in pslpair_rows(c):
+            line = " ".join(map(str, row[:k])) + "\n"
+            hsh.update(line.encode("ascii"))
+            if fout:
+                fout.write(line)
+            symbols.update(row[:k])
+            N += 1
+    finally:
+        if fout:
+            fout.close()
+    c["N"], c["k"], c["sha256"], c["symbols"] = N, k, hsh.hexdigest(), symbols
+
+
+# ---------------------------------------------------------------------------
 # driver
 # ---------------------------------------------------------------------------
 
@@ -3371,6 +3530,9 @@ def run(path, write=None, log=None, table_dir=None, skip=()):
     elif kind == ZS_KIND:
         checks, post, build = ZS_CHECKS, POST_CHECKS + KIND_POST_CHECKS, assemble_zerosum
         say("certificate %s: %s, t = %d, v = %d, k = t + 1" % (path, kind, c["t"], c["v"]))
+    elif kind == PSL_KIND:
+        checks, post, build = PSL_CHECKS, POST_CHECKS + KIND_POST_CHECKS, assemble_pslpair
+        say("certificate %s: %s, t = 3, v = %d, q = %d, %d columns of %d" % (path, kind, c["v"], c["q"], c["exp_k"], c["q"] + 1))
     elif kind == ROUX_KIND:
         checks, post, build = ROUX_CHECKS, POST_CHECKS + KIND_POST_CHECKS, assemble_roux
         say("certificate %s: %s, t = %d, v = %d, h = %d, ingredients %s"

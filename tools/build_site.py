@@ -1584,7 +1584,8 @@ nb.forEach(function(n,i){J('t'+n[1]+'/v'+n[3]+'.json').then(function(dd){var y=r
                   "derive-1": "Derived array", "product-1": "Direct product", "product-ctj-1": "Product with constant rows (Colbourn and Torres-Jimenez 2013, Corollary 4.3)",
                   "sms51-1": "Shokri, Moura and Stevens, Theorem 5.1", "sms65-1": "Shokri, Moura and Stevens, Theorem 6.2",
                   "sm-xplication-1": "Shokri and Moura, x-plication", "roux-1": "Roux-type doubling (Martirosyan and Colbourn 2005, Corollary 2.2)",
-                  "weightclass-1": "Weight classes, checked by their symmetry", "zerosum-1": "Zero-sum orthogonal array of index one"}
+                  "weightclass-1": "Weight classes, checked by their symmetry", "zerosum-1": "Zero-sum orthogonal array of index one",
+                  "pslpair-1": "Pairs of points under PSL(2, q) (Jayden Ling 2026), checked by its symmetry"}
 
     def cert_page(path, title, kind_dd, dl_url, dl_label, sha_line, steps, intro, t, v, k, n, sha):
         d = path.count("/")

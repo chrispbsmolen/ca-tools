@@ -1,7 +1,7 @@
 # Construction certificates
 
 A construction certificate proves a covering array by its recipe instead of by checking every
-t-set of the array. Fourteen constructions are known to the checker, each with its theorem stated
+t-set of the array. Fifteen constructions are known to the checker, each with its theorem stated
 and proved below. They include Power CZ (`powercz-1`, Colbourn and Zhou 2012), Power CZ with relabelled
 blocks and constant tuples proved by enumeration (`powercz-2`, since 2026-11-03), fusing one symbol
 (`fuse-1`, Colbourn, Keri, Rivas Soriano and Schlage-Puchta 2010, Lemma 3.1), the derived array of
@@ -11,7 +11,7 @@ and `sms65-1`, since 2026-11-10), the strength-3 x-plications of Shokri and Mour
 (`sm-xplication-1`, since 2026-11-10), and the product of Colbourn and Torres-Jimenez that saves one
 row for each constant row of either ingredient (`product-ctj-1`, since 2026-11-11); later sections add
 `roux-1`, `bush-1`, `cyclo-1` and the binary weight-class arrays (`weightclass-1`, since 2026-11-28) and the zero-sum orthogonal
-arrays (`zerosum-1`, since 2026-11-28). Since
+arrays (`zerosum-1`, since 2026-11-28), and Jayden Ling's arrays from PSL(2, q) (`pslpair-1`, since 2026-12-30). Since
 2026-11-02 a certificate is also a submission route (`constructions.csv`, section "The submission
 route" below), and an ingredient may be an array of the table named by its hash (section
 "Ingredients from the table").
@@ -1467,6 +1467,49 @@ beyond the parameters.
 `tools/tests_construction/test_zerosum.py`: for t = 1..4 and v = 2..7 the certificate is valid, the rebuilt
 array passes an exhaustive check and hashes as an independent build; a wrong expected hash is rejected by
 `sha256` alone and a size above the limit by `zs_params`.
+
+## pslpair-1: Jayden Ling's arrays from PSL(2, q), checked exactly up to their symmetry (since 2026-12-30)
+
+The construction is Jayden Ling's (submission `psl-pairs-t3-v6-v16-2026-12`, which gives a proof that it covers).
+For a prime q with q = 3 mod 4 it gives a CA(q(q^2 - 1)/4 + v; 3, q + 1, v) with v = (q + 1)/2. The function
+`jlCA` of Ulrike Groemping's R package CAs builds the same arrays. The checker does not use the proof. It
+computes the coverage, on one column set from each orbit of the array's symmetry. The checker adds no reference of
+its own (REFERENCE is None), so a submission names in builds_on what the construction builds on.
+
+### Format
+
+    {"format": "construction-cert-1", "construction": "pslpair-1", "t": 3, "v": 22, "q": 43,
+     "expected": {"N": 19888, "k": 44, "array_sha256": "..."}}
+
+The columns are the points 0, ..., q - 1 and infinity (the last column) of the projective line over GF(q). The
+map z(x) = -1/x pairs the points, and has no fixed point since -1 is not a square. The symbol of a point is the number
+of its pair, the pairs numbered by their first point. The first v rows are constant, symbol 0 first. Every element of
+PSL(2, q) is x -> s x + b or x -> b - s/(x + d) with s a nonzero square. It gives the row that holds in column x
+the symbol of g(x), and g and zg give the same row, so one of the two is written: for s over the squares in increasing
+order and b = 0, ..., q - 1, first the row of s x + b and then, when 0 < b <= z(b), the rows of b - s/(x + d) for
+d = 0, ..., q - 1. This is the order of `jlCA`. The array is the first k columns.
+
+### The checks
+
+`psl_params` (q a prime with q = 3 mod 4, v = (q + 1)/2, 3 <= k <= q + 1), `psl_symmetry` and `psl_coverage`
+(below), then symbols, N, k, sha256 and the alphabet as for every kind.
+
+### Why it is a covering array
+
+`psl_symmetry` takes the rows as built and applies to their columns x -> x + 1, x -> s x for every square s, and
+x -> -1/x. Each has to give the same rows again, as a multiset. A set of columns and its image under such a map are
+then covered together, and so are any two sets in one orbit of the group the maps generate. `psl_coverage` finds the
+orbits on all C(q + 1, 3) sets of 3 columns by applying the maps, requires that the orbits hold every set, and counts
+the 3-tuples on one set of each orbit: all v^3 have to occur. So every set of 3 columns of the full array is covered,
+and of its first k columns. Nothing about PSL(2, q) is assumed. (It has one orbit on the sets of 3 columns.)
+
+### Tests
+
+`tools/tests_construction/test_pslpair.py`: for q = 3, 7, 11, 19, 23 and 31 the certificate is valid and the array has the rows
+of an independent build from 2 x 2 matrices, and up to q = 23 an exhaustive check passes. For q = 11, 19, 23 and 31 the rows
+are those of Jayden Ling's arrays in `table/arrays`. A wrong q, v, k or hash is rejected, and so are an array with a
+row missing (`psl_symmetry`) and the array without its constant rows, which keeps its symmetry and does not cover
+(`psl_coverage`).
 
 ## The submission route
 
