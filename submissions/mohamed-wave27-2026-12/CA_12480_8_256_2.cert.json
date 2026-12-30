@@ -1,0 +1,133 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 8,
+  "v": 2,
+  "e": 2,
+  "field": {
+    "q": 16,
+    "p": 2,
+    "m": 4,
+    "modulus": [
+      1,
+      1,
+      0,
+      0,
+      1
+    ]
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 2,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 3,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 4,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 5,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 6,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 7,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 8,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 9,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 10,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 11,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 12,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 13,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 14,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": 15,
+        "forbidden": [],
+        "ingredient": "strip"
+      },
+      {
+        "point": "inf",
+        "forbidden": [],
+        "ingredient": "strip"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "9195be0d98e79a62948a1773f95abb71077c877e6888846d5e485a503ab1dd4a",
+      "covers": {
+        "all": true
+      }
+    },
+    "strip": {
+      "file": "ing_strip_t8_v2_q16.txt",
+      "sha256": "05587fa28b1d88effb03a8fc99bb4ca688b558b8c86c28c9d5c4ce859ed08651",
+      "covers": {
+        "weights": [
+          1,
+          7
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 12480,
+    "k": 256,
+    "array_sha256": "a384b511f52f49e3358de05d2611f4506c8a629c9b851afb4d7f1f116868d653"
+  },
+  "notes": "Wave 27 powercz-1 (RS(GF(16), e=2, M=17) with 2 constant rows stripped on 16 blocks) from Ossama Moustafa's table/arrays/CA_736_8_16_2.txt; first verified table entry for t=8, v=2 at k=256."
+}

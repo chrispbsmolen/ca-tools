@@ -1,0 +1,236 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 7,
+  "v": 2,
+  "e": 3,
+  "field": {
+    "q": 25,
+    "p": 5,
+    "m": 2,
+    "modulus": [
+      2,
+      0,
+      1
+    ]
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 10,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 11,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 12,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 13,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 14,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 15,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 16,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 17,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 18,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 19,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 20,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 21,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 22,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 23,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      },
+      {
+        "point": 24,
+        "forbidden": [
+          0,
+          1
+        ],
+        "ingredient": "full"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "5f6e0ff517a6954a1bf889f859213289eac8ee7f219f22d001668e89f128cf2a",
+      "covers": {
+        "all": true
+      }
+    }
+  },
+  "expected": {
+    "N": 16625,
+    "k": 3323,
+    "array_sha256": "0624a0c9f1d2521af18b0c845d23d60955689a4f70f87560279579e56027f64c"
+  },
+  "notes": "Wave 27 powercz-1 (RS(GF(25), e=3, M=25, forbidden=[0, 1]) pure table) from Ossama Moustafa's table/arrays/CA_665_7_23_2.txt; first verified table entry for t=7, v=2 at k=3323."
+}
