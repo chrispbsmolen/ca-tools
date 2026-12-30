@@ -1,0 +1,103 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 7,
+  "v": 2,
+  "e": 2,
+  "field": {
+    "q": 19,
+    "p": 19,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "ingredient": "w2_5"
+      },
+      {
+        "point": 8,
+        "ingredient": "w2_5"
+      },
+      {
+        "point": 9,
+        "ingredient": "w2_5"
+      },
+      {
+        "point": 10,
+        "ingredient": "w2_5"
+      },
+      {
+        "point": 11,
+        "ingredient": "w3_4"
+      },
+      {
+        "point": 12,
+        "ingredient": "w3_4"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "bbe122cac5966277aaf4361a096f2799f1adc047d1637ddea6bad31c768eadbe",
+      "covers": {
+        "all": true
+      }
+    },
+    "w2_5": {
+      "file": "wqa_t7_q19_w25.txt",
+      "sha256": "c8737a06df2510777ad9617200ad63e7ba73cfea3ee7fe913d9767dd3558f671",
+      "covers": {
+        "weights": [
+          2,
+          5
+        ]
+      }
+    },
+    "w3_4": {
+      "file": "wqa_t7_q19_w34.txt",
+      "sha256": "cae9335d3b7e2280f7516847f79cb47241991ba48abb5d2ff771d4bf669896ea",
+      "covers": {
+        "weights": [
+          3,
+          4
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 6466,
+    "k": 361,
+    "array_sha256": "adae3cb76553f70e09376eafcd5f58354f134e776468b5221a8df8e2e38bc39d"
+  },
+  "notes": "Weight-stratified binary powercz-1 over GF(19)^2 (M=13 RS rows): 7x table CA_518_7_19_2.txt (N=518); 4x wt[2,5] (N=492); 2x wt[3,4] (N=436). Quilting blocks built from scratch via short-orbit weighted set cover over 2^4:F_20 x C_2 on 16+2+1 columns (|G|=640)."
+}

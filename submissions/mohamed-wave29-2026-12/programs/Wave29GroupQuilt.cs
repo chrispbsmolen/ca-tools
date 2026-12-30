@@ -1,0 +1,853 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
+
+// Wave29GroupQuilt.cs - Generalized Permutation-Group Short-Orbit Weighted Set Cover Solver (C# 5 / .NET 4.x)
+// Solves binary weight-range quilting arrays WQA(N; t, q, [WLo, WHi]) over ANY signed permutation group G:
+//   1. Generates full finite group G from signed generators (takes index-2 non-complement subgroup if WLo+WHi != T).
+//   2. Partitions (t-subset, needed tuple) pairs into exact G-orbits (Stab(rep)-orbits on t-subset reps).
+//   3. Enumerates ALL short row orbits fixed by cyclic & 2-generator subgroups of G, plus sampled free orbits.
+//   4. Solves minimum-row-count Weighted Set Cover via multi-start ratio greedy + PAWS-style element-weighted local search.
+//   5. Independently verifies all C(q, t) t-subsets exhaustively without using symmetry.
+class Wave29GroupQuilt
+{
+    struct GElm
+    {
+        public byte Comp;
+        public byte[] Img; // newRow[Img[c]] = row[c] ^ Comp
+    }
+
+    struct CandOrbit
+    {
+        public ulong CanonMask;
+        public int Cost; // number of rows in orbit
+        public ulong[] Rows;
+        public int[] Covers; // sorted unique universe IDs
+    }
+
+    static int T, Q, WLo, WHi, Vpow;
+    static bool[] Need;
+    static int[] Popcnt;
+    static int NeedPerSet;
+
+    static int NumAllSets;
+    static int[] AllSetCols;
+    static int genIdx;
+    static int[] genCur;
+
+    static void GenAllSets(int pos, int start)
+    {
+        if (pos == T)
+        {
+            int b = genIdx * T;
+            for (int i = 0; i < T; i++) AllSetCols[b + i] = genCur[i];
+            genIdx++;
+            return;
+        }
+        for (int c = start; c <= Q - (T - pos); c++) { genCur[pos] = c; GenAllSets(pos + 1, c + 1); }
+    }
+
+    static void BuildAllSets()
+    {
+        long comb = 1;
+        for (int i = 0; i < T; i++) comb = comb * (Q - i) / (i + 1);
+        NumAllSets = (int)comb;
+        AllSetCols = new int[NumAllSets * T];
+        genIdx = 0; genCur = new int[T];
+        GenAllSets(0, 0);
+    }
+
+    static long PackSet(int[] cols, int off)
+    {
+        long key = 0;
+        for (int i = 0; i < T; i++) key = (key << 6) | (uint)cols[off + i];
+        return key;
+    }
+
+    static string KeyG(GElm g)
+    {
+        char[] ch = new char[Q + 1];
+        ch[0] = (char)('0' + g.Comp);
+        for (int i = 0; i < Q; i++) ch[i + 1] = (char)(33 + g.Img[i]);
+        return new string(ch);
+    }
+
+    static GElm MulG(GElm g2, GElm g1) // g2 after g1
+    {
+        byte[] img = new byte[Q];
+        for (int c = 0; c < Q; c++) img[c] = g2.Img[g1.Img[c]];
+        return new GElm { Comp = (byte)(g1.Comp ^ g2.Comp), Img = img };
+    }
+
+    static List<GElm> ExpandGroup(List<GElm> gens, bool allowComp, int maxOrder)
+    {
+        byte[] idImg = new byte[Q];
+        for (int i = 0; i < Q; i++) idImg[i] = (byte)i;
+        GElm id = new GElm { Comp = 0, Img = idImg };
+        var seen = new HashSet<string>();
+        var list = new List<GElm>();
+        seen.Add(KeyG(id));
+        list.Add(id);
+
+        int head = 0;
+        while (head < list.Count)
+        {
+            GElm cur = list[head++];
+            for (int gi = 0; gi < gens.Count; gi++)
+            {
+                GElm nxt = MulG(gens[gi], cur);
+                if (seen.Add(KeyG(nxt)))
+                {
+                    list.Add(nxt);
+                    if (list.Count > maxOrder)
+                        throw new Exception("Group order exceeds maxOrder=" + maxOrder);
+                }
+            }
+        }
+        if (!allowComp)
+        {
+            var even = new List<GElm>();
+            foreach (var g in list) if (g.Comp == 0) even.Add(g);
+            return even;
+        }
+        return list;
+    }
+
+    static ulong ApplyG(GElm g, ulong mask)
+    {
+        ulong outM = 0;
+        byte[] img = g.Img;
+        for (int c = 0; c < Q; c++)
+        {
+            ulong bit = (mask >> c) & 1UL;
+            if ((bit ^ g.Comp) != 0) outM |= (1UL << img[c]);
+        }
+        return outM;
+    }
+
+    static int RowWeight(ulong mask)
+    {
+        int w = 0;
+        while (mask != 0) { mask &= mask - 1; w++; }
+        return w;
+    }
+
+    static ulong ExpandOrbit(List<GElm> G, ulong starter, int maxOrb, out ulong[] rows)
+    {
+        var set = new HashSet<ulong>();
+        ulong minM = ulong.MaxValue;
+        for (int i = 0; i < G.Count; i++)
+        {
+            ulong m = ApplyG(G[i], starter);
+            if (set.Add(m))
+            {
+                if (m < minM) minM = m;
+                if (set.Count > maxOrb) { rows = null; return ulong.MaxValue; }
+            }
+        }
+        rows = new ulong[set.Count];
+        int k = 0;
+        foreach (ulong m in set) rows[k++] = m;
+        return minM;
+    }
+
+    // Signed union-find for finding rows fixed by a subgroup H generated by gensH
+    static bool TryFixedRowOrbits(List<GElm> gensH, out int[] orbId, out int[] orbSign, out int numOrbs)
+    {
+        int[] par = new int[Q];
+        int[] parS = new int[Q];
+        for (int i = 0; i < Q; i++) { par[i] = i; parS[i] = 0; }
+
+        Func<int, int> find = null;
+        find = delegate (int x)
+        {
+            if (par[x] == x) return x;
+            int r = find(par[x]);
+            parS[x] ^= parS[par[x]];
+            par[x] = r;
+            return r;
+        };
+
+        for (int gi = 0; gi < gensH.Count; gi++)
+        {
+            GElm g = gensH[gi];
+            for (int c = 0; c < Q; c++)
+            {
+                int u = c, v = g.Img[c], w = g.Comp;
+                int ru = find(u), rv = find(v);
+                int su = parS[u], sv = parS[v];
+                if (ru == rv)
+                {
+                    if ((su ^ sv) != w) { orbId = null; orbSign = null; numOrbs = 0; return false; }
+                }
+                else
+                {
+                    par[rv] = ru;
+                    parS[rv] = su ^ sv ^ w;
+                }
+            }
+        }
+
+        var rootToId = new Dictionary<int, int>();
+        orbId = new int[Q];
+        orbSign = new int[Q];
+        numOrbs = 0;
+        for (int c = 0; c < Q; c++)
+        {
+            int r = find(c);
+            int id;
+            if (!rootToId.TryGetValue(r, out id)) { id = numOrbs++; rootToId[r] = id; }
+            orbId[c] = id;
+            orbSign[c] = parS[c];
+        }
+        return true;
+    }
+
+    static bool VerifyExactAll(List<ulong> rows)
+    {
+        int N = rows.Count;
+        bool[] seen = new bool[Vpow];
+        int[] touched = new int[N];
+        for (int m = 0; m < NumAllSets; m++)
+        {
+            int b = m * T;
+            for (int r = 0; r < N; r++)
+            {
+                ulong row = rows[r];
+                int code = 0;
+                for (int p = 0; p < T; p++) code = (code << 1) | (int)((row >> AllSetCols[b + p]) & 1UL);
+                seen[code] = true;
+                touched[r] = code;
+            }
+            for (int code = 0; code < Vpow; code++)
+                if (Need[code] && !seen[code]) return false;
+            for (int r = 0; r < N; r++) seen[touched[r]] = false;
+        }
+        return true;
+    }
+
+    static void Main(string[] args)
+    {
+        // Args: t q wLo wHi genFile outPath [maxOrb=400] [wscSec=10] [seed=42]
+        if (args.Length < 6)
+        {
+            Console.WriteLine("Usage: Wave29GroupQuilt.exe t q wLo wHi genFile outPath [maxOrb=400] [wscSec=10] [seed=42]");
+            Environment.Exit(2);
+        }
+        T = int.Parse(args[0]);
+        Q = int.Parse(args[1]);
+        WLo = int.Parse(args[2]);
+        WHi = int.Parse(args[3]);
+        string genFile = args[4];
+        string outPath = args[5];
+        int maxOrb = args.Length > 6 ? int.Parse(args[6]) : 400;
+        double wscSec = args.Length > 7 ? double.Parse(args[7]) : 10.0;
+        int seed = args.Length > 8 ? int.Parse(args[8]) : 42;
+
+        var totalSw = Stopwatch.StartNew();
+        Vpow = 1 << T;
+        Popcnt = new int[Vpow];
+        Need = new bool[Vpow];
+        NeedPerSet = 0;
+        for (int c = 0; c < Vpow; c++)
+        {
+            int pc = 0, x = c;
+            while (x > 0) { pc += x & 1; x >>= 1; }
+            Popcnt[c] = pc;
+            if (pc >= WLo && pc <= WHi) { Need[c] = true; NeedPerSet++; }
+        }
+
+        // Load generators
+        var gens = new List<GElm>();
+        foreach (string line in File.ReadAllLines(genFile))
+        {
+            string s = line.Trim();
+            if (s.Length == 0 || s.StartsWith("#")) continue;
+            string[] toks = s.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            int off = (toks[0] == "generator") ? 1 : 0;
+            if (toks.Length - off != Q + 1) throw new Exception("Bad generator line: " + s);
+            byte comp = (byte)int.Parse(toks[off]);
+            byte[] img = new byte[Q];
+            for (int i = 0; i < Q; i++) img[i] = (byte)int.Parse(toks[off + 1 + i]);
+            gens.Add(new GElm { Comp = comp, Img = img });
+        }
+
+        bool allowComp = (WLo + WHi == T);
+        var G = ExpandGroup(gens, allowComp, 60000);
+        Console.WriteLine(string.Format("[GRP] t={0} q={1} wt=[{2},{3}] | |G|={4} (allowComp={5}) | gens={6}",
+            T, Q, WLo, WHi, G.Count, allowComp ? 1 : 0, gens.Count));
+
+        // 1. Build all t-subsets and partition into G-orbits
+        BuildAllSets();
+        var keyToIdx = new Dictionary<long, int>(NumAllSets);
+        for (int m = 0; m < NumAllSets; m++) keyToIdx[PackSet(AllSetCols, m * T)] = m;
+
+        bool[] vis = new bool[NumAllSets];
+        var reps = new List<int[]>();
+        int[] imgBuf = new int[T];
+        for (int m = 0; m < NumAllSets; m++)
+        {
+            if (vis[m]) continue;
+            int[] rep = new int[T];
+            for (int p = 0; p < T; p++) rep[p] = AllSetCols[m * T + p];
+            for (int gi = 0; gi < G.Count; gi++)
+            {
+                byte[] gimg = G[gi].Img;
+                for (int p = 0; p < T; p++) imgBuf[p] = gimg[rep[p]];
+                Array.Sort(imgBuf);
+                vis[keyToIdx[PackSet(imgBuf, 0)]] = true;
+            }
+            reps.Add(rep);
+        }
+        int nReps = reps.Count;
+
+        // 2. For each rep, compute Stab(rep)-orbits of needed tuples -> Universe IDs 0..U-1
+        int[] repTupleUid = new int[nReps * Vpow];
+        for (int i = 0; i < repTupleUid.Length; i++) repTupleUid[i] = -1;
+        int U = 0;
+        int[] posOfCol = new int[Q];
+        for (int ri = 0; ri < nReps; ri++)
+        {
+            int[] rep = reps[ri];
+            for (int c = 0; c < Q; c++) posOfCol[c] = -1;
+            for (int p = 0; p < T; p++) posOfCol[rep[p]] = p;
+
+            // Collect induced stabilizer maps (comp, bitPerm[0..T-1])
+            var stabComp = new List<byte>();
+            var stabPerm = new List<byte[]>();
+            for (int gi = 0; gi < G.Count; gi++)
+            {
+                byte[] gimg = G[gi].Img;
+                bool ok = true;
+                byte[] bp = new byte[T];
+                for (int p = 0; p < T; p++)
+                {
+                    int np = posOfCol[gimg[rep[p]]];
+                    if (np < 0) { ok = false; break; }
+                    bp[p] = (byte)np;
+                }
+                if (ok) { stabComp.Add(G[gi].Comp); stabPerm.Add(bp); }
+            }
+
+            int bo = ri * Vpow;
+            for (int code = 0; code < Vpow; code++)
+            {
+                if (!Need[code] || repTupleUid[bo + code] != -1) continue;
+                int uid = U++;
+                for (int si = 0; si < stabPerm.Count; si++)
+                {
+                    byte[] bp = stabPerm[si];
+                    int sc = stabComp[si];
+                    int ncode = 0;
+                    for (int p = 0; p < T; p++)
+                    {
+                        int bit = ((code >> (T - 1 - p)) & 1) ^ sc;
+                        if (bit != 0) ncode |= (1 << (T - 1 - bp[p]));
+                    }
+                    repTupleUid[bo + ncode] = uid;
+                }
+            }
+        }
+        Console.WriteLine(string.Format("[UNIV] nReps={0}/{1} | Universe U={2:N0} ({3:F2}s)",
+            nReps, NumAllSets, U, totalSw.Elapsed.TotalSeconds));
+
+        // 3. Enumerate candidate short orbits via fixed-point subgroups + random sampling
+        var rng = new Random(seed);
+        var candMap = new Dictionary<ulong, ulong[]>();
+        int minRowW = WLo;
+        int maxRowW = Q - (T - WHi);
+        if (WLo > 0 && minRowW < 1) minRowW = 1;
+        if (WHi < T && maxRowW > Q - 1) maxRowW = Q - 1;
+
+        Action<ulong> tryAddStarter = delegate (ulong st)
+        {
+            int rw = RowWeight(st);
+            if (rw < minRowW || rw > maxRowW) return;
+            // Quick check if st itself is already in candMap (not canonical, so expand)
+            ulong[] rows;
+            ulong canon = ExpandOrbit(G, st, maxOrb, out rows);
+            if (rows != null && !candMap.ContainsKey(canon))
+                candMap[canon] = rows;
+        };
+
+        // 3a. Cyclic subgroups <g> for all non-identity elements (sample up to 400 distinct elements if |G| large)
+        var nonId = new List<GElm>();
+        for (int i = 1; i < G.Count; i++) nonId.Add(G[i]);
+        // Shuffle nonId
+        for (int i = nonId.Count - 1; i > 0; i--)
+        {
+            int j = rng.Next(i + 1);
+            GElm tmp = nonId[i]; nonId[i] = nonId[j]; nonId[j] = tmp;
+        }
+
+        // Deduplicate signed-orbit partitions so we don't enumerate the same subspace twice!
+        var seenSubspaces = new HashSet<string>();
+        Action<List<GElm>, int> exploreSubgroup = delegate (List<GElm> hgens, int maxRand)
+        {
+            int[] oid, osign;
+            int nO;
+            if (!TryFixedRowOrbits(hgens, out oid, out osign, out nO)) return;
+            if (nO == 0 || nO >= Q) return;
+            var sb = new StringBuilder(Q * 3);
+            for (int c = 0; c < Q; c++) { sb.Append((char)(33 + oid[c])); sb.Append((char)('0' + osign[c])); }
+            if (!seenSubspaces.Add(sb.ToString())) return;
+
+            if (nO <= 11)
+            {
+                int lim = 1 << nO;
+                for (int mask = 0; mask < lim; mask++)
+                {
+                    ulong row = 0;
+                    for (int c = 0; c < Q; c++)
+                    {
+                        int bit = ((mask >> oid[c]) & 1) ^ osign[c];
+                        if (bit != 0) row |= (1UL << c);
+                    }
+                    tryAddStarter(row);
+                }
+            }
+            else if (nO <= 16)
+            {
+                // Sample across balanced & skewed densities!
+                for (int s = 0; s < maxRand; s++)
+                {
+                    double p = (double)(WLo + rng.NextDouble() * Math.Max(0.5, WHi - WLo)) / T;
+                    int mask = 0;
+                    for (int b = 0; b < nO; b++) if (rng.NextDouble() < p) mask |= (1 << b);
+                    ulong row = 0;
+                    for (int c = 0; c < Q; c++)
+                    {
+                        int bit = ((mask >> oid[c]) & 1) ^ osign[c];
+                        if (bit != 0) row |= (1UL << c);
+                    }
+                    tryAddStarter(row);
+                }
+            }
+        };
+
+        int maxCyclic = Math.Min(nonId.Count, 800);
+        for (int i = 0; i < maxCyclic; i++)
+            exploreSubgroup(new List<GElm> { nonId[i] }, 80);
+
+        // 3b. 2-generator subgroups <g1, g2> to find very short orbits (stabilizers of order >= 4..100+)!
+        int pairPool = Math.Min(nonId.Count, 300);
+        for (int t2 = 0; t2 < 1200; t2++)
+        {
+            GElm g1 = nonId[rng.Next(pairPool)];
+            GElm g2 = nonId[rng.Next(pairPool)];
+            exploreSubgroup(new List<GElm> { g1, g2 }, 60);
+        }
+
+        // 3c. 3-generator subgroups for very large groups (|G| >= 600)
+        if (G.Count >= 600)
+        {
+            for (int t3 = 0; t3 < 1000; t3++)
+            {
+                GElm g1 = nonId[rng.Next(pairPool)];
+                GElm g2 = nonId[rng.Next(pairPool)];
+                GElm g3 = nonId[rng.Next(pairPool)];
+                exploreSubgroup(new List<GElm> { g1, g2, g3 }, 40);
+            }
+        }
+
+        // 3d. Random free orbits if |G| <= maxOrb
+        if (G.Count <= maxOrb)
+        {
+            int nFree = 1500;
+            for (int i = 0; i < nFree; i++)
+            {
+                int targetW = minRowW + (i % Math.Max(1, maxRowW - minRowW + 1));
+                byte[] bits = new byte[Q];
+                for (int c = 0; c < targetW; c++) bits[c] = 1;
+                for (int c = Q - 1; c > 0; c--) { int j = rng.Next(c + 1); byte tmp = bits[c]; bits[c] = bits[j]; bits[j] = tmp; }
+                ulong row = 0;
+                for (int c = 0; c < Q; c++) if (bits[c] != 0) row |= (1UL << c);
+                tryAddStarter(row);
+            }
+        }
+
+        Console.WriteLine(string.Format("[ORBS] Found {0:N0} distinct orbits (size<={1}) from {2} subspaces ({3:F2}s)",
+            candMap.Count, maxOrb, seenSubspaces.Count, totalSw.Elapsed.TotalSeconds));
+
+        // 4. Evaluate coverage of every candidate orbit in parallel
+        var candKeys = new List<ulong>(candMap.Keys);
+        int nRaw = candKeys.Count;
+        var rawCands = new CandOrbit[nRaw];
+        int[] repFlat = new int[nReps * T];
+        for (int ri = 0; ri < nReps; ri++)
+            for (int p = 0; p < T; p++) repFlat[ri * T + p] = reps[ri][p];
+
+        Parallel.For(0, nRaw, () => new int[U], (ci, stState, stampBuf) =>
+        {
+            ulong key = candKeys[ci];
+            ulong[] rows = candMap[key];
+            int stamp = ci + 1;
+            var hit = new List<int>(256);
+            for (int r = 0; r < rows.Length; r++)
+            {
+                ulong row = rows[r];
+                for (int ri = 0; ri < nReps; ri++)
+                {
+                    int rb = ri * T;
+                    int code = 0;
+                    for (int p = 0; p < T; p++) code = (code << 1) | (int)((row >> repFlat[rb + p]) & 1UL);
+                    int uid = repTupleUid[ri * Vpow + code];
+                    if (uid >= 0 && stampBuf[uid] != stamp)
+                    {
+                        stampBuf[uid] = stamp;
+                        hit.Add(uid);
+                    }
+                }
+            }
+            rawCands[ci] = new CandOrbit { CanonMask = key, Cost = rows.Length, Rows = rows, Covers = hit.ToArray() };
+            return stampBuf;
+        }, _ => { });
+
+        // Filter non-empty orbits & build element->orbits inverted index
+        var cands = new List<CandOrbit>(nRaw);
+        for (int i = 0; i < nRaw; i++)
+            if (rawCands[i].Covers.Length > 0) cands.Add(rawCands[i]);
+        int nC = cands.Count;
+
+        var elemToOrbsList = new List<int>[U];
+        for (int u = 0; u < U; u++) elemToOrbsList[u] = new List<int>();
+        for (int ci = 0; ci < nC; ci++)
+        {
+            int[] covs = cands[ci].Covers;
+            for (int j = 0; j < covs.Length; j++) elemToOrbsList[covs[j]].Add(ci);
+        }
+        int[][] elemToOrbs = new int[U][];
+        int uncovable = 0;
+        for (int u = 0; u < U; u++)
+        {
+            elemToOrbs[u] = elemToOrbsList[u].ToArray();
+            if (elemToOrbs[u].Length == 0) uncovable++;
+        }
+        if (uncovable > 0)
+        {
+            Console.WriteLine(string.Format("[WARN] {0}/{1} universe elements uncovered by candidate pool! Increase maxOrb.", uncovable, U));
+            Environment.Exit(3);
+        }
+        Console.WriteLine(string.Format("[EVAL] {0:N0} useful orbits cover 100% of U={1:N0} ({2:F2}s)",
+            nC, U, totalSw.Elapsed.TotalSeconds));
+
+        // 5. Multi-start Greedy + Element-Weighted Local Search (WSC-LS)
+        var wscSw = Stopwatch.StartNew();
+        int bestCost = int.MaxValue;
+        List<int> bestSol = null;
+
+        int[] ec = new int[U];
+        double[] ew = new double[U];
+        for (int u = 0; u < U; u++) ew[u] = 1.0;
+
+        // 5a. 16 randomized ratio-greedy starts (first is pure deterministic greedy)
+        int[] uncovList = new int[U];
+        int[] uncovPos = new int[U];
+        for (int gRun = 0; gRun < 16; gRun++)
+        {
+            Array.Clear(ec, 0, U);
+            int nUncov = U;
+            for (int u = 0; u < U; u++) { uncovList[u] = u; uncovPos[u] = u; }
+            var sol = new List<int>();
+            int cost = 0;
+            bool[] inSol = new bool[nC];
+            int[] gain = new int[nC];
+            for (int ci = 0; ci < nC; ci++) gain[ci] = cands[ci].Covers.Length;
+
+            while (nUncov > 0)
+            {
+                int bestCi = -1;
+                double bestScore = -1.0;
+                if (gRun == 0 || nC <= 2000)
+                {
+                    for (int ci = 0; ci < nC; ci++)
+                    {
+                        if (inSol[ci] || gain[ci] == 0) continue;
+                        double sc = (double)gain[ci] / cands[ci].Cost;
+                        if (gRun > 0) sc *= (0.85 + 0.30 * rng.NextDouble());
+                        if (sc > bestScore) { bestScore = sc; bestCi = ci; }
+                    }
+                }
+                else
+                {
+                    // Pick an uncovered element and evaluate all orbits covering it + top samples
+                    int pickU = uncovList[rng.Next(nUncov)];
+                    int[] eorbs = elemToOrbs[pickU];
+                    for (int k = 0; k < eorbs.Length; k++)
+                    {
+                        int ci = eorbs[k];
+                        if (inSol[ci] || gain[ci] == 0) continue;
+                        double sc = (double)gain[ci] / cands[ci].Cost * (0.90 + 0.20 * rng.NextDouble());
+                        if (sc > bestScore) { bestScore = sc; bestCi = ci; }
+                    }
+                }
+                if (bestCi < 0) break;
+                inSol[bestCi] = true;
+                sol.Add(bestCi);
+                cost += cands[bestCi].Cost;
+                int[] covs = cands[bestCi].Covers;
+                for (int j = 0; j < covs.Length; j++)
+                {
+                    int u = covs[j];
+                    if (ec[u] == 0)
+                    {
+                        // Remove u from uncovList
+                        int p = uncovPos[u];
+                        int lastU = uncovList[--nUncov];
+                        uncovList[p] = lastU;
+                        uncovPos[lastU] = p;
+                        // Decrement gain of all orbits covering u
+                        int[] eo = elemToOrbs[u];
+                        for (int k = 0; k < eo.Length; k++) gain[eo[k]]--;
+                    }
+                    ec[u]++;
+                }
+            }
+            // Redundancy prune (largest cost first!)
+            sol.Sort((a, b) => cands[b].Cost.CompareTo(cands[a].Cost));
+            for (int si = 0; si < sol.Count; )
+            {
+                int ci = sol[si];
+                int[] covs = cands[ci].Covers;
+                bool red = true;
+                for (int j = 0; j < covs.Length; j++) if (ec[covs[j]] <= 1) { red = false; break; }
+                if (red)
+                {
+                    for (int j = 0; j < covs.Length; j++) ec[covs[j]]--;
+                    cost -= cands[ci].Cost;
+                    sol.RemoveAt(si);
+                }
+                else si++;
+            }
+            if (cost < bestCost)
+            {
+                bestCost = cost;
+                bestSol = new List<int>(sol);
+                Console.WriteLine(string.Format("  [GREEDY #{0}] N={1} ({2} orbits)", gRun, bestCost, bestSol.Count));
+            }
+        }
+
+        // 5b. Fast Incremental Element-Weighted Local Search (Drop-k + Incremental-wgain Re-cover + PAWS bumps)
+        if (wscSec > 0.1 && bestSol != null)
+        {
+            var curSol = new List<int>(bestSol);
+            int curCost = bestCost;
+            bool[] inSol = new bool[nC];
+            Array.Clear(ec, 0, U);
+            foreach (int ci in curSol)
+            {
+                inSol[ci] = true;
+                foreach (int u in cands[ci].Covers) ec[u]++;
+            }
+
+            // Dynamic element weights & incremental wgain[ci] = sum_{u in Covers[ci], ec[u]==0} ewt[u]
+            int[] ewt = new int[U];
+            for (int u = 0; u < U; u++) ewt[u] = 1;
+            long[] wgain = new long[nC]; // starts at 0 because all ec[u] >= 1!
+            int[] tabuAdd = new int[nC];
+            int iter = 0;
+            int noImp = 0;
+            var curUncov = new List<int>(512);
+            int[] uPos = new int[U];
+            for (int u = 0; u < U; u++) uPos[u] = -1;
+
+            Action<int> markUncov = delegate (int u)
+            {
+                uPos[u] = curUncov.Count;
+                curUncov.Add(u);
+                int w = ewt[u];
+                int[] eo = elemToOrbs[u];
+                for (int k = 0; k < eo.Length; k++) wgain[eo[k]] += w;
+            };
+            Action<int> markCov = delegate (int u)
+            {
+                int p = uPos[u];
+                int last = curUncov[curUncov.Count - 1];
+                curUncov[p] = last;
+                uPos[last] = p;
+                curUncov.RemoveAt(curUncov.Count - 1);
+                uPos[u] = -1;
+                int w = ewt[u];
+                int[] eo = elemToOrbs[u];
+                for (int k = 0; k < eo.Length; k++) wgain[eo[k]] -= w;
+            };
+
+            while (wscSw.Elapsed.TotalSeconds < wscSec)
+            {
+                iter++;
+                if (curSol.Count <= 1) break;
+
+                // Restart from bestSol if drifted too far
+                if (noImp > 800)
+                {
+                    curSol = new List<int>(bestSol);
+                    curCost = bestCost;
+                    Array.Clear(inSol, 0, nC);
+                    Array.Clear(ec, 0, U);
+                    Array.Clear(wgain, 0, nC);
+                    for (int i = 0; i < curUncov.Count; i++) uPos[curUncov[i]] = -1;
+                    curUncov.Clear();
+                    foreach (int ci in curSol)
+                    {
+                        inSol[ci] = true;
+                        foreach (int u in cands[ci].Covers) ec[u]++;
+                    }
+                    noImp = 0;
+                }
+
+                // Drop 1..3 orbits (biased toward high cost / small unique weight)
+                int dropK = Math.Min(curSol.Count, 1 + rng.Next(3));
+                for (int d = 0; d < dropK; d++)
+                {
+                    int pickSi = -1;
+                    double bestDropSc = -1.0;
+                    for (int si = 0; si < curSol.Count; si++)
+                    {
+                        int ci = curSol[si];
+                        int[] covs = cands[ci].Covers;
+                        long uw = 0;
+                        for (int j = 0; j < covs.Length; j++) if (ec[covs[j]] == 1) uw += ewt[covs[j]];
+                        double sc = (double)cands[ci].Cost / (uw + 1.0) * (0.5 + 1.0 * rng.NextDouble());
+                        if (sc > bestDropSc) { bestDropSc = sc; pickSi = si; }
+                    }
+                    int dropCi = curSol[pickSi];
+                    curSol.RemoveAt(pickSi);
+                    inSol[dropCi] = false;
+                    curCost -= cands[dropCi].Cost;
+                    tabuAdd[dropCi] = iter + 3 + rng.Next(5);
+                    int[] dcovs = cands[dropCi].Covers;
+                    for (int j = 0; j < dcovs.Length; j++)
+                    {
+                        int u = dcovs[j];
+                        ec[u]--;
+                        if (ec[u] == 0) markUncov(u);
+                    }
+                }
+
+                // Re-cover curUncov in O(|elemToOrbs[pickU]|) using incremental wgain!
+                while (curUncov.Count > 0)
+                {
+                    int pickU = curUncov[rng.Next(curUncov.Count)];
+                    int[] eorbs = elemToOrbs[pickU];
+                    int bestCi = -1;
+                    double bestSc = -1.0;
+                    int bestNonTabu = -1;
+                    double bestNonTabuSc = -1.0;
+
+                    for (int k = 0; k < eorbs.Length; k++)
+                    {
+                        int ci = eorbs[k];
+                        if (inSol[ci]) continue;
+                        double sc = (double)wgain[ci] / cands[ci].Cost;
+                        if (curCost + cands[ci].Cost < bestCost) sc *= 1.40;
+                        sc *= (0.94 + 0.12 * rng.NextDouble());
+                        if (sc > bestSc) { bestSc = sc; bestCi = ci; }
+                        if (tabuAdd[ci] < iter && sc > bestNonTabuSc) { bestNonTabuSc = sc; bestNonTabu = ci; }
+                    }
+                    int addCi = (bestNonTabu >= 0) ? bestNonTabu : bestCi;
+                    if (addCi < 0) break;
+
+                    inSol[addCi] = true;
+                    curSol.Add(addCi);
+                    curCost += cands[addCi].Cost;
+                    int[] acovs = cands[addCi].Covers;
+                    for (int j = 0; j < acovs.Length; j++)
+                    {
+                        int u = acovs[j];
+                        if (ec[u] == 0) markCov(u);
+                        ec[u]++;
+                    }
+
+                    // Bump weights of still-uncovered elements if exceeding bestCost
+                    if (curCost >= bestCost && curUncov.Count > 0)
+                    {
+                        for (int i = 0; i < curUncov.Count; i++)
+                        {
+                            int u = curUncov[i];
+                            if (ewt[u] < 10000)
+                            {
+                                ewt[u]++;
+                                int[] eo = elemToOrbs[u];
+                                for (int k = 0; k < eo.Length; k++) wgain[eo[k]]++;
+                            }
+                        }
+                    }
+                }
+
+                // Prune any redundant orbits (largest cost first)
+                curSol.Sort((a, b) => cands[b].Cost.CompareTo(cands[a].Cost));
+                for (int si = 0; si < curSol.Count; )
+                {
+                    int ci = curSol[si];
+                    int[] covs = cands[ci].Covers;
+                    bool red = true;
+                    for (int j = 0; j < covs.Length; j++) if (ec[covs[j]] <= 1) { red = false; break; }
+                    if (red)
+                    {
+                        for (int j = 0; j < covs.Length; j++) ec[covs[j]]--;
+                        curCost -= cands[ci].Cost;
+                        inSol[ci] = false;
+                        curSol.RemoveAt(si);
+                    }
+                    else si++;
+                }
+
+                if (curCost < bestCost)
+                {
+                    bestCost = curCost;
+                    bestSol = new List<int>(curSol);
+                    noImp = 0;
+                    Console.WriteLine(string.Format("  [WSC iter={0}] IMPROVED N={1} ({2} orbits, t={3:F2}s)",
+                        iter, bestCost, bestSol.Count, wscSw.Elapsed.TotalSeconds));
+                }
+                else
+                {
+                    noImp++;
+                }
+
+                // Periodic weight decay (all ec[u] >= 1 here so wgain is all 0!)
+                if ((iter & 511) == 0)
+                {
+                    for (int u = 0; u < U; u++) if (ewt[u] > 1) ewt[u] = (ewt[u] + 1) >> 1;
+                }
+            }
+            Console.WriteLine(string.Format("[WSC] Done {0} iters -> best N={1} ({2} orbits, {3:F2}s)",
+                iter, bestCost, bestSol.Count, wscSw.Elapsed.TotalSeconds));
+        }
+
+        // 6. Expand bestSol rows and independently verify from scratch
+        var outRows = new List<ulong>(bestCost);
+        var dedup = new HashSet<ulong>();
+        foreach (int ci in bestSol)
+            foreach (ulong r in cands[ci].Rows)
+                if (dedup.Add(r)) outRows.Add(r);
+
+        if (!VerifyExactAll(outRows))
+        {
+            Console.WriteLine("FATAL: INDEPENDENT EXACT VERIFICATION FAILED!");
+            Environment.Exit(1);
+        }
+
+        var outSb = new StringBuilder(outRows.Count * (Q * 2 + 1));
+        foreach (ulong r in outRows)
+        {
+            for (int c = 0; c < Q; c++)
+            {
+                if (c > 0) outSb.Append(' ');
+                outSb.Append((r >> c) & 1UL);
+            }
+            outSb.Append('\n');
+        }
+        byte[] raw = Encoding.ASCII.GetBytes(outSb.ToString());
+        File.WriteAllBytes(outPath, raw);
+        string sha;
+        using (var sha256 = SHA256.Create())
+            sha = BitConverter.ToString(sha256.ComputeHash(raw)).Replace("-", "").ToLowerInvariant();
+        Console.WriteLine(string.Format("[DONE] VERIFIED GWQA({0}; t={1}, q={2}, wt=[{3},{4}]) -> {5} ({6} bytes, sha={7}, {8:F2}s)",
+            outRows.Count, T, Q, WLo, WHi, outPath, raw.Length, sha.Substring(0, 12), totalSw.Elapsed.TotalSeconds));
+    }
+}

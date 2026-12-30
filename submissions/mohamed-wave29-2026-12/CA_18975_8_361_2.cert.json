@@ -1,0 +1,129 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 8,
+  "v": 2,
+  "e": 2,
+  "field": {
+    "q": 19,
+    "p": 19,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "ingredient": "full"
+      },
+      {
+        "point": 10,
+        "ingredient": "full"
+      },
+      {
+        "point": 11,
+        "ingredient": "full"
+      },
+      {
+        "point": 12,
+        "ingredient": "full"
+      },
+      {
+        "point": 13,
+        "ingredient": "w3_5"
+      },
+      {
+        "point": 14,
+        "ingredient": "w3_5"
+      },
+      {
+        "point": 15,
+        "ingredient": "w3_4"
+      },
+      {
+        "point": 16,
+        "ingredient": "w4_5"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "c242baaa7c5e100f5a5d5b8ec6b6f6b5e0629ceda7c4e737a8794db4f1ffdbfa",
+      "covers": {
+        "all": true
+      }
+    },
+    "w3_5": {
+      "file": "wqa_t8_q19_w35.txt",
+      "sha256": "9c105206eacc0e3a9869de47c7cb7d9008c3a5b34b4361941c065802367fdc49",
+      "covers": {
+        "weights": [
+          3,
+          5
+        ]
+      }
+    },
+    "w3_4": {
+      "file": "wqa_t8_q19_w34.txt",
+      "sha256": "1371343bf3f62b54f6a53d9bcc01a6dc99b876a561db77760f14b18aaa1dd675",
+      "covers": {
+        "weights": [
+          3,
+          4
+        ]
+      }
+    },
+    "w4_5": {
+      "file": "wqa_t8_q19_w45.txt",
+      "sha256": "0d142959c239c53171011cc96bd9af5556b41755d9eaf623fd6dd7b018773540",
+      "covers": {
+        "weights": [
+          4,
+          5
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 18975,
+    "k": 361,
+    "array_sha256": "f4ee0c9afe10ad7f26320d3f848b3c451199fe20fbcc679ce1829a3e63e2eada"
+  },
+  "notes": "Weight-stratified binary powercz-1 over GF(19)^2 (M=17 RS rows): 13x table CA_1159_8_19_2.txt (N=1159); 2x wt[3,5] (N=1020); 1x wt[3,4] + 1x ~wt[4,5] (N=934 each). Quilting blocks built from scratch via short-orbit weighted set cover over PSL(2,17) on 18+1 columns (|G|=2448) and 2^4:F_20 on 16+2+1 columns (|G|=320)."
+}

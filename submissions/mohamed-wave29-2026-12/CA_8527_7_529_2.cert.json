@@ -1,0 +1,93 @@
+{
+  "format": "construction-cert-1",
+  "construction": "powercz-1",
+  "t": 7,
+  "v": 2,
+  "e": 2,
+  "field": {
+    "q": 23,
+    "p": 23,
+    "m": 1
+  },
+  "family": {
+    "type": "reed-solomon",
+    "rows": [
+      {
+        "point": 0,
+        "ingredient": "full"
+      },
+      {
+        "point": 1,
+        "ingredient": "full"
+      },
+      {
+        "point": 2,
+        "ingredient": "full"
+      },
+      {
+        "point": 3,
+        "ingredient": "full"
+      },
+      {
+        "point": 4,
+        "ingredient": "full"
+      },
+      {
+        "point": 5,
+        "ingredient": "full"
+      },
+      {
+        "point": 6,
+        "ingredient": "full"
+      },
+      {
+        "point": 7,
+        "ingredient": "full"
+      },
+      {
+        "point": 8,
+        "ingredient": "full"
+      },
+      {
+        "point": 9,
+        "ingredient": "full"
+      },
+      {
+        "point": 10,
+        "ingredient": "full"
+      },
+      {
+        "point": 11,
+        "ingredient": "w3_4"
+      },
+      {
+        "point": 12,
+        "ingredient": "w3_4"
+      }
+    ]
+  },
+  "ingredients": {
+    "full": {
+      "table": "5f6e0ff517a6954a1bf889f859213289eac8ee7f219f22d001668e89f128cf2a",
+      "covers": {
+        "all": true
+      }
+    },
+    "w3_4": {
+      "file": "wqa_t7_q23_w34.txt",
+      "sha256": "352a0b792b5a9a19324f43256266ca31a5fdcb1727f5556d53cec8ac83330d6c",
+      "covers": {
+        "weights": [
+          3,
+          4
+        ]
+      }
+    }
+  },
+  "expected": {
+    "N": 8527,
+    "k": 529,
+    "array_sha256": "c888570d810738c83a6fa6f71a57e9022525d3c3a246bde5db5850646b48f5d0"
+  },
+  "notes": "Weight-stratified binary powercz-1 over GF(23)^2 (M=13 RS rows): 11x table CA_665_7_23_2.txt (N=665); 2x wt[3,4] (N=606). Quilting blocks built from scratch via short-orbit weighted set cover over PSL(2,11) on 12+11 columns (|G|=660)."
+}
