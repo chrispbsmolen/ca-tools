@@ -1040,17 +1040,22 @@ class CertBase:
             lst = list(csv.DictReader(git("show", "%s:%s" % (base, CONS_LIST)).splitlines()))
             old = list(csv.DictReader(git("show", "%s:%s" % (base, MANIFEST)).splitlines()))
             changed = git("diff", "--name-only", "-z", base, "--", CONS).split("\0")
+            fams = git("diff", "--name-only", "--diff-filter=a", "-z", base, "--", CERTS).split("\0")
         except (subprocess.CalledProcessError, OSError):
             return
         self.lines = {tuple(sorted(c.items())) for c in lst}
         self.arrays = {m["sha256"] for m in old} ^ {m["sha256"] for m in man}      # stored or removed since base
         self.folders = {os.path.dirname(f) for f in changed if f and os.path.relpath(f, CONS) != "CONSTRUCTIONS.csv"}
+        # a hash family that was there at base and is changed or gone (a new one touches no old certificate)
+        self.families = any(f and os.path.basename(f) != "CERTIFICATES.csv" for f in fams)
         self.ok = True
 
     def unchanged(self, c, path):
         if not self.ok or tuple(sorted(c.items())) not in self.lines:
             return False
         if c["construction"].startswith("roux"):      # its ingredients are rebuilt by what the frame says
+            return False
+        if c["construction"].startswith("ckpart") and self.families:      # it may expand a hash family
             return False
         if os.path.dirname(path) in self.folders:
             return False

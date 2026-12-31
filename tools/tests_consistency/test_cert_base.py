@@ -9,6 +9,8 @@ counts the certificates that check_constructions hands to construction_cert.run.
   - a new line of CONSTRUCTIONS.csv, a changed file in a certificate's folder, a stored array that a certificate
     names added to or removed from MANIFEST.csv: the certificates it touches, and no others
   - a certificate whose ingredients the frame rebuilds (roux-1): always
+  - a certificate that may expand a hash family (ckpart-1): when a family file that was there is changed or gone, and
+    not when one is added
   - a certificate edited without its line: its sha256 no longer matches, and that is a problem
   - cert_code_changed: a revision of another repository is not a change of the code (the fault of 2026-11-29 to
     2026-12-08, when the tests repeated hours of proofs at every call); a real change is
@@ -122,6 +124,28 @@ def main():
         manifest([ING, "b" * 64])
         check(rebuilt(base)[0] == ["three/z.json"], "an array it does not name added: not rebuilt")
         manifest([ING])
+
+        # a hash family that a partial doubling may expand
+        KIND["one/x.json"] = "ckpart-1"
+        os.makedirs(C.CERTS)
+        fam = os.path.join(C.CERTS, "CPHF_a.txt")
+        open(fam, "w").write("1 2 3\n")
+        listing()
+        git("add", "-A")
+        git("commit", "-qm", "a partial doubling and a hash family")
+        base2 = git("rev-parse", "HEAD")
+        check(rebuilt(base2)[0] == ["three/z.json"], "ckpart-1, nothing changed: not rebuilt")
+        open(os.path.join(C.CERTS, "CPHF_b.txt"), "w").write("4 5 6\n")
+        git("add", "-A")
+        check(rebuilt(base2)[0] == ["three/z.json"], "ckpart-1, a hash family added: not rebuilt")
+        open(fam, "w").write("1 2 4\n")
+        check(rebuilt(base2)[0] == ["one/x.json", "three/z.json"], "ckpart-1, a hash family changed: rebuilt")
+        git("rm", "-qf", fam)
+        check(rebuilt(base2)[0] == ["one/x.json", "three/z.json"], "ckpart-1, a hash family gone: rebuilt")
+        KIND["one/x.json"] = "fuse-1"
+        git("reset", "-q", "--hard", base)
+        manifest([ING])
+        listing()
 
         open(os.path.join(C.CONS, "one", "x.json"), "w").write('{"ingredient": "other"}')
         _, probs = rebuilt(base)

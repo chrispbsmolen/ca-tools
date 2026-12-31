@@ -59,6 +59,9 @@ MAX_ENTRIES = 10 ** 9            # N * k rebuilt here in Python (about a minute 
 # (CA(1890050; 4, 626, 25), 1.18 x 10^9 entries, in 32 s, and CA(74425; 3, 16275, 25), 1.21 x 10^9 entries,
 # in 42 s, on the 2-core VM, 2026-11-10), so they get a larger limit
 MAX_ENTRIES_FAST = 2 * 10 ** 9
+# ckpart-1 passes the rows of its hash family through as text, about 3 x 10^7 entries a second
+# (CA(108625; 3, 84314, 25), 9.2 x 10^9 entries, in 286 s on the 2-core VM, 2026-12-31)
+MAX_ENTRIES_STREAM = 10 ** 10
 MAX_CERT_BYTES = 1024 * 1024     # one certificate file
 CROSS_CHECK_SECONDS = 120        # ca_verify also checks the rebuilt array when predicted below this
 STORE_MAX_BYTES = cs.MAX_FILE_BYTES   # a rebuilt array up to this size as text is stored in table/arrays,
@@ -184,7 +187,8 @@ def check_claim(cl, ctx, tmp):
                 declared = json.loads(f.read().decode("utf-8")).get("construction")
         except (OSError, ValueError, AttributeError):
             declared = None
-        limit = MAX_ENTRIES_FAST if declared in ccert.SMS_KINDS + (ccert.SMX_KIND,) else MAX_ENTRIES
+        limit = (MAX_ENTRIES_STREAM if declared == ccert.CKP_KIND else
+                 MAX_ENTRIES_FAST if declared in ccert.SMS_KINDS + (ccert.SMX_KIND,) else MAX_ENTRIES)
         if N * k > limit:
             raise ConError("N k = %d entries is above the %d this route rebuilds; ask the maintainer" % (N * k, limit))
         text_bytes = N * k * (len(str(v - 1)) + 1)

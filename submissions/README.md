@@ -745,7 +745,10 @@ arrays of every vector whose weight lies in a set W, `zerosum-1`, the
 orthogonal array OA(v^t; t, t+1, v) of every t-tuple and its sum mod v, and `pslpair-1`,
 Jayden Ling's strength-3 arrays from PSL(2, q)), the
 theorems and their proofs are in
-`../tools/CONSTRUCTION_CERT.md`.
+`../tools/CONSTRUCTION_CERT.md`. Since 2026-12-31 there is also `ckpart-1`, partial doubling at strength 3
+(Chateauneuf and Kreher 2002, with only some of the columns doubled). Its larger ingredient may be an array
+that the table keeps only as a hash family, so a size with tens of thousands of columns is a certificate of
+a few lines.
 `powercz-2` is Power CZ for binary arrays with a column relabelling per
 block, where the all-0 and all-1 tuples may be proved by an exact
 enumeration done by the checker (with e = 2) instead of by a block
@@ -766,7 +769,7 @@ VERIFIED row of the table whose array is stored in `../table/arrays/`
 (`power-cz2012` for both Power CZ kinds, `fuse-ckrs2010` for fusing, none for the derived array, which has no single source,
 `product-cmmssy2006` for the product, `mobius-sms2025` for both sms kinds, `lfsr-sm2025` for
 `sm-xplication-1`, `pca-ct2013` for `product-ctj-1`, `oa-hss1999` for `zerosum-1`; none for `weightclass-1`, whose weight set may come from
-more than one paper, so name the one yours comes from, and none for `pslpair-1`) is added when it is missing. For
+more than one paper, so name the one yours comes from, none for `pslpair-1`, and `ck-ck2002` for `ckpart-1`) is added when it is missing. For
 example, an array that fuses one symbol of an array of the table is
 
     t,v,k,N,file,source_detail,construction,builds_on,credit,notes

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """construction_cert - check a construction certificate and rebuild the array it proves.
 
-A construction certificate records the recipe of a covering array instead of the array. Fifteen
+A construction certificate records the recipe of a covering array instead of the array. Sixteen
 constructions are known (tools/CONSTRUCTION_CERT.md states each theorem, its hypotheses and the
 proof the checker follows):
 
@@ -47,6 +47,9 @@ proof the checker follows):
   pslpair-1  Jayden Ling's arrays from PSL(2, q), q a prime with q = 3 mod 4, a CA(q(q^2-1)/4 + v; 3, q+1, v)
              with v = (q+1)/2: the points of the projective line paired by x -> -1/x, one symbol per pair;
              checked exactly on one column set from each orbit of its symmetry
+  ckpart-1   partial doubling at strength 3 (Chateauneuf and Kreher 2002, with only d of the columns doubled): a
+             CA(N_A; 3, h, v) and a CA(N_B; 2, d + 1, v) (d columns when d = h), both counted VERIFIED rows of the
+             table, give a CA(N_A + (v-1) N_B; 3, h + d, v); assembled streamed, for h up to 100,000
 
 An ingredient is given inline ("rows"), as a file beside the certificate ("file" and its "sha256"),
 both checked exhaustively here, or by the array_sha256 of a counted VERIFIED row of the table
@@ -106,7 +109,7 @@ REFERENCE = {"powercz-1": "power-cz2012", "powercz-2": "power-cz2012", "fuse-1":
              "derive-1": None, "product-1": "product-cmmssy2006", "sms51-1": "mobius-sms2025",
              "sms65-1": "mobius-sms2025", "sm-xplication-1": "lfsr-sm2025", "product-ctj-1": "pca-ct2013",
              "roux-1": "recur-mc2005", "bush-1": "oa-bush1952", "cyclo-1": "cyclotomy-c2010",
-             "weightclass-1": None, "zerosum-1": "oa-hss1999", "pslpair-1": None}
+             "weightclass-1": None, "zerosum-1": "oa-hss1999", "pslpair-1": None, "ckpart-1": "ck-ck2002"}
 REPO_TABLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "table")
 # the exhaustive check of an inline or file ingredient here costs about C(k, t) * N entry reads in
 # Python; above this an ingredient must be entered in the table first and named by its hash
@@ -368,6 +371,8 @@ def load_certificate(path, table_dir=None):
         return load_zerosum(cert, raw, path, table_dir)
     if isinstance(cert, dict) and cert.get("construction") == PSL_KIND:
         return load_pslpair(cert, raw, path, table_dir)
+    if isinstance(cert, dict) and cert.get("construction") == CKP_KIND:
+        return load_ckpart(cert, raw, path, table_dir)
     cz2 = isinstance(cert, dict) and cert.get("construction") == "powercz-2"
     only_keys(cert, ("format", "construction", "t", "v", "e", "field", "family", "ingredients",
                      "expected", "notes") + (("enumerate_weights",) if cz2 else ()), "certificate")
@@ -3483,6 +3488,191 @@ def assemble_pslpair(c, write=None):
 
 
 # ---------------------------------------------------------------------------
+# ckpart-1: partial doubling at strength 3 (Chateauneuf and Kreher 2002, d of the h columns doubled)
+# ---------------------------------------------------------------------------
+
+CKP_KIND = "ckpart-1"
+CKP_MAX_K = 200000
+CKP_EXPANSIONS = {"smc-1": [], "smc-1-affine": ["affine"]}
+
+
+def ckpart_base(sha, td):
+    """The strength 3 ingredient A, named by the array_sha256 of a counted VERIFIED row: the stored array of
+    table/arrays, or the array of a hash family certificate (table/certificates/CERTIFICATES.csv), which is expanded
+    while it is read and never held whole. It does not depend on the frame file, so the certificate still rebuilds
+    after a smaller array has replaced A as the best known one."""
+    if not isinstance(sha, str) or not HEX64.match(sha):
+        raise CertError("A: 'table' must be the 64 lower-case hex digits of an array_sha256")
+    with open(os.path.join(td, "MANIFEST.csv"), newline="", encoding="utf-8") as f:
+        if any(m["sha256"] == sha for m in csv.DictReader(f)):
+            return resolve_table(sha, td, "A")
+    row = table_row_of(sha, td)
+    if row is None:
+        raise CertError("A: %s is not the array_sha256 of a counted VERIFIED row of the table" % sha[:16])
+    folder = os.path.join(td, "certificates")
+    try:
+        with open(os.path.join(folder, "CERTIFICATES.csv"), newline="", encoding="utf-8") as f:
+            fam = [m for m in csv.DictReader(f) if m["array_sha256"] == sha]
+    except OSError:
+        fam = []
+    fam = [m for m in fam if (m.get("expansion") or "smc-1") in CKP_EXPANSIONS]
+    if not fam:
+        raise CertError("A: the array %s is neither stored in table/arrays nor the plain or affine expansion of a hash "
+                        "family of table/certificates" % sha[:16])
+    m = fam[0]
+    if not re.match(r"^[A-Za-z0-9_.-]+\.txt$", m["file"]):
+        raise CertError("A: unexpected file name %r in CERTIFICATES.csv" % m["file"])
+    exp = CKP_EXPANSIONS[m.get("expansion") or "smc-1"]
+    return {"family": {"file": m["file"], "sha256": m["sha256"], "args": [m["t"], m["v"], "expand"], "affine": exp},
+            "rebuild": {"sha256": sha, "recipe": " ".join(["tools/cphf/cphfcheck table/certificates/%s %s %s expand CA.txt"
+                                                          % (m["file"], m["t"], m["v"])] + exp)},
+            "row": {"sha256": sha, "t": int(row["t"]), "v": int(row["v"]), "k": int(row["k"]), "N": int(row["N"])}}
+
+
+def load_ckpart(cert, raw, path, table_dir):
+    """ckpart-1: A = CA(N_A; 3, h, v) (the first h columns of a counted VERIFIED row) and B = CA(N_B; 2, d + 1, v)
+    (the first columns of a stored counted VERIFIED row; d columns when d = h). Rows [A | first d columns of A], then
+    for s = 1..v-1 and each row b of B: b_1..b_d on the first d columns, b_(d+1) on the other h - d, and b_i + s
+    mod v on the d twins: CA(N_A + (v-1) N_B; 3, h + d, v)"""
+    only_keys(cert, ("format", "construction", "t", "v", "h", "d", "A", "B", "expected", "notes"), "certificate")
+    if cert.get("format") != FORMAT:
+        raise CertError("format must be %r" % FORMAT)
+    t = need_int(cert, "t", 3, 3)
+    v = need_int(cert, "v", 2, 64)
+    h = need_int(cert, "h", 3, CKP_MAX_K)
+    d = need_int(cert, "d", 1, h)
+    if "notes" in cert and not isinstance(cert["notes"], str):
+        raise CertError("notes must be a string")
+    td = table_dir or REPO_TABLE
+    c = {"kind": CKP_KIND, "t": t, "v": v, "h": h, "d": d, "td": td, "cert_sha256": hashlib.sha256(raw).hexdigest(),
+         "ingredients": {}}
+    parse_expected(cert, c)
+    for role in ("A", "B"):
+        if not isinstance(cert.get(role), dict):
+            raise CertError("missing ingredient %r" % role)
+        only_keys(cert[role], ("table",), role)
+    c["ingredients"]["A"] = ckpart_base(cert["A"].get("table"), td)
+    c["ingredients"]["B"] = resolve_table(cert["B"].get("table"), td, "B")
+    for role, nt in (("A", 3), ("B", 2)):                # for ingredient_table, run when an ingredient is a stored array
+        c["ingredients"][role].update(need_t=nt, need_v=v)
+    return c
+
+
+def check_ckpart_ingredients(c):
+    """each ingredient's table row has the strength, the symbols and at least the columns the construction needs"""
+    out = []
+    for name, nt, nk in (("A", 3, c["h"]), ("B", 2, c["d"] + (c["d"] < c["h"]))):
+        ing = c["ingredients"][name]
+        tb = ing.get("table") or ing["row"]
+        if tb["t"] < nt:
+            out.append("ingredient %s: the table row has strength %d, the construction needs %d" % (name, tb["t"], nt))
+        if tb["v"] != c["v"]:
+            out.append("ingredient %s: the table row has v = %d, the construction needs %d" % (name, tb["v"], c["v"]))
+        if tb["k"] < nk:
+            out.append("ingredient %s: the table row has %d columns, the construction needs %d" % (name, tb["k"], nk))
+    return out
+
+
+CKP_CHECKS = [("ckpart_ingredients", check_ckpart_ingredients)]
+
+
+def ckpart_base_lines(c):
+    """the rows of A as lines of bytes without the line feed. An array that is expanded from its hash family is hashed
+    while it passes and compared with its array_sha256 after the last row"""
+    A = c["ingredients"]["A"]
+    if "rows" in A:
+        for r in A["rows"]:
+            yield " ".join(map(str, r)).encode("ascii")
+        return
+    import shutil
+    import subprocess
+    import tempfile
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import external_family
+    fam = A["family"]
+    tmp = tempfile.mkdtemp(prefix="ckpart-")
+    proc = None
+    try:
+        exe = os.path.join(tmp, "cphfcheck")
+        r = subprocess.run(["cc", "-O3", "-o", exe, os.path.join(here, "cphf", "cphfcheck.c"), "-lm"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if r.returncode:
+            raise ValueError("cannot compile tools/cphf/cphfcheck.c: %s" % r.stderr.decode("utf-8", "replace")[-300:])
+        src, _ = external_family.family_path(os.path.join(c["td"], "certificates"), fam["file"])
+        with open(src, "rb") as f:
+            if hashlib.sha256(f.read()).hexdigest() != fam["sha256"]:
+                raise ValueError("ingredient A: %s does not have the sha256 of CERTIFICATES.csv" % fam["file"])
+        rd, wr = os.pipe()                 # cphfcheck writes the array to the pipe under its name /dev/fd/N
+        with open(rd, "rb", buffering=1 << 20) as f:
+            try:
+                proc = subprocess.Popen([exe, src] + fam["args"] + ["/dev/fd/%d" % wr] + fam["affine"], pass_fds=(wr,),
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            finally:
+                os.close(wr)
+            h = hashlib.sha256()
+            for ln in f:
+                h.update(ln)
+                yield ln.rstrip(b"\n")
+        said = proc.communicate()[0].decode("utf-8", "replace")
+        if proc.returncode:
+            raise ValueError("ingredient A: cphfcheck failed: %s" % said[-300:])
+        if h.hexdigest() != A["rebuild"]["sha256"]:
+            raise ValueError("ingredient A: the expanded array hashes to %s, not %s"
+                             % (h.hexdigest()[:16], A["rebuild"]["sha256"][:16]))
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def assemble_ckpart(c, write=None):
+    """streamed, a row at a time as text. A's entries are those its array_sha256 vouches for (a CA over 0..v-1), so
+    they are not parsed again; every row must have the columns of A's table row"""
+    if check_ckpart_ingredients(c):
+        raise ValueError("the ingredients do not fit (see ckpart_ingredients)")
+    v, h, d = c["v"], c["h"], c["d"]
+    A, B = c["ingredients"]["A"], c["ingredients"]["B"]
+    ka = (A.get("table") or A["row"])["k"]
+    hsh = hashlib.sha256()
+    N = 0
+    fout = open(write, "wb") if write else None
+
+    def emit(line):
+        nonlocal N
+        hsh.update(line)
+        if fout:
+            fout.write(line)
+        N += 1
+    lines = ckpart_base_lines(c)
+    try:
+        for ln in lines:
+            if ln.count(b" ") != ka - 1:
+                raise ValueError("ingredient A has a row without %d columns" % ka)
+            if h < ka:
+                ln = b" ".join(ln.split(b" ", h)[:h])
+            twins = ln.split(b" ", d)[:d]
+            emit(ln + b" " + b" ".join(twins) + b"\n")
+        if N != (A.get("table") or A["row"])["N"]:
+            raise ValueError("ingredient A has %d rows, its table row has %d" % (N, (A.get("table") or A["row"])["N"]))
+        num = [str(x).encode("ascii") for x in range(v)]
+        symbols = set()
+        for s in range(1, v):
+            for b in B["rows"]:
+                b = b[:d + (d < h)]
+                symbols.update(b)
+                emit(b" ".join([num[x] for x in b[:d]] + [num[x] for x in b[d:]] * (h - d) + [num[(x + s) % v] for x in b[:d]])
+                     + b"\n")
+    finally:
+        lines.close()
+        if fout:
+            fout.close()
+    c["N"], c["k"], c["sha256"], c["symbols"] = N, h + d, hsh.hexdigest(), symbols
+
+
+# ---------------------------------------------------------------------------
 # driver
 # ---------------------------------------------------------------------------
 
@@ -3533,6 +3723,9 @@ def run(path, write=None, log=None, table_dir=None, skip=()):
     elif kind == PSL_KIND:
         checks, post, build = PSL_CHECKS, POST_CHECKS + KIND_POST_CHECKS, assemble_pslpair
         say("certificate %s: %s, t = 3, v = %d, q = %d, %d columns of %d" % (path, kind, c["v"], c["q"], c["exp_k"], c["q"] + 1))
+    elif kind == CKP_KIND:
+        checks, post, build = CKP_CHECKS, POST_CHECKS + KIND_POST_CHECKS, assemble_ckpart
+        say("certificate %s: %s, t = 3, v = %d, %d of %d columns doubled" % (path, kind, c["v"], c["d"], c["h"]))
     elif kind == ROUX_KIND:
         checks, post, build = ROUX_CHECKS, POST_CHECKS + KIND_POST_CHECKS, assemble_roux
         say("certificate %s: %s, t = %d, v = %d, h = %d, ingredients %s"

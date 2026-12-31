@@ -1,7 +1,7 @@
 # Construction certificates
 
 A construction certificate proves a covering array by its recipe instead of by checking every
-t-set of the array. Fifteen constructions are known to the checker, each with its theorem stated
+t-set of the array. Sixteen constructions are known to the checker, each with its theorem stated
 and proved below. They include Power CZ (`powercz-1`, Colbourn and Zhou 2012), Power CZ with relabelled
 blocks and constant tuples proved by enumeration (`powercz-2`, since 2026-11-03), fusing one symbol
 (`fuse-1`, Colbourn, Keri, Rivas Soriano and Schlage-Puchta 2010, Lemma 3.1), the derived array of
@@ -11,7 +11,8 @@ and `sms65-1`, since 2026-11-10), the strength-3 x-plications of Shokri and Mour
 (`sm-xplication-1`, since 2026-11-10), and the product of Colbourn and Torres-Jimenez that saves one
 row for each constant row of either ingredient (`product-ctj-1`, since 2026-11-11); later sections add
 `roux-1`, `bush-1`, `cyclo-1` and the binary weight-class arrays (`weightclass-1`, since 2026-11-28) and the zero-sum orthogonal
-arrays (`zerosum-1`, since 2026-11-28), and Jayden Ling's arrays from PSL(2, q) (`pslpair-1`, since 2026-12-30). Since
+arrays (`zerosum-1`, since 2026-11-28), and Jayden Ling's arrays from PSL(2, q) (`pslpair-1`, since 2026-12-30), and
+partial doubling at strength 3 (`ckpart-1`, since 2026-12-31). Since
 2026-11-02 a certificate is also a submission route (`constructions.csv`, section "The submission
 route" below), and an ingredient may be an array of the table named by its hash (section
 "Ingredients from the table").
@@ -1330,6 +1331,69 @@ so E shows every combination.
 tools/tests_construction/test_roux.py: t = 4, v = 3, h = 6 from the stored CA(111; 4, 6, 3), CA(33; 3, 6, 3)
 and CA(81; 2, 10, 9): the certificate is valid and its array passes ca_verify; a wrong expected hash and a
 strength 3 array given as A are rejected.
+
+## ckpart-1: partial doubling at strength 3 (since 2026-12-31)
+
+M. Chateauneuf and D. L. Kreher, On the state of strength-three covering arrays, J. Combin. Des. 10 (2002) 217-238,
+double every column of an array: CAN(3, 2h, v) <= CAN(3, h, v) + (v - 1) CAN(2, h, v). Here only d of the h columns
+are doubled, which needs a strength 2 array of d + 1 columns only:
+
+    CAN(3, h + d, v) <= CAN(3, h, v) + (v - 1) CAN(2, d + 1, v)   for 1 <= d < h.
+
+The table has arrays made this way for more than two symbols from Dohyeon Kim
+(submissions/kimdohyeon-t3-partial-doubling-2026-12) and Rushikesh Jawale, who asked for this kind in issue #519,
+and for two symbols in submissions/smolen-2026-11-t3-partial-doubling-1333.
+
+### Format
+
+    {"format": "construction-cert-1", "construction": "ckpart-1", "t": 3, "v": v, "h": h, "d": d,
+     "A": {"table": array_sha256}, "B": {"table": array_sha256},
+     "expected": {"N": N, "k": h + d, "array_sha256": hex}}
+
+A and B are named by the array_sha256 of counted VERIFIED rows of the table. A has strength 3 and at least h columns,
+B has strength 2 and at least d + 1 columns (d when d = h), both over v symbols. The first h columns of A and the
+first columns of B are used. B is stored in table/arrays. A is stored there, or is the plain or affine expansion (rules
+smc-1 and smc-1-affine) of a hash family of table/certificates. Such an A is expanded by tools/cphf/cphfcheck and
+read as it is written, so an array of many gigabytes needs no room on the disk. Neither ingredient is looked up in
+table/ca_frame.csv, so the certificate still rebuilds after a smaller array has replaced A as the best known one.
+
+The rows, in this order: every row of A, followed by its first d entries. Then for s = 1, ..., v - 1 and every row b of
+B: b_1, ..., b_d on the first d columns, b_(d+1) on each of the other h - d columns, and b_1 + s, ..., b_d + s mod v on
+the d new columns.
+
+### The checks
+
+- ckpart_ingredients: A and B have the columns the construction needs. Of an A that is expanded, also the strength 3
+  and the v symbols of its table row (for a stored array this is ingredient_table).
+- assembly (streamed): the hash family has the sha256 of CERTIFICATES.csv, the array it expands to hashes to the
+  sha256 the certificate names, and it has the rows and columns of its table row. So its coverage is the coverage the
+  table verified.
+- symbols, N, k, sha256, alphabet: as for the other kinds.
+
+### Why it is a covering array
+
+Call a column and the new column made from it twins. Take three columns and a triple of symbols.
+
+- No two of the three are twins. They come from three different columns of A, and the rows of A show the triple.
+- Two are twins, made from column i, and the third column comes from column j, different from i. Let x be the symbol
+  asked on column i, y on its twin and z on the third column. If x = y, a row of A with x on column i and z on column j
+  shows the triple, and there is one since A has strength 2 as well. If x and y differ, let s = y - x mod v, one of
+  1, ..., v - 1. In the rows made with this s, a row with x on column i has y on the twin. It is left to find a row b of
+  B with b_i = x and the right third entry. If j is one of the first d columns, the third entry is b_j on column j
+  itself and b_j + s on its twin, so b_j has to be z or z - s. If j is another column, it is b_(d+1), which has to be z.
+  In each case two different columns of B have to show a given pair, and B has strength 2.
+
+A set of three columns holds at most one pair of twins, so these are all the cases. When d = h there is no other
+column, and B needs only d columns.
+
+### Tests
+
+tools/tests_construction/test_ckpart.py: 47 certificates on stored arrays with v = 2 to 9, from one column doubled to
+all of them. Each array has the rows of an independent build and every triple of columns is checked in full. One
+certificate whose A is expanded from a hash family gives the rows of the independent build and passes ca_verify.
+Rejected are a wrong hash or N, an A of strength 2, a B with too few columns or over other symbols, h or d out of
+range, a hash that is no row of the table, a hash family that is not the listed file, the same with its line in the
+list changed to fit, and a hash family with the pairs rule.
 
 ## cyclo-1: cyclotomic arrays (Colbourn 2010), checked exactly up to their symmetry (since 2026-11-18)
 
