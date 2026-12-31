@@ -1,21 +1,31 @@
 #!/usr/bin/env python3
-"""ckpart-1 (partial doubling at strength 3): on stored arrays of the table for v = 2 to 9, with one column, some and all
-of the columns doubled, and with only some of A's columns used, the certificate is valid, the array has the rows of an
-independent build written here, and an exhaustive check written here finds every triple covered. The same with A expanded
-from a hash family of table/certificates, checked by ca_verify. Rejected: a wrong hash, A of strength 2, a B with too
-few columns, a B over other symbols, d above h, h above A's columns, a hash that is no row of the table, an unknown key,
-a hash family that is not the listed file, and one whose rule leaves rows out (pairs)."""
-import csv, gzip, hashlib, itertools, json, os, shutil, subprocess, sys, tempfile, time
+"""ckpart-1 (partial doubling at strength 3), on a small table that the test writes itself: for v = 2 to 9, with one
+column, some and all of the columns doubled, and with only some of A's columns used, the certificate is valid, the array
+has the rows of an independent build written here, and an exhaustive check written here finds every triple covered. The
+same with A expanded from a hash family, checked by ca_verify. Rejected: a wrong hash or N, A of strength 2, a B with too
+few columns, a B over other symbols, d above h or 0, h above A's columns, a hash that is no row of the table, a retracted
+row, an unknown key, a hash family that is not the listed file, the same with its line in the list changed to fit, and one
+whose rule leaves rows out (pairs)."""
+import csv, hashlib, itertools, json, os, subprocess, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(REPO, "tools")); sys.path.insert(0, os.path.join(REPO, "table"))
+sys.path.insert(0, os.path.join(REPO, "tools"))
 import construction_cert as cc
-from ca_table import counted
-TD = os.path.join(REPO, "table")
+FAMILY = os.path.join(REPO, "submissions", "canli-2026-11-cphf-full", "families", "CA_605_3_247_5.txt")
+FAMILY_K, FAMILY_V, FAMILY_N = 247, 5, 605           # the affine expansion of this CPHF(5; 247, 5, 3)
+COLS = ["t", "v", "k", "N", "tier", "source_detail", "verify_stamp", "array_sha256", "family_sha256"]
+
+
+def oa(t, v):
+    """an orthogonal array of index one and strength t: polynomials over GF(v) for a prime v above t, with v + 1 columns
+    (Bush 1952), otherwise every t-tuple followed by its sum mod v"""
+    tup = itertools.product(range(v), repeat=t)
+    if v > t and all(v % p for p in range(2, v)):
+        return [tuple(sum(c * x ** i for i, c in enumerate(r)) % v for x in range(v)) + (r[-1],) for r in tup]
+    return [r + (sum(r) % v,) for r in tup]
 
 
 def build(A, B, v, h, d):
     """the rows by the definition, entry by entry"""
-    A = [r[:h] for r in A]
     out = [tuple(r[c] if c < h else r[c - h] for c in range(h + d)) for r in A]
     for s in range(1, v):
         for b in B:
@@ -32,6 +42,17 @@ def text(rows):
     return "".join(" ".join(map(str, r)) + "\n" for r in rows)
 
 
+def sha(s):
+    return hashlib.sha256(s if isinstance(s, bytes) else s.encode()).hexdigest()
+
+
+def write_csv(path, head, rows):
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, head, restval="", lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
 def main():
     t0 = time.time(); fails = 0
 
@@ -39,25 +60,41 @@ def main():
         nonlocal fails
         fails += not ok
         print("%s: %s" % (name, "PASS" if ok else "FAIL"), flush=True)
-    with open(os.path.join(TD, "ca_table.csv"), newline="", encoding="utf-8") as f:
-        rows = [r for r in counted(list(csv.DictReader(f))) if r["tier"] == "VERIFIED"]
-    with open(os.path.join(TD, "MANIFEST.csv"), newline="", encoding="utf-8") as f:
-        man = {m["sha256"]: m["file"] for m in csv.DictReader(f)}
-    has = {}
-    for r in rows:
-        if r["array_sha256"] in man:
-            has.setdefault((int(r["t"]), int(r["v"])), []).append((int(r["k"]), int(r["N"]), r["array_sha256"]))
-
-    def read(sha):
-        p = os.path.join(TD, "arrays", man[sha])
-        with (gzip.open if p.endswith(".gz") else open)(p, "rt") as f:
-            return [tuple(map(int, ln.split())) for ln in f]
-
-    def pair(v, k):
-        return min((x for x in has[2, v] if x[0] >= k), key=lambda x: (x[1], x[0], x[2]))
 
     with tempfile.TemporaryDirectory() as T:
-        def run(v, h, d, A, B, N, sha=None, write=None, td=None, **more):
+        td = os.path.join(T, "small")
+        os.makedirs(os.path.join(td, "arrays")); os.makedirs(os.path.join(td, "certificates"))
+        rows, man, arr = [], [], {}
+        for v in range(2, 10):
+            for t in (2, 3):
+                M = oa(t, v)
+                s, f = sha(text(M)), "CA_%d_%d_%d_%d.txt" % (len(M), t, len(M[0]), v)
+                open(os.path.join(td, "arrays", f), "w").write(text(M))
+                rows.append(dict(t=t, v=v, k=len(M[0]), N=len(M), tier="VERIFIED", array_sha256=s, verify_stamp="test"))
+                man.append(dict(file=f, sha256=s))
+                arr[t, v] = (M, s)
+        # the hash family and the array it expands to
+        cph, exe, a, out = (os.path.join(T, x) for x in ("cphfcheck", "ca_verify", "A.txt", "CA.txt"))
+        subprocess.run(["cc", "-O3", "-o", cph, os.path.join(REPO, "tools", "cphf", "cphfcheck.c"), "-lm"], check=True)
+        subprocess.run(["cc", "-O3", "-pthread", "-o", exe, os.path.join(REPO, "ca_verify.c")], check=True)
+        subprocess.run([cph, FAMILY, "3", str(FAMILY_V), "expand", a, "affine"], check=True, stdout=subprocess.DEVNULL)
+        fam = open(FAMILY, "rb").read()
+        F = [tuple(map(int, ln.split())) for ln in open(a)]
+        fsha = sha(open(a, "rb").read())
+        rows.append(dict(t=3, v=FAMILY_V, k=FAMILY_K, N=FAMILY_N, tier="VERIFIED", array_sha256=fsha, verify_stamp="test"))
+        line = dict(file="fam.txt", t=3, v=FAMILY_V, k=FAMILY_K, N=FAMILY_N, sha256=sha(fam), array_sha256=fsha,
+                    expansion="smc-1-affine")
+        head = ["file", "t", "v", "k", "N", "family", "sha256", "array_sha256", "check", "family_sha256", "expansion"]
+        fp, lp = os.path.join(td, "certificates", "fam.txt"), os.path.join(td, "certificates", "CERTIFICATES.csv")
+
+        def family(data=fam, **change):
+            open(fp, "wb").write(data)
+            write_csv(lp, head, [dict(line, **change)])
+        family()
+        write_csv(os.path.join(td, "ca_table.csv"), COLS, rows)
+        write_csv(os.path.join(td, "MANIFEST.csv"), ["file", "sha256"], man)
+
+        def run(v, h, d, A, B, N, sha=None, write=None, **more):
             """the result for a certificate; without sha the hash the checker computes is put in first"""
             p = os.path.join(T, "c.cert.json")
             for s in ([sha] if sha else ["0" * 64, None]):
@@ -72,87 +109,62 @@ def main():
             """how: the name of the check that fails, or None for a certificate that is malformed"""
             try:
                 res = run(*a, **kw)
-                got = {f[0] for f in res["failures"]}
-                check(name, how is not None and not res["ok"] and how in got)
+                check(name, how is not None and not res["ok"] and how in {f[0] for f in res["failures"]})
             except cc.CertError:
                 check(name, how is None)
 
-        out = os.path.join(T, "CA.txt")
         for v in range(2, 10):
-            if v == 6:
-                small = [x for x in has[3, v] if x[0] <= 12]
-            else:
-                small = [x for x in has[3, v] if 5 <= x[0] <= 14]
-            k, NA, A = min(small)
-            rA = read(A)
-            for h, d in sorted({(k, 1), (k, k // 2), (k, k - 1), (k, k), (k - 1, 2), (4, 4)}):
-                kb, NB, B = pair(v, d + (d < h))
-                want = build(rA, read(B), v, h, d)
-                res = run(v, h, d, A, B, NA + (v - 1) * NB, write=out)
-                ok = (res["ok"] and (res["N"], res["k"]) == (len(want), h + d) and open(out).read() == text(want)
-                      and res["sha256"] == hashlib.sha256(text(want).encode()).hexdigest() and covers(want, v))
-                check("v = %d, %d of %d columns of CA(%d; 3, %d, %d) doubled" % (v, d, h, NA, k, v), ok)
-        # rejections, on v = 3
-        v = 3
-        k, NA, A = min(x for x in has[3, 3] if x[0] >= 6)
-        kb, NB, B = pair(3, 4)
-        N = NA + 2 * NB
-        good = run(v, k, 3, A, B, N)
-        check("the certificate the next ones are changed from is valid", good["ok"])
-        refused("a wrong hash", "sha256", v, k, 3, A, B, N, sha="1" * 64)
-        refused("a wrong N", "N", v, k, 3, A, B, N + 1, sha=good["sha256"])
-        k2, N2, A2 = min(x for x in has[2, 3] if x[0] >= k)
-        refused("A of strength 2", "ingredient_table", v, k, 3, A2, B, N2 + 2 * NB, sha=good["sha256"])
-        few = max((x for x in has[2, 3] if x[0] < k), key=lambda x: x[0])
-        refused("a B with too few columns", "ckpart_ingredients", v, k, k - 1 if few[0] < k else k, A, few[2],
-                NA + 2 * few[1], sha=good["sha256"])
-        refused("a B over 4 symbols", "ingredient_table", v, k, 3, A, pair(4, 4)[2], N, sha=good["sha256"])
-        refused("h above A's columns", "ckpart_ingredients", v, k + 1, 3, A, B, N, sha=good["sha256"])
-        refused("d above h", None, v, k, k + 1, A, B, N, sha=good["sha256"])
-        refused("d = 0", None, v, k, 0, A, B, N, sha=good["sha256"])
-        refused("A that is no row of the table", None, v, k, 3, "a" * 64, B, N, sha=good["sha256"])
-        refused("an unknown key", None, v, k, 3, A, B, N, sha=good["sha256"], extra=1)
-        # A from a hash family
-        with open(os.path.join(TD, "certificates", "CERTIFICATES.csv"), newline="", encoding="utf-8") as f:
-            fam = [m for m in csv.DictReader(f) if m["t"] == "3" and os.path.exists(os.path.join(TD, "certificates", m["file"]))
-                   and m["array_sha256"] not in man]
-        live = {r["array_sha256"] for r in rows}
-        size = lambda m: int(m["k"]) * int(m["N"])
-        m = min((m for m in fam if m["expansion"] == "smc-1-affine" and m["array_sha256"] in live), key=size)
-        v, k, NA, d = int(m["v"]), int(m["k"]), int(m["N"]), 3
-        kb, NB, B = pair(v, d + 1)
-        res = run(v, k, d, m["array_sha256"], B, NA + (v - 1) * NB, write=out)
-        exe, cph, a = os.path.join(T, "ca_verify"), os.path.join(T, "cphfcheck"), os.path.join(T, "A.txt")
-        subprocess.run(["cc", "-O3", "-pthread", "-o", exe, os.path.join(REPO, "ca_verify.c")], check=True)
-        subprocess.run(["cc", "-O3", "-o", cph, os.path.join(REPO, "tools", "cphf", "cphfcheck.c"), "-lm"], check=True)
-        subprocess.run([cph, os.path.join(TD, "certificates", m["file"]), "3", str(v), "expand", a, "affine"], check=True,
-                       stdout=subprocess.DEVNULL)
-        rA = [tuple(map(int, ln.split())) for ln in open(a)]
-        ver = subprocess.run([exe, out, "3", str(v)], stdout=subprocess.PIPE, universal_newlines=True).stdout
-        check("A expanded from %s: valid, the rows of the independent build, VERIFIED by ca_verify" % m["file"],
-              res["ok"] and open(out).read() == text(build(rA, read(B), v, k, d)) and "VERIFIED:" in ver)
-        # a copy of the table whose family file is another one
-        td = os.path.join(T, "table")
-        os.makedirs(os.path.join(td, "certificates")); os.makedirs(os.path.join(td, "arrays"))
-        for f in ("ca_table.csv", "MANIFEST.csv", "certificates/CERTIFICATES.csv", "certificates/" + m["file"], "arrays/" + man[B]):
-            shutil.copy(os.path.join(TD, f), os.path.join(td, f))
-        args = (v, k, d, m["array_sha256"], B, NA + (v - 1) * NB)
-        check("the copy of the table gives the same", run(*args, sha=res["sha256"], td=td)["ok"])
-        fp = os.path.join(td, "certificates", m["file"])
-        src = open(fp).read().split("\n")
+            (A, sA), (B, sB) = arr[3, v], arr[2, v]
+            for h in range(3, len(A[0]) + 1):
+                for d in range(1, h + 1):
+                    if d + (d < h) > len(B[0]):
+                        continue
+                    want = build(A, B, v, h, d)
+                    res = run(v, h, d, sA, sB, len(want), write=out)
+                    check("v = %d, %d of %d columns doubled" % (v, d, h),
+                          res["ok"] and (res["N"], res["k"]) == (len(want), h + d) and open(out).read() == text(want)
+                          and res["sha256"] == sha(text(want)) and covers(want, v))
+
+        (A, sA), (B, sB) = arr[3, 5], arr[2, 5]
+        N = len(A) + 4 * len(B)
+        ok = run(5, 6, 3, sA, sB, N)
+        check("the certificate the next ones are changed from is valid", ok["ok"])
+        good = ok["sha256"]
+        refused("a wrong hash", "sha256", 5, 6, 3, sA, sB, N, sha="1" * 64)
+        refused("a wrong N", "N", 5, 6, 3, sA, sB, N + 1, sha=good)
+        refused("A of strength 2", "ingredient_table", 5, 6, 3, sB, sB, 5 * len(B), sha=good)
+        refused("a B with too few columns", "ckpart_ingredients", 4, 4, 3, arr[3, 4][1], arr[2, 4][1], 112, sha=good)
+        refused("a B over 4 symbols", "ingredient_table", 5, 6, 2, sA, arr[2, 4][1], N, sha=good)
+        refused("h above A's columns", "ckpart_ingredients", 5, 7, 3, sA, sB, N, sha=good)
+        refused("d above h", None, 5, 6, 7, sA, sB, N, sha=good)
+        refused("d = 0", None, 5, 6, 0, sA, sB, N, sha=good)
+        refused("A that is no row of the table", None, 5, 6, 3, "a" * 64, sB, N, sha=good)
+        refused("an unknown key", None, 5, 6, 3, sA, sB, N, sha=good, extra=1)
+
+        # A from the hash family
+        want = build(F, B, 5, FAMILY_K, 3)
+        args = (5, FAMILY_K, 3, fsha, sB, len(want))
+        res = run(*args, write=out)
+        ver = subprocess.run([exe, out, "3", "5"], stdout=subprocess.PIPE, universal_newlines=True).stdout
+        check("A expanded from a hash family: valid, the rows of the independent build, VERIFIED by ca_verify",
+              res["ok"] and open(out).read() == text(want) and "VERIFIED:" in ver)
+        good = res["sha256"]
+        res = run(5, 100, 5, fsha, sB, len(want), write=out)
+        check("only 100 of its columns used", res["ok"] and open(out).read() == text(build(F, B, 5, 100, 5)))
+        src = fam.decode().split("\n")
         i = [j for j, ln in enumerate(src) if ln.strip() and not ln.startswith("#")][-1]
         w = src[i].split(); w[0], w[1] = w[1], w[0]; src[i] = " ".join(w)
-        open(fp, "w").write("\n".join(src))
-        refused("a hash family that is not the listed file", "assembly", *args, sha=res["sha256"], td=td)
-        lst = os.path.join(td, "certificates", "CERTIFICATES.csv")
-        t = open(lst).read()
-        open(lst, "w").write(t.replace(m["sha256"], hashlib.sha256(open(fp, "rb").read()).hexdigest()))
-        refused("the same with its hash in the list changed too (the array's own hash stops it)", "assembly", *args,
-                sha=res["sha256"], td=td)
-        p = min((x for x in fam if "pairs" in x["expansion"] and x["array_sha256"] in live), key=size, default=None)
-        if p:
-            refused("a hash family with the pairs rule", None, int(p["v"]), int(p["k"]), 3, p["array_sha256"],
-                    pair(int(p["v"]), 4)[2], 1, sha="0" * 64)
+        other = "\n".join(src).encode()
+        family(other)
+        refused("a hash family that is not the listed file", "assembly", *args, sha=good)
+        family(other, sha256=sha(other))
+        refused("the same with its line in the list changed to fit (the array's own hash stops it)", "assembly", *args, sha=good)
+        family(expansion="smc-1-affine+pairs 2")
+        refused("a hash family with the pairs rule", None, *args, sha=good)
+        family()
+        check("the family as it was: valid again", run(*args, sha=good)["ok"])
+        write_csv(os.path.join(td, "ca_table.csv"), COLS, rows + [dict(rows[-1], tier="RETRACTED")])
+        refused("a hash family whose row is retracted", None, *args, sha=good)
     print("total %d s" % (time.time() - t0))
     print("ALL TESTS PASSED" if not fails else "%d TEST(S) FAILED" % fails)
     return 1 if fails else 0

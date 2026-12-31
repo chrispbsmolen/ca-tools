@@ -1388,12 +1388,12 @@ column, and B needs only d columns.
 
 ### Tests
 
-tools/tests_construction/test_ckpart.py: 47 certificates on stored arrays with v = 2 to 9, from one column doubled to
-all of them. Each array has the rows of an independent build and every triple of columns is checked in full. One
-certificate whose A is expanded from a hash family gives the rows of the independent build and passes ca_verify.
-Rejected are a wrong hash or N, an A of strength 2, a B with too few columns or over other symbols, h or d out of
-range, a hash that is no row of the table, a hash family that is not the listed file, the same with its line in the
-list changed to fit, and a hash family with the pairs rule.
+tools/tests_construction/test_ckpart.py, on a small table of its own: 83 certificates with v = 2 to 9, from one column
+doubled to all of them. Each array has the rows of an independent build and every set of three columns is checked in
+full. One certificate whose A is expanded from a hash family gives the rows of the independent build and passes
+ca_verify. Rejected are a wrong hash or N, an A of strength 2, a B with too few columns or over other symbols, h or d
+out of range, a hash that is no row of the table, a retracted row, a hash family that is not the listed file, the same
+with its line in the list changed to fit, and a hash family with the pairs rule.
 
 ## cyclo-1: cyclotomic arrays (Colbourn 2010), checked exactly up to their symmetry (since 2026-11-18)
 
