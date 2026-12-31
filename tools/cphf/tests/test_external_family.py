@@ -97,19 +97,20 @@ def own_deposit(tmp):
 
     tdir = os.path.join(root, "table")
     before = set(os.listdir(os.path.join(tdir, "certificates")))
+    kept_before = ef.listing(os.path.join(tdir, "certificates"))      # the table's own families kept in deposits
     code, out = tc.cert([sub, "--table-dir", tdir, "--threads", "2", "--apply"])
     after = set(os.listdir(os.path.join(tdir, "certificates")))
     record("own deposit: the exact check passes and enters the row", code == 0 and "Applied 1 certificate rows" in out, out[-600:])
     kept = ef.read_list(os.path.join(tdir, "certificates", ef.TABLE_NAME), ef.TABLE_HEADER)
-    # the list may exist already (an empty one is on main); either way no family file is added
+    # the list exists already on main, with the table's own deposits; either way no family file is added
     record("own deposit: nothing is copied into table/certificates, the family is listed in EXTERNAL_FAMILIES.csv",
            after - before <= {ef.TABLE_NAME} and ef.TABLE_NAME in after and not (set(kept) & after), sorted(after - before))
     listed = list(csv.DictReader(open(os.path.join(tdir, "certificates", "CERTIFICATES.csv"))))
-    name = [c["file"] for c in listed if c["file"] in kept]
+    name = [c["file"] for c in listed if c["file"] in kept and c["file"] not in kept_before]
     record("own deposit: the family is listed with its location and the SHA-256 of CERTIFICATES.csv",
            len(name) == 1 and kept[name[0]]["location"] == "local:deposit/rev.txt"
            and kept[name[0]]["sha256"] == sha(text) == [c for c in listed if c["file"] == name[0]][0]["sha256"],
-           (name, kept))
+           (name, {f: kept[f] for f in name}))
     row = tc.table_rows(root)[-1]
     record("own deposit: the row is VERIFIED and its notes name the deposit",
            row["tier"] == "VERIFIED" and "kept in a deposit at local:deposit/rev.txt" in row["notes"], row["notes"][:300])
@@ -227,9 +228,12 @@ def commit_files(repo, files, msg):
 
 def table_deposit(tmp):
     real_check = ea.check_location
+    real = {r["location"] for r in ef.listing(os.path.join(REPO, "table", "certificates")).values()}
 
     def local_location(loc, local_root=None):   # the test server is http on 127.0.0.1, not https on zenodo.org
         base, _, member = loc.partition("::")
+        if loc in real:                          # a family the table itself keeps on Zenodo: only read as a line
+            return real_check(loc, local_root)
         if not base.startswith("http://127.0.0.1:"):
             raise ea.ExtError("not the test server: %s" % base)
         return base, member

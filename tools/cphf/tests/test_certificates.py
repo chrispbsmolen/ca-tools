@@ -54,6 +54,7 @@ import check_certificates as ck  # noqa: E402
 import check_submission as cs  # noqa: E402
 cs.REQUIRE_IMPROVEMENT = False   # the fixture families are checked on copies of the real table, which has smaller sizes
 import consistency  # noqa: E402
+import external_family  # noqa: E402
 
 RESULTS = []
 
@@ -262,8 +263,10 @@ def run_all(tmp):
     exe = ck.build(tmp)
     ck.build = lambda _tmp: exe            # one build for every call below
     ck.SCREEN_SAMPLES = 20000              # a smaller screen; its rules are the same
-    # identity of the stored families
-    certs = list(csv.DictReader(open(os.path.join(REPO, "table", "certificates", "CERTIFICATES.csv"))))
+    # identity of the stored families (those kept in a deposit have no file here; test_external_family.py)
+    cdir = os.path.join(REPO, "table", "certificates")
+    kept = external_family.listing(cdir)
+    certs = [c for c in csv.DictReader(open(os.path.join(cdir, "CERTIFICATES.csv"))) if c["file"] not in kept]
     ok, why = True, ""
     for c in certs:
         m = re.match(r"CPHF\((\d+); (\d+), (\d+), (\d+)\)", c["family"]); n, k, q, t = map(int, m.groups())
