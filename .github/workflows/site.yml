@@ -44,3 +44,35 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5
+
+  # The same files go to Cloudflare Pages (static files only, free plan). It runs beside the GitHub Pages deployment, so
+  # that copy stays up to date if this one fails. CLOUDFLARE_API_TOKEN may only edit Pages.
+  cloudflare:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      actions: read
+    concurrency:
+      group: site-cloudflare
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: github-pages
+      - name: Unpack, and stop before the plan's limit of 20,000 files
+        run: |
+          mkdir site && tar -xf artifact.tar -C site
+          n=$(find site -type f | wc -l); echo "$n files"
+          [ "$n" -lt 19000 ] || { echo "::error::$n files. Cloudflare's free plan holds 20,000."; exit 1; }
+          # the project's own pages.dev address is not for search engines, and programs on other sites may read the data
+          printf '%s\n' '/*' '  Access-Control-Allow-Origin: *' \
+            'https://:project.pages.dev/*' '  X-Robots-Tag: noindex' \
+            'https://:version.:project.pages.dev/*' '  X-Robots-Tag: noindex' > site/_headers
+      - name: Send it to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes wrangler@4.177.0 pages deploy site --project-name coveringarraytools --branch main --commit-dirty=true
