@@ -1,0 +1,19 @@
+{
+  "format": "construction-cert-1",
+  "construction": "ckpart-1",
+  "t": 3,
+  "v": 7,
+  "h": 22534,
+  "d": 8,
+  "A": {
+    "table": "d9b176cd32a8e83b3213b448c3adae30c6f734d7681c2672a908342154aa3889"
+  },
+  "B": {
+    "table": "ebb868b7d916742de862f066a7f9741c0e7ed016f750a9db73fd3a8e75b52b60"
+  },
+  "expected": {
+    "N": 3361,
+    "k": 22542,
+    "array_sha256": "5cdad33e4b45c09b9e9fcf483368b76ecc233f7fb9474e5c36bb826133801017"
+  }
+}
