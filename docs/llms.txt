@@ -50,4 +50,4 @@ The table covers strengths 2 to 6 with at most 25 symbols, binary arrays at stre
 
 ## Licence and citation
 
-The table data is under CC BY 4.0 and the code under the MIT licence, except r/cafast and r/countkernel, which are under GPL (>= 3). Cite the table as C. Smolen, ca-tools: a maintained table of covering arrays, doi:10.5281/zenodo.24168008, and cite the authors of the rows you use.
+The table data is under CC BY 4.0 and the code under the MIT license, except r/cafast and r/countkernel, which are under GPL (>= 3). Cite the table as C. Smolen, ca-tools: a maintained table of covering arrays, doi:10.5281/zenodo.24168008, and cite the authors of the rows you use.

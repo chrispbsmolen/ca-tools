@@ -63,9 +63,9 @@ def dataset_jsonld(date, nrows, narrays):
 
 CSS = """
 :root { color-scheme: light dark; --fg:#1d1d1f; --bg:#fdfdfc; --mute:#5f6368;
-  --line:#dcdcd8; --ver:#0b6e3a; --scr:#8a5a00; --dis:#a8321e; --soft:#f2f2ee; --opt:#1f5fa8; }
+  --line:#dcdcd8; --ver:#24606f; --scr:#8a5a00; --dis:#a8321e; --soft:#f2f2ee; --opt:#5b2a86; }
 @media (prefers-color-scheme: dark) { :root { --fg:#e8e8e3; --bg:#18181a;
-  --mute:#a0a0a0; --line:#3a3a3d; --ver:#5fd08f; --scr:#e0b050; --dis:#f08a74; --soft:#232326; --opt:#7fb0ef; } }
+  --mute:#a0a0a0; --line:#3a3a3d; --ver:#a1d2d8; --scr:#e0b050; --dis:#f08a74; --soft:#232326; --opt:#c9a6ec; } }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--fg);
   font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
