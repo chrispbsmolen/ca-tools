@@ -11,3 +11,5 @@ and Hernandez are credited as methods.
 
 Program: programs/ in this folder. README.md there gives the commands, seeds and settings; the intermediate arrays
 (520, 548 and 582 columns) are in programs/starts/.
+
+AI tools used: yes

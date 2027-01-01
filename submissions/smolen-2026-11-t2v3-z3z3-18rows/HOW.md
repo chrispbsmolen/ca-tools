@@ -60,3 +60,5 @@ which runs
     ./ext2t p24_195.txt 24 195 0 0 13 100000 0.7 out/t24a -chain 30 -ntry 200 -kick 200000
 and stops the last command once out/t24a_24_209.txt has been saved. The whole script takes about four minutes
 on one core. The value after -chain must stay 30, because it enters the search path.
+
+AI tools used: yes

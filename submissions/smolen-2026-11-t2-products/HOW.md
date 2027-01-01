@@ -44,3 +44,5 @@ row of either ingredient. The CA(358; 2, 1728, 11) has three constant rows (`tab
 of OA(121; 2, 12, 11) and CA(165; 2, 14, 11) one, so N = N1 + N2 - 4: three rows fewer from the same
 ingredients. At v = 9, 23 and 25 CAs's `N_d_recursiveBose` gives 369, 2047 and 2425, the sizes the frame
 already has from 20,001 columns on, so nothing is submitted there.
+
+AI tools used: yes

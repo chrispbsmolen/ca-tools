@@ -40,3 +40,5 @@ Program: programs/ in this folder (recipe63.sh, fa_det.c, the 66-row start and t
 
 To rebuild:
     cd programs && bash recipe63.sh
+
+AI tools used: yes

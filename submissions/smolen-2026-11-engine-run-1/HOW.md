@@ -25,3 +25,5 @@ Program: programs/ (casa.c, chain_ext.py when used, build.R with recipes.csv). P
 - CA(100; 3, 10, 4): column extension at fixed N by simulated annealing, starting from the table array CA_88_3_8_4.txt (Chateauneuf-Colbourn-Kreher construction from a starter (CK_NRB)) at 8 columns; rebuild with `casa 100 3 10 4 1 600 0.5 0.99995 CA_100_3_10_4.txt programs/start_100x10.txt` (seeded, deterministic).
 
 Each array was checked exactly with ca_verify on all t-sets of columns.
+
+AI tools used: yes

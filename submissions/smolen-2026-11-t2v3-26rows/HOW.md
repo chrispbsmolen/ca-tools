@@ -40,3 +40,5 @@ To rebuild, from this folder inside a clone of the repository:
     mkdir out && ./ext2t p26_247.txt 26 247 0 0 13 1000000 0.7 out/t26 -chain 80 -ntry 200 -kick 200000
 and stop the last command once out/t26_26_296.txt has been saved. The value 80 after -chain must stay as written,
 because it enters the search path.
+
+AI tools used: yes

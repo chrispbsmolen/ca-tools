@@ -35,3 +35,5 @@ and flip counts only, and logs the sha256 of every source and output. A complete
 array exactly (programs/recipe_log.txt):
     bash run_recipe.sh
 Sources: programs/greedy.c, holes4w.c, ls2m.c, build4.py, repi4.c (gcc -O3; Python 3).
+
+AI tools used: yes

@@ -16,3 +16,5 @@ products; casa.c and chain_ext.py with the start files for searches). Per array:
 - CA(74; 2, 312, 5): PCA/direct product PCA(hit CA_25_2_6_5.txt, hit CA_54_2_54_5.txt) (CAs productPCA/productCA). Rebuild: `Rscript programs/build.R programs/recipes.csv rebuilt ../../table/arrays`.
 
 Each array was checked exactly (ca_profile when built, ca_verify on all t-sets before submission).
+
+AI tools used: yes

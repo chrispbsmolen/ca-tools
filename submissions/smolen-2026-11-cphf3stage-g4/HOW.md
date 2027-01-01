@@ -19,3 +19,5 @@ The runs are seeded but stopped by wall-clock time, so a rerun reaches an array 
 necessarily the same array. The submitted files are the certificates.
 
 Each array was checked exactly (ca_verify on all t-sets when built, and again before submission).
+
+AI tools used: yes

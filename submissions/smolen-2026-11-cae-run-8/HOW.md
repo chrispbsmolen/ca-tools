@@ -18,3 +18,5 @@ products; casa.c and chain_ext.py with the start files for searches). Per array:
 - CA(831; 4, 278, 3): CAs 0.24.4 construction CYCLOTOMY (CAs:::labelToCode("CYCLOTOMY", 4, 278, 3)). Rebuild: `python3 programs/build.py programs/recipes.json rebuilt ../..`.
 
 Each array was checked exactly (ca_profile when built, ca_verify on all t-sets before submission).
+
+AI tools used: yes

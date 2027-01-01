@@ -43,3 +43,5 @@ products; casa.c and chain_ext.py with the start files for searches). Per array:
 - CA(83519; 4, 18, 16): fusing symbols, CKRS 2010 Lemma 3.1 of [Bush / Bose orthogonal array OA(17^4; 4, 18, 17)] {'from_v': 17}. Rebuild: `python3 programs/build.py programs/recipes.json rebuilt ../..`.
 
 Each array was checked exactly (ca_profile when built, ca_verify on all t-sets before submission).
+
+AI tools used: yes

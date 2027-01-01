@@ -51,3 +51,5 @@ programs were written by AI models for this project.
 To rebuild:
     bash programs/recipe.sh
 which runs the commands listed in RECIPE.txt. About 15 minutes per build on one core.
+
+AI tools used: yes

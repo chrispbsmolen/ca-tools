@@ -41,3 +41,5 @@ Program: programs/recipe.sh copies table/arrays/CA_49_3_352_2.txt, runs programs
 the argument 3 (the number of points in slab (0, 0)), and cuts the first 359 columns. It is deterministic. A
 complete run from scratch reproduced both arrays exactly (programs/recipe_log.txt). Needs python 3.13, numpy and
 python-sat 1.9.dev22.
+
+AI tools used: yes

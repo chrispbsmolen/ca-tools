@@ -37,3 +37,5 @@ To rebuild (this reproduced the same array on a second run here):
     cc -O3 -o ext3 programs/ext3.c -lm
     ./ext3 CA_33_3_121_2.txt 33 121 8 42 32 300 1.0 out -i start.txt
 Floating point details can differ between machines, so a rebuild elsewhere may give a different array of the same size.
+
+AI tools used: yes

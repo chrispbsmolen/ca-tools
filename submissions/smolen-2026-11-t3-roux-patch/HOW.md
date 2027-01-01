@@ -48,3 +48,5 @@ To rebuild (python-sat needed for step 2):
     ./ext3 CA_33_3_121_2.txt 33 121 6 22 3 1500 1.3 e143
 The solver's order of solutions and floating point details can differ between machines, so a rebuild may give a
 different array of the same size.
+
+AI tools used: yes

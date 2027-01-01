@@ -24,3 +24,5 @@ only, and fills any open entry with set.seed(20261112). From this folder:
 
 rebuilds all 42 files; the rebuild was compared with the stored files and is identical, file for file.
 Each array was checked exactly with ca_verify on all t-sets of columns.
+
+AI tools used: yes

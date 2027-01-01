@@ -26,3 +26,5 @@ To rebuild:
     cc -O3 -o extt programs/extt.c -lm
     ./extt 4 CA_110_4_120_2.txt 110 120 1 1 2 1750 3.0 out
 Floating point details can differ between machines, so a rebuild may give a different array of the same size.
+
+AI tools used: yes

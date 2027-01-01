@@ -34,3 +34,5 @@ is an ingredient or start.
 Program: programs/recipe.sh compiles programs/gdev.c and programs/palsub.c, runs programs/mkcls.py, gdev, palsub
 and programs/build.py. It is deterministic. A complete run from scratch reproduced both arrays exactly
 (programs/recipe_log.txt). Needs gcc and python 3.
+
+AI tools used: yes

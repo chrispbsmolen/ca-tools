@@ -12,3 +12,5 @@ fingerprint of one of his arrays.
 
 Program: programs/grpq.c (portable C). README.md there gives the command; programs/starts/b96_xor_gen.txt holds the
 generators, from which grpq rebuilds the array exactly (option -i).
+
+AI tools used: yes

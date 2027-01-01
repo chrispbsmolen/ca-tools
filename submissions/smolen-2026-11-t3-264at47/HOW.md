@@ -38,3 +38,5 @@ the block of 8 rows built here.
 Program: programs/recipe.sh copies table/arrays/CA_49_3_352_2.txt and runs programs/alg2.py, programs/blk.py,
 programs/lin3.py and programs/build.py. It is deterministic. Two complete runs from scratch gave the same array
 and the same log (programs/recipe_log.txt). Needs python 3.13, numpy and python-sat 1.9.dev22.
+
+AI tools used: yes

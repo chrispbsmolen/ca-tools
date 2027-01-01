@@ -23,3 +23,5 @@ Built from: CAs 0.25.2, bestCA(t, k, v, seed = 20260829) for every array.
 
 Program: programs/build.R (from this folder: Rscript programs/build.R claims.csv OUTDIR) rebuilds every file and
 compares it with the one in this folder. Each array was checked exactly with ca_verify.
+
+AI tools used: yes

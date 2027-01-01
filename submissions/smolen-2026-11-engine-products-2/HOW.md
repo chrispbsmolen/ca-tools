@@ -27,3 +27,5 @@ Program: programs/build.R with the recipes in programs/recipes.csv. From this fo
 
 rebuilds all 28 files; two rebuilds were identical, file for file. Each array was checked exactly with ca_verify
 on all column pairs.
+
+AI tools used: yes

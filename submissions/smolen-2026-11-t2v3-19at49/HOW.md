@@ -37,3 +37,5 @@ To rebuild:
     NOORDER=1 ./orbq6 s19a.txt 5 4 out
     cmp out_dump_19_49.txt CA_19_2_49_3.txt
 The run takes about 5 minutes on one core and under 1 GB of memory.
+
+AI tools used: yes

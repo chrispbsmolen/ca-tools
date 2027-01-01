@@ -43,3 +43,5 @@ array), all in this folder. To rebuild:
 The search uses its own random number generator and whole-number costs. The acceptance test uses exp from the
 C library, so a rebuild on another machine can take a different path. programs/patch_m5_seed3.txt is the result
 used here.
+
+AI tools used: yes

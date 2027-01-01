@@ -26,3 +26,5 @@ Program: programs/pdgen.py in this folder.
 To rebuild (the program uses no random numbers, so the files come out identical every time):
     python3 programs/pdgen.py CA_55_3_1331_2.txt 4 CA_59_3_1333_2.txt
     python3 programs/pdgen.py CA_55_3_1331_2.txt 5 CA_60_3_1334_2.txt
+
+AI tools used: yes

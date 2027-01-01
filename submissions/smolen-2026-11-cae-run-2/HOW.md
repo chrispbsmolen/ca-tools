@@ -43,3 +43,5 @@ products; casa.c and chain_ext.py with the start files for searches). Per array:
 - CA(5975; 3, 184, 12): one column added, CKRS 2010 Thm 3.2 of [fusing symbols, CKRS 2010 Lemma 3.1 of [Raaphorst-Moura-Stevens array CA(4393; 3, 183, 13)] {'from_v': 13}]. Rebuild: `python3 programs/build.py programs/recipes.json rebuilt ../..`.
 
 Each array was checked exactly (ca_profile when built, ca_verify on all t-sets before submission).
+
+AI tools used: yes

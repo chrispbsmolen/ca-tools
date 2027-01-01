@@ -33,3 +33,5 @@ To rebuild:
     ./ext2t p32_1155.txt 32 1155 0 235 1 600 0.7 out -chain 400 -frl 1 -ntry 200 -kick 200000
 Only the command of the middle run was recorded with its seed (it is in claims.csv), so a rebuild gives a
 different array of about the same width.
+
+AI tools used: yes

@@ -25,3 +25,5 @@ products; casa.c and chain_ext.py with the start files for searches). Per array:
 - CA(9880; 3, 16, 20): ordered design plus binary patches, Cohen-Colbourn-Ling 2008 Construction 1 of [table array CA_17_3_16_2_0f12b71b.txt (tools/own_arrays, array file CA_17_3_16_2_0f12b71b.txt: SAT built here (tools/own_arrays/c)]. Rebuild: `python3 programs/build.py programs/recipes.json rebuilt ../..`.
 
 Each array was checked exactly (ca_profile when built, ca_verify on all t-sets before submission).
+
+AI tools used: yes

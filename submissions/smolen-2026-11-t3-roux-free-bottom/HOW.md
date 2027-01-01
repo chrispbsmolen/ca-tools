@@ -32,3 +32,5 @@ To rebuild:
     cc -O3 -o ext3g programs/ext3g.c -lm
     ./ext3g top.txt 32 176 10 4 1 150 1.0 g180 -i start.txt -k 2
 Floating point details can differ between machines, so a rebuild may give a different array of the same size.
+
+AI tools used: yes

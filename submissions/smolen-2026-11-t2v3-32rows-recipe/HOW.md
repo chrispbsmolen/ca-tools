@@ -38,3 +38,5 @@ which runs
     cc -O3 -o ext2t ext2t.c -lm
     ./ext2t p32_1155.txt 32 1155 0 0 13 1000000 0.7 out/t32f -chain 600 -ntry 200 -kick 200000
 and stops the last command once out/t32f_32_1427.txt has been saved.
+
+AI tools used: yes

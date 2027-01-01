@@ -19,3 +19,5 @@ start, and none of the five has the fingerprint of one of his arrays.
 Program: programs/ in this folder (paley.py, uniqcount.c, rep.c, cycq.c). README.md there gives the commands, seeds and
 settings; programs/starts/ holds the doubled Paley array, the 67-row intermediate, the generator files and the 317-row
 array for k = 21.
+
+AI tools used: yes

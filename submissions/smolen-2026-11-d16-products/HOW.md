@@ -98,3 +98,5 @@ later, for k above 32). The copy here, with seed 1, gives the same array: u17_98
 CA_98_5_17_2.txt. Closing depends on the seed (seed 5 stood at 28 classes uncovered after 20 s).
 
 All five arrays were checked exactly with ca_verify, and again with a separate brute-force checker.
+
+AI tools used: yes
