@@ -249,7 +249,7 @@ dl.szd{display:grid;grid-template-columns:11em 1fr;gap:0;margin:0}dl.szd dt{colo
 .srch input{height:38px;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:6px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .hstats{max-width:88rem;margin:0 auto;padding:26px var(--side) 4px;display:grid;grid-template-columns:36px repeat(12,minmax(0,1fr));gap:6px}
 .hstats div{grid-column:span 2;border-left:1px solid var(--line);padding:2px 9px 0}
-.hstats b{display:block;font-size:1.6rem;line-height:1.15}.hstats span{display:block;font-size:.75rem;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-top:6px;white-space:nowrap}
+.hstats b{display:block;font-size:1.6rem;line-height:1.15}.hstats span{display:block;font-size:.75rem;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-top:6px}
 #lookup .in{grid-template-columns:36px repeat(12,minmax(0,1fr));gap:0 6px}
 #lookup .in>div{grid-column:2/span 8;padding-left:9px}#lookup .in>form{grid-column:10/span 4}
 .hstats{grid-template-columns:repeat(12,minmax(0,1fr))}.hstats>span:first-child{display:none}
@@ -492,6 +492,9 @@ pre.out{white-space:pre-wrap;word-break:break-all}
 @media (min-width:901px){.wrapw .blk{grid-template-columns:39px repeat(12,minmax(0,1fr))}}
 @media (max-width:1280px){.el.tl{padding:9px 6px 9px 8px}.ln{font-size:.68rem}.pc1{font-size:1.3rem}.blk .h{padding-left:8px}}
 @media (max-width:900px){.blk{column-gap:9px}}
+.el:hover,.el:focus-visible,.el.sel{z-index:1}
+@media (max-width:1100px){.bsc{padding-right:6px}}
+@media (min-width:901px) and (max-width:1180px){.hstats span{font-size:.68rem;letter-spacing:.02em}}
 @media (min-width:901px) and (max-width:1100px){.bsc{overflow-x:auto}.wrapw .blk{min-width:1090px;margin-left:0}.bl{margin-left:0}.blk .r,.blk>span:first-child{position:sticky;left:0;z-index:2;background:#fff}}
 /* Search on a wide screen: the icon stays where it is and the whole box opens under it, so nothing in the header is covered. */
 @media (min-width:1101px){.top .in .srch,.top .in .srch.open{width:38px;margin-left:0}.top .in .srch.open:before{display:none}.top .in .srch.open:focus-within{box-shadow:none}
