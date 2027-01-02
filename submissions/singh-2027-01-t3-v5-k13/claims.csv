@@ -1,0 +1,2 @@
+t,v,k,N,file,source_detail,construction,builds_on,credit,notes
+3,5,13,242,CA_242_3_13_5.txt,"python3 programs/rebuild.py CA_243_3_13_5.txt CA_242_3_13_5.txt (start: table/arrays/CA_243_3_13_5.txt, ca-tools b6d4a5d9930c, submission bharti-2026-12-t3-v5-k13); see HOW.md","Row deletion with simulated-annealing repair from CA_243_3_13_5.txt",ck-cck1999;group-ms2005;sa-cgmc2003;postop-nck2013,"Ashish Bharti (the starting array, 243 rows), Parth Singh (the reduction to 242 rows)","AI-assisted search"
