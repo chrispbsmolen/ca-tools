@@ -114,6 +114,7 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,4,184,42,42,23,beat_best
 2,4,190,43,43,23,beat_best
 2,4,191,43,43,23,beat_best
+2,4,194,43,43,23,beat_best
 2,4,231,44,44,23,beat_best
 2,4,237,44,44,24,beat_best
 2,4,238,44,44,24,beat_best
@@ -122,7 +123,8 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,4,264,44,44,24,beat_best
 2,4,279,44,44,24,beat_best
 2,4,287,44,44,24,beat_best
-2,4,289,46,46,24,beat_best
+2,4,289,44,44,24,beat_best
+2,4,291,44,44,24,beat_best
 2,4,338,48,48,24,beat_best
 2,4,343,48,48,24,beat_best
 2,4,344,48,48,24,beat_best
@@ -131,8 +133,9 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,4,412,48,48,24,beat_best
 2,4,433,48,48,24,beat_best
 2,4,444,48,48,24,beat_best
-2,4,445,49,49,24,beat_best
-2,4,458,49,49,24,beat_best
+2,4,445,48,48,24,beat_best
+2,4,458,48,48,24,beat_best
+2,4,462,48,48,24,beat_best
 2,4,469,49,49,27,beat_best
 2,4,474,50,50,27,beat_best
 2,4,488,50,50,27,beat_best
@@ -306,7 +309,9 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,5,221,65,65,30,beat_best
 2,5,224,66,66,30,beat_best
 2,5,225,66,66,30,beat_best
+2,5,226,66,66,30,beat_best
 2,5,230,67,67,30,beat_best
+2,5,237,67,67,30,beat_best
 2,5,240,68,68,30,beat_best
 2,5,252,69,69,30,beat_best
 2,5,262,70,71,30,array_above_best
@@ -423,7 +428,7 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,6,23,63,63,42,beat_best
 2,6,24,65,65,42,beat_best
 2,6,25,66,66,42,beat_best
-2,6,26,67,67,42,beat_best
+2,6,26,66,66,42,beat_best
 2,6,27,67,67,42,beat_best
 2,6,28,68,90,42,array_above_best
 2,6,30,69,90,42,array_above_best
@@ -569,8 +574,8 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,7,15,70,70,55,beat_best
 2,7,16,75,75,55,beat_best
 2,7,17,77,77,55,beat_best
-2,7,18,81,81,55,beat_best
-2,7,19,81,81,55,beat_best
+2,7,18,77,77,55,beat_best
+2,7,19,78,78,55,beat_best
 2,7,20,81,81,56,beat_best
 2,7,21,84,84,56,beat_best
 2,7,22,86,86,56,beat_best
@@ -584,7 +589,7 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,7,70,97,97,56,beat_best
 2,7,71,97,97,56,beat_best
 2,7,72,97,97,56,beat_best
-2,7,73,102,102,56,beat_best
+2,7,73,100,100,56,beat_best
 2,7,79,103,103,56,beat_best
 2,7,80,103,103,56,beat_best
 2,7,82,103,103,56,beat_best
@@ -613,8 +618,9 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,7,114,112,112,56,beat_best
 2,7,115,112,112,56,beat_best
 2,7,119,112,112,56,beat_best
-2,7,120,115,115,56,beat_best
+2,7,120,114,114,56,beat_best
 2,7,123,115,115,56,beat_best
+2,7,124,117,117,56,beat_best
 2,7,125,118,118,56,beat_best
 2,7,127,118,118,56,beat_best
 2,7,128,118,118,56,beat_best
@@ -630,7 +636,7 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,7,145,119,119,56,beat_best
 2,7,149,119,119,56,beat_best
 2,7,151,120,120,56,beat_best
-2,7,152,123,123,56,beat_best
+2,7,152,122,122,56,beat_best
 2,7,155,123,123,56,beat_best
 2,7,157,124,124,56,beat_best
 2,7,158,125,125,56,beat_best
@@ -1560,7 +1566,7 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 2,10,167,220,220,110,beat_best
 2,10,169,220,220,110,beat_best
 2,10,170,220,220,110,beat_best
-2,10,171,222,222,110,beat_best
+2,10,171,220,220,110,beat_best
 2,10,172,225,225,110,beat_best
 2,10,173,227,227,110,beat_best
 2,10,174,228,228,110,beat_best
@@ -5440,10 +5446,10 @@ t,v,k,best_N,smallest_array_N,proven_floor,status
 3,6,13,408,408,246,beat_best
 3,6,14,444,444,246,beat_best
 3,6,15,474,474,246,beat_best
-3,6,16,505,505,246,beat_best
+3,6,16,503,503,246,beat_best
 3,6,17,541,541,252,beat_best
-3,6,18,546,546,252,beat_best
-3,6,19,546,546,252,beat_best
+3,6,18,544,544,252,beat_best
+3,6,19,544,544,252,beat_best
 3,6,20,566,566,252,beat_best
 3,6,26,624,624,252,beat_best
 3,6,38,624,624,252,beat_best
