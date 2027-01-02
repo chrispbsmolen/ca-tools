@@ -29,3 +29,5 @@ Program: programs/recipe.sh runs programs/eager.py with the arguments 8 100000 2
 multiplier subgroup, the conflict budget and the stabilizer orders) and converts its output to one row per line
 with spaces. It is deterministic. A complete run from scratch reproduced the array exactly
 (programs/recipe_log.txt). Needs python 3.13 and python-sat 1.9.dev22.
+
+AI tools used: yes

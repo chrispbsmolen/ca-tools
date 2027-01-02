@@ -31,3 +31,5 @@ from scratch reproduced the array exactly (programs/recipe_log.txt):
     cp table/arrays/CA_130_4_167_2.txt h000_fresh_20261113T0130.txt
     bash recipe.sh
 Sources: programs/colopt.c and repi4.c (gcc -O2; Python 3).
+
+AI tools used: yes

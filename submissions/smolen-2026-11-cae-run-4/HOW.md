@@ -42,3 +42,5 @@ products; casa.c and chain_ext.py with the start files for searches). Per array:
 - CA(9690; 3, 14, 20): ordered design plus binary patches, Cohen-Colbourn-Ling 2008 Construction 1 of [Shokri-Moura x-plication, theorem 2, q = 2 (tools/sm_xplication.py)]. Rebuild: `python3 programs/build.py programs/recipes.json rebuilt ../..`.
 
 Each array was checked exactly (ca_profile when built, ca_verify on all t-sets before submission).
+
+AI tools used: yes

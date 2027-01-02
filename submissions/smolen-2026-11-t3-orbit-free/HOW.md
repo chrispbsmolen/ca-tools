@@ -51,3 +51,5 @@ To rebuild:
     ./orbfree3 21 3 b 9 9 3        &&  cmp b_ext_21_32.txt CA_21_3_32_2.txt
     ./orbfree3 24 4 c 8 8 4 4      &&  cmp c_ext_24_42.txt CA_24_3_42_2.txt
 The first two runs take under a second. The third takes about 10 minutes on one core and under 100 MB of memory.
+
+AI tools used: yes

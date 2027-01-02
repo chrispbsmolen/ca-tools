@@ -42,3 +42,5 @@ and flip counts only, logs the sha256 of every source and output, and compares e
 Sources: programs/need5s.c, expand.py, genpw.py, subselw.c, mklist.py, ls2m.c, build.py, repi.c (gcc -O3; Python 3
 with numpy). A complete run from scratch reproduced every stage and the final array exactly
 (programs/recipe_log.txt).
+
+AI tools used: yes

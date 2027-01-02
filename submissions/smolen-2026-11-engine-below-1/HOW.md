@@ -23,3 +23,5 @@ the two chosen rows of each factor become constant, drops them, merges the two r
 drops the columns where both factors' chosen rows agree, as in Colbourn and Torres-Jimenez 2013, Cor 4.5.
 
 Every array passes ca_verify over all column sets. No Torres-Jimenez array is an ingredient or a start.
+
+AI tools used: yes

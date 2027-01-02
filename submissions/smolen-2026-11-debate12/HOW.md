@@ -19,3 +19,5 @@ fingerprint of one of his arrays.
 
 Program: programs/ in this folder (bcyc.c, gcycq.c). README.md there gives the commands and seeds; programs/starts/
 holds the generator files, from which each program rebuilds its array exactly (option -i).
+
+AI tools used: yes

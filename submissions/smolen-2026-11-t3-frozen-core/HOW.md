@@ -26,3 +26,5 @@ To rebuild:
     python3 programs/pad.py CA_39_3_143_2.txt 40 146 1 start.txt
     ./ext3 CA_33_3_121_2.txt 33 121 7 25 5 240 1.0 e146 -i start.txt
 Floating point details can differ between machines, so a rebuild may give a different array of the same size.
+
+AI tools used: yes

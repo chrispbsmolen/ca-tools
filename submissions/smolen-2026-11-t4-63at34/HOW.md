@@ -34,3 +34,5 @@ To rebuild the last step:
     ./fa programs/state_63_34_2holes.txt 4 0.60 1800 76 out.txt -A -m 8
 The run stops on a time limit, and floating point details can differ between machines, so a rebuild may need
 other seeds. Five other runs from the same state ended with two patterns still missing.
+
+AI tools used: yes

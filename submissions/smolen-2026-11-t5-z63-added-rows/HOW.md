@@ -39,3 +39,5 @@ Built from: the vector f alone.
 Program: programs/recipe.sh compiles programs/bad5.c and programs/joint.c and runs the steps above. It is
 deterministic. Two complete runs from scratch gave the same three arrays and the same log
 (programs/recipe_log.txt). Needs a C compiler and python 3.
+
+AI tools used: yes

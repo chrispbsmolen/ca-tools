@@ -37,3 +37,5 @@ array exactly (programs/recipe_log.txt):
     bash run_recipe.sh
 Sources: programs/need5s.c, expand.py, subsel.c, mklist.py, ls2m.c, build.py, repcm.c (gcc -O3; Python 3 with
 numpy).
+
+AI tools used: yes

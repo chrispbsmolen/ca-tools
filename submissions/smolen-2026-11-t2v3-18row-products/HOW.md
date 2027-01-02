@@ -59,3 +59,5 @@ which runs
 and stops the last command once out/t33_33_2637.txt has been saved. The value after -chain must stay as written
 in the script (600 at 31 rows, 900 at 33 and 35, 1500 at 36 and 37), because it enters the search path. Each
 array takes 20 to 30 minutes on one core. The 37-row run needs about 1.7 GB of memory.
+
+AI tools used: yes

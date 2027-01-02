@@ -22,3 +22,5 @@ products; casa.c and chain_ext.py with the start files for searches). Per array:
 - CA(625; 2, 26, 25): CAs 0.24.4 construction fuseBushtCA (CAs:::labelToCode("fuseBushtCA", 2, 26, 25)). Rebuild: `python3 programs/build.py programs/recipes.json rebuilt ../..`.
 
 Each array was checked exactly (ca_profile when built, ca_verify on all t-sets before submission).
+
+AI tools used: yes

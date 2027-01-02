@@ -43,3 +43,5 @@ products; casa.c and chain_ext.py with the start files for searches). Per array:
 - CA(7776; 5, 6, 6): composition of alphabets, CKRS 2010 (3) of [binary weight-class array, weights [0, 2, 4, 6] on 6 columns; table array CA_243_5_6_3.txt (Dwyer CA_Database source code "DeMu+" (Aaron Dwyer's abbreviation for the method; many of )] {'v1': 2}. Rebuild: `python3 programs/build.py programs/recipes.json rebuilt ../..`.
 
 Each array was checked exactly (ca_profile when built, ca_verify on all t-sets before submission).
+
+AI tools used: yes

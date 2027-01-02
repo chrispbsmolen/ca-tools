@@ -28,3 +28,5 @@ start.
 
 Program: programs/recipe.sh compiles and runs the programs above. It is deterministic. A complete run from scratch
 reproduced the array exactly (programs/recipe_log.txt). Needs gcc and python 3.
+
+AI tools used: yes

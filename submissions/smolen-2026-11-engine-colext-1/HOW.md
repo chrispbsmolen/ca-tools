@@ -17,3 +17,5 @@ Program: programs/casa.c (copy of tools/own_arrays/casa.c). To rebuild:
 
 The annealer is randomised but seeded (seed 1); it reached zero holes after 3.5 s here. The result was checked
 exactly with ca_verify on all 3,160 column pairs, and screened against the Torres-Jimenez fingerprints.
+
+AI tools used: yes

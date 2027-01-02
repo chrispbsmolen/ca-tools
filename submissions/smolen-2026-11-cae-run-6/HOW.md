@@ -21,3 +21,5 @@ products; casa.c and chain_ext.py with the start files for searches). Per array:
 - CA(917; 5, 16, 3): 3-stage CPHF method (own code) (three_stage.py 5 3 16 920 3 work/5_3_16/cphf3 120 600 1800 1). Rebuild: `three_stage.py 5 3 16 920 3 work/5_3_16/cphf3 120 600 1800 1` (programs/, seeded).
 
 Each array was checked exactly (ca_profile when built, ca_verify on all t-sets before submission).
+
+AI tools used: yes

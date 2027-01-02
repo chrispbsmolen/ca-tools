@@ -18,3 +18,5 @@ ingredient or start; his methods (SBSTT, CA Extender, ESA annealing) are credite
 Program: programs/ in this folder (README.md there gives every command, seed and setting, and the start files in
 programs/starts/). R script paley121.R; C programs rep.c, uniqcount.c, bsa4x.c, pool.c, kcl.c, caex.c; Python lns3.py;
 tools/own_arrays/prod2.py and nck.c in this repository.
+
+AI tools used: yes

@@ -45,3 +45,5 @@ which runs
     cc -O3 -o orbq7 orbq7.c && ./orbq7 z_20_00_f2.txt 7 0 w20 5184 2610
 To repeat the whole search (about seven hours on two cores):
     cd programs && bash recipe_20at63.sh mytag full
+
+AI tools used: yes

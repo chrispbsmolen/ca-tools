@@ -42,3 +42,5 @@ of an ingredient there is limited to 3 x 10^8 entry reads).
 Credit: Colbourn and Torres-Jimenez 2013 (the construction), Bose 1938 (the ingredient). U. Groemping's R
 package CAs builds an array of the same size with `recBoseCA(2, 1705, 11, type = "PCA")`; it is not the
 same array and was not used.
+
+AI tools used: yes

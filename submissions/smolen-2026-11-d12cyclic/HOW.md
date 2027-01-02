@@ -11,3 +11,5 @@ fingerprint of one of his arrays.
 Program: programs/cycq.c (the debate-11 program with a portable fallback for the PEXT instruction, so it builds on
 Apple silicon). README.md there gives the commands; programs/starts/ holds the generators, from which cycq rebuilds
 each array exactly (option -i).
+
+AI tools used: yes
