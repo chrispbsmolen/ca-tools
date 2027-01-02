@@ -243,6 +243,8 @@ means-2026-12-batch5b,2026-12-30T21:30:58Z,email,"email to the maintainer with t
 means-2026-12-batch5b,2026-12-30T22:15:14Z,pull_request,https://github.com/chrispbsmolen/ca-tools/pull/529,
 means-2026-12-ca284,2026-12-30T23:20:22Z,email,"email to the maintainer with the arrays, 2026-12-30 23:20 UTC",
 means-2026-12-ca284,2026-12-31T12:12:44Z,pull_request,https://github.com/chrispbsmolen/ca-tools/pull/535,
+means-2026-12-duet-batch,2027-01-02T04:23:15Z,email,"email to the maintainer with the arrays, 2027-01-02 04:23 UTC",
+means-2026-12-duet-batch,2027-01-02T15:07:17Z,pull_request,https://github.com/chrispbsmolen/ca-tools/pull/553,
 mipog-yz2011,2011-12-31,paper,"doi:10.7763/IJCTE.2011.V3.337, Crossref published-print, year only, last day of the year used",
 mobius-sms2025,2025-10-16,paper,"arXiv:2510.13122v1, submitted 16 Oct 2025, the first version; its abstract already gives CA(3q^4 - 2; 4, (q^2+1)/2, q) and CA(5q^4 - 4q^3 - q^2 + 2q; 4, q^2+1, q), the families of every cited size (arXiv submission history; the earliest version that contains the size, CONVENTIONS section 9)",
 mohamed-products-2026-12,2026-12-28T21:28:27Z,pull_request,https://github.com/chrispbsmolen/ca-tools/pull/438,
